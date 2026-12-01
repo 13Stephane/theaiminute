@@ -1,0 +1,171 @@
+// The Prepared Plant memos (supabase/functions/prepared-plant/memos.ts and
+// memos/Halvoy.json): every state finds a memo, the variant follows the hidden
+// state, the bracketed sentences follow the room, slots are filled, and the
+// dealing at round open reaches the right seat of the right team only.
+
+import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
+import { type Policy, type Rules, World } from "../supabase/functions/prepared-plant/engine.ts";
+import type { TeamRow } from "../supabase/functions/prepared-plant/game.ts";
+import { handle } from "../supabase/functions/prepared-plant/handler.ts";
+import { BANKS, dealTeam } from "../supabase/functions/prepared-plant/memos.ts";
+import { Mulberry32 } from "../supabase/functions/prepared-plant/prng.ts";
+import { MemPlantDb } from "./prepared_plant_memdb.ts";
+
+const ROOT = new URL("..", import.meta.url).pathname;
+const RULES: Rules = JSON.parse(Deno.readTextFileSync(ROOT + "supabase/functions/prepared-plant/rules.json"));
+const BANK = BANKS.Halvoy;
+const CONDITIONS = ["rival_on_path", "rival_has_channel", "rival_quiet", "crowd_reached", "crowd_next", "crowd_far", "event_line"];
+
+const idle = (path: string, stance = "VCH"): Policy => ({
+  key: "test", path, stance, accept_foreign: false, accept_us: false, choose: () => [], scale_state: () => "idle", accept_ally: () => false,
+});
+function world(specs: [string, string][], seed = 1) {
+  return new World(specs.map(([co, path]) => [co, idle(path)]), RULES, new Mulberry32(seed));
+}
+const row = (id: string, company: string, size = 4): TeamRow => ({ room_id: "r", id, name: id, company, size, ord: 0, path: null, stance: null, sealed_at: null });
+const deal = (w: World, r: number, size = 4) => dealTeam(RULES, w, 0, row("h", "Halvoy", size), r);
+const seatMemo = (w: World, r: number, seat: string) => deal(w, r).find((m) => m.seat === seat)!;
+
+Deno.test("memo bank: every seat and round has a memo for every state, conditions and slots are known, house style holds", () => {
+  const want: Record<string, string[][]> = {
+    tech: [["route_normal", "route_slow"], ["route_normal", "route_slow"], ["one"]],
+    ops: [["one"], ["one"], ["one"]],
+    market: [["band_early", "band_late"], ["band_early", "band_late"], ["landed", "not_landed"]],
+    finance: [["one"], ["one"], ["one"]],
+  };
+  for (const [seat, rounds] of Object.entries(want)) {
+    rounds.forEach((vs, k) => {
+      const got = BANK.memos.filter((m) => m.seat === seat && m.round === k + 1).map((m) => m.variant).sort();
+      assertEquals(got, [...vs].sort(), `${seat} round ${k + 1}`);
+    });
+  }
+  assertEquals(Object.keys(BANK.event_lines).sort(), [...RULES.events].sort());
+  for (const m of BANK.memos) {
+    for (const p of m.text) if (typeof p !== "string") assert(CONDITIONS.includes(p.if), `${m.seat}.${m.round}: unknown condition ${p.if}`);
+    for (const f of m.facts) if (f.if) assert(CONDITIONS.includes(f.if), `${m.seat}.${m.round}: unknown condition ${f.if}`);
+    const all = JSON.stringify(m);
+    assertFalse(all.includes("—"), `${m.seat}.${m.round}.${m.variant} has an em dash`);
+    for (const s of all.match(/\[[A-Z_ ]+\]/g) ?? []) assert(["[EVENT LINE]", "[CROP_PLANTS]", "[CROP_GAP]", "[CROP_THRESHOLD]"].includes(s), s);
+    assertEquals(m.facts.filter((f) => f.key).length, 1, `${m.seat}.${m.round}.${m.variant}: one key fact`);
+  }
+});
+
+Deno.test("dealing: Technology's variant follows the approval route, and a Test settles it by 2033", () => {
+  const w = world([["Halvoy", "P3"], ["Kaldvik", "P7"]]);
+  const t = w.teams[0];
+  t.route_slow = false;
+  assertEquals(seatMemo(w, 1, "tech").memo_key, "Halvoy.tech.1.route_normal");
+  t.route_slow = true;
+  assertEquals(seatMemo(w, 1, "tech").memo_key, "Halvoy.tech.1.route_slow");
+  assert(seatMemo(w, 1, "tech").text.includes("assume we lose a round"));
+  assertEquals(seatMemo(w, 2, "tech").memo_key, "Halvoy.tech.2.route_slow");
+  t.tested = true;
+  assertEquals(seatMemo(w, 2, "tech").memo_key, "Halvoy.tech.2.route_normal");
+  assertEquals(seatMemo(w, 3, "tech").memo_key, "Halvoy.tech.3.one");
+});
+
+Deno.test("dealing: Market and policy's variant follows the hidden band, then whether nitrogen landed", () => {
+  const w = world([["Halvoy", "P3"], ["Kaldvik", "P7"]]);
+  w.band.nitrogen = 1;
+  assertEquals(seatMemo(w, 1, "market").memo_key, "Halvoy.market.1.band_early");
+  assert(seatMemo(w, 1, "market").text.includes("probably coming"));
+  w.band.nitrogen = -1;
+  assertEquals(seatMemo(w, 2, "market").memo_key, "Halvoy.market.2.band_late");
+  assertEquals(seatMemo(w, 3, "market").memo_key, "Halvoy.market.3.not_landed");
+  w.landed.nitrogen = 2;
+  assertEquals(seatMemo(w, 3, "market").memo_key, "Halvoy.market.3.landed");
+});
+
+Deno.test("dealing: the Copenhagen sentences appear only with a rival on nitrogen, and in 2033 follow what the rival did", () => {
+  const alone = world([["Halvoy", "P3"], ["Grundstof", "P9"]]);
+  for (const [r, s] of [[1, "market"], [2, "market"], [2, "tech"]] as const) assertFalse(seatMemo(alone, r, s).text.includes("Copenhagen"), `${s} ${r}`);
+  assertFalse(seatMemo(alone, 1, "market").facts.some((f) => f.id === "market.rival"));
+  // the Technology 2029 memo names the spin-out as a licensor, whoever is in the room
+  assert(seatMemo(alone, 1, "tech").text.includes("Copenhagen"));
+
+  const rival = world([["Halvoy", "P3"], ["Nodula", "P3"]]);
+  assert(seatMemo(rival, 1, "market").text.includes("(She"));
+  assert(seatMemo(rival, 2, "tech").text.includes("Copenhagen spin-out"));
+  assert(seatMemo(rival, 2, "market").text.includes("has gone quiet"));
+  rival.teams[1].comp.C = "ally";
+  const m = seatMemo(rival, 2, "market");
+  assert(m.text.includes("has a channel partner now"));
+  assertFalse(m.text.includes("gone quiet"));
+  assertEquals(m.facts.filter((f) => f.id === "market.rival").length, 1);
+});
+
+Deno.test("dealing: Operations previews next round's event and counts crop-fed plants from the state", () => {
+  const w = world([["Halvoy", "P3"], ["Nodula", "P2"], ["Fjordmark", "P1"], ["Grundstof", "P9"]]);
+  const r1 = seatMemo(w, 1, "ops");
+  assert(r1.text.endsWith(BANK.event_lines[w.deck[1]]), r1.text);
+  assert(r1.facts.some((f) => f.id === "ops.event" && f.text === BANK.event_lines[w.deck[1]]));
+  assertFalse(seatMemo(w, 3, "ops").text.includes(BANK.event_lines[w.deck[3]]), "2037 previews a round that never comes");
+
+  // three crop-fed plants running: one more and everyone pays
+  for (const i of [0, 1, 2]) {
+    w.teams[i].comp.S = "own";
+    w.teams[i].s_loc = "eu";
+  }
+  let o = seatMemo(w, 2, "ops");
+  assert(o.text.includes("Three crop-fed plants are running"), o.text);
+  assert(o.text.includes("One more and the sugar price goes up"));
+  assertFalse(o.text.includes("["), o.text);
+  assert(o.facts.some((f) => f.text === "Three crop-fed plants in the region; at 4, each pays about one token a year more"));
+  w.teams[0].comp.S = null;
+  w.teams[0].s_loc = null;
+  o = seatMemo(w, 2, "ops");
+  assert(o.text.includes("Two crop-fed plants") && o.text.includes("Two more and the sugar price"), o.text);
+});
+
+Deno.test("dealing: a Halvøy team off nitrogen gets Operations and Finance only; a company without a bank gets nothing", () => {
+  const w = world([["Halvoy", "P2"], ["Nodula", "P3"]]);
+  assertEquals(deal(w, 1).map((m) => m.seat), ["ops", "finance"]);
+  assertEquals(dealTeam(RULES, w, 1, row("n", "Nodula"), 1), []);
+});
+
+// ------------------------------------------------------------------ through the endpoints
+
+const F = "facilitator-code", ORIGIN = "https://theaiminute.blog";
+function setup() {
+  const db = new MemPlantDb();
+  const send = async (method: string, path: string, body?: unknown, h: { code?: string; team?: string } = {}) => {
+    const headers: Record<string, string> = { "content-type": "application/json", "x-code": h.code ?? F, Origin: ORIGIN };
+    if (h.team) headers["x-team"] = h.team;
+    const res = await handle(
+      new Request("https://x.supabase.co/functions/v1/prepared-plant" + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }),
+      { db, facilitatorCode: F, pepper: "p", allowedOrigins: ORIGIN },
+    );
+    return { status: res.status, json: await res.json() };
+  };
+  return { db, send };
+}
+
+Deno.test("round open deals the memos: the team sees its own during Plan, the merged seat reads Finance's, facts at lock, the console sees the keys", async () => {
+  const { db, send } = setup();
+  const c = await send("POST", "/api/room/create", {
+    id: "m", seed: 9, teams: [{ id: "h", name: "North", company: "Halvoy", size: 3 }, { id: "n", name: "South", company: "Nodula", size: 4 }],
+  });
+  const code = c.json.codes.room, H = { code, team: c.json.codes.teams.h }, N = { code, team: c.json.codes.teams.n };
+  await send("POST", "/api/team/seal", { path: "P3", stance: "VCH" }, H);
+  await send("POST", "/api/team/seal", { path: "P3", stance: "IP" }, N);
+  assertEquals(db.tables.memo_deals.length, 0);
+  assertEquals((await send("POST", "/api/round/open", { room: "m" })).status, 200);
+  assertEquals(db.tables.memo_deals.map((m) => m.seat).sort(), ["finance", "market", "ops", "tech"]);
+
+  const me = (await send("GET", "/api/state", undefined, H)).json.me;
+  assertEquals(me.memos.find((m: { seat: string }) => m.seat === "finance").reader, "market");
+  assertEquals(me.memos.filter((m: { reader: string }) => m.reader === "market").length, 2);
+  assert(me.memos.every((m: { text: string }) => !m.text.includes("[")), "a slot left unfilled");
+  const other = JSON.stringify((await send("GET", "/api/state", undefined, N)).json);
+  for (const m of db.tables.memo_deals) assertFalse(other.includes((m.text as string).split("\n")[1].slice(0, 40)), "another team sees a Halvøy memo");
+  const con = (await send("GET", "/api/state?room=m")).json;
+  assertEquals(con.teamsFull.find((t: { id: string }) => t.id === "h").memos.length, 4);
+
+  await send("POST", "/api/round/lock", { room: "m", round: 1 });
+  const locked = (await send("GET", "/api/state", undefined, H)).json.me;
+  assertEquals(locked.memos, []);
+  assert(locked.facts.length >= 8, JSON.stringify(locked.facts));
+  assertEquals(locked.facts.filter((f: { key?: boolean }) => f.key).length, 4);
+  const ids = locked.facts.map((f: { id: string }) => f.id);
+  assertEquals(new Set(ids).size, ids.length, "fact ids repeat within a round");
+});

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Prepared Plant · console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pp.css">
+<style>
+.top{background:var(--ink);color:var(--cream);padding:16px 28px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.phases{display:flex;flex-wrap:wrap;gap:6px}
+.phases span{padding:6px 12px;border-radius:14px;font-size:13px;border:1px solid #6F8A8B}
+.phases span.on{background:var(--gold);color:var(--gold-ink);font-weight:700;border-color:var(--gold)}
+.event{padding:14px 28px;background:var(--warn-soft);color:var(--warn-ink);font-size:15px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.cols{display:flex;flex-wrap:wrap;gap:20px;padding:20px 28px 28px;align-items:flex-start}
+.main{flex:999 1 620px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.side{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:20px}
+h2{font-size:18px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.step{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.step.next{border:2px solid var(--build)}
+.step .s{font-size:12px;font-weight:700;color:var(--muted)}
+.step.done .s{color:var(--deal)} .step.next .s{color:var(--build-ink)}
+.step .d{font-size:13px;color:var(--muted)}
+.row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:7px 0}
+.row:last-child{border-bottom:none}
+.row.landed{color:#6F7F80}
+.die{display:inline-block;min-width:26px;text-align:center;border-radius:6px;background:var(--ink);color:var(--cream);font-weight:700;margin-left:6px}
+.die.hit{background:var(--pivot)}
+.prompt{background:var(--learn-soft);color:var(--learn-ink);border-radius:12px;padding:14px 18px;font-size:14px;line-height:1.5}
+.codes{font-family:var(--serif);font-size:28px;font-weight:700;letter-spacing:.08em}
+.form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.wrap{max-width:1100px;margin:0 auto;padding:28px}
+.sent{color:var(--deal);font-weight:600} .part{color:var(--build-ink);font-weight:600} .not{color:var(--pivot);font-weight:600}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-plant";
+</script>
+<script src="pp.js"></script>
+<script>
+let codes = store.get("console.codes"), roomId = store.get("console.room"), S = null, rooms = null, err = "", msg = "", busy = false, shown = "";
+let setup = { name: "The Prepared Plant", seed: "", plan: 8, teams: [] };
+const STEP_TEXT = {
+  events: "The event's effects and offers", choose: "The actions each team sent, checked against its stance",
+  pivots: "Pivots and position moves", builds: "Builds, board alliances, readying, then rentals", alliances: "Team alliances",
+  bids: "Mandate bids", market: "Make the market", intel: "Tests and scouts; public moves become known",
+  shocks: "The dice for each need, then surge and late payouts", upkeep: "Plant upkeep, contract fees, crowding, legacy income",
+  grants: "Grants raised last round arrive", strings: "VC control and bankruptcy",
+};
+// which submitted cards each step resolves
+const STEP_CARDS = { pivots: ["Pivot", "Position"], builds: ["Build", "Rent", "Ready", "Ally"], alliances: ["Ally"], bids: ["Bid"], market: ["Market"], intel: ["Test", "Scout"] };
+
+async function pull() {
+  if (!codes) return;
+  try {
+    if (!roomId) { rooms = (await api(codes, "GET", "/api/rooms")).rooms; S = null; }
+    else S = await api(codes, "GET", "/api/state?room=" + encodeURIComponent(roomId));
+    if (err === "" && JSON.stringify([S, rooms, busy, msg]) === shown) return; // nothing new: leave the page alone
+    err = "";
+  } catch (e) {
+    if (e.status === 401) { store.del("console.codes"); codes = null; err = "That code was not recognised."; }
+    else if (e.status === 404 && roomId) { roomId = null; store.del("console.room"); }
+    else err = e.message;
+  }
+  render();
+}
+
+async function post(path, body, done) {
+  if (busy) return;
+  busy = true;
+  render();
+  try { const r = await api(codes, "POST", path, { room: roomId, ...body }); if (done) done(r); }
+  catch (e) { toast(e.message, true); }
+  busy = false;
+  await pull();
+}
+
+const act = {
+  enter(ev) { ev.preventDefault(); const c = $("#fc").value.trim(); if (!c) return; codes = { code: c }; store.set("console.codes", codes); pull(); },
+  open(id) { roomId = id; store.set("console.room", id); pull(); },
+  rooms() { roomId = null; store.del("console.room"); S = null; pull(); },
+  addTeam() { setup.teams.push({ name: "", company: "", size: 4 }); render(); },
+  deal() {
+    const inc = ["Halvoy", "Kaldvik", "Aldersund", "Fjordmark"], spin = ["Nodula", "Grundstof", "Methanor", "Switchyard"];
+    const sh = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+    const n = setup.teams.length || 6;
+    const pool = [...sh(inc).slice(0, Math.ceil(n / 2)), ...sh(spin).slice(0, Math.floor(n / 2))];
+    setup.teams = pool.map((co, i) => ({ name: (setup.teams[i] && setup.teams[i].name) || "Table " + (i + 1), company: co, size: (setup.teams[i] && setup.teams[i].size) || 4 }));
+    render();
+  },
+  set(i, k, v) { setup.teams[i][k] = k === "size" ? Number(v) : v; },
+  create() {
+    const teams = setup.teams.map((t, i) => ({ id: "t" + (i + 1), name: t.name || "Table " + (i + 1), company: t.company, size: t.size }));
+    if (teams.some((t) => !t.company)) { toast("Each table needs a company.", true); return; }
+    const body = { name: $("#rn").value, plan_minutes: Number($("#rp").value) || 8, teams };
+    const seed = $("#rs").value.trim();
+    if (seed) body.seed = Number(seed);
+    post("/api/room/create", body, (r) => { roomId = r.room; store.set("console.room", r.room); toast("Room created. Seed " + r.seed + "."); });
+  },
+  next() {
+    const r = S.room;
+    if (r.phase === "setup" || r.phase === "resolved" && r.round < 3) return post("/api/round/open", {});
+    if (r.phase === "plan") return post("/api/round/lock", { round: r.round });
+    const path = r.next === "shocks" ? "/api/console/roll" : "/api/console/step";
+    post(path, { expect: r.round + "." + r.applied }, (x) => toast(x.step === "reckoning" ? "The 2040 reckoning is applied." : "Applied: " + x.step + "."));
+  },
+  override() {
+    const team = $("#ot").value, tokens = Number($("#ok").value), reason = $("#or").value.trim();
+    if (!tokens || !reason) { toast(!tokens ? "Missing: how many tokens." : "Missing: why, for the debrief.", true); return; }
+    post("/api/console/override", { team, tokens, reason }, () => { $("#ok").value = ""; $("#or").value = ""; toast("Corrected."); });
+  },
+  replay(rewind) {
+    const round = S.room.round;
+    if (rewind && !confirm("Rewind round " + round + " to its start? The steps are applied again from the same seed and submissions.")) return;
+    post("/api/console/replay", { round, rewind: !!rewind }, (x) => { msg = rewind ? "Round " + round + " rewound to its start." : x.same ? "Replayed round " + round + " from seed + submissions: the same state." : "Replay differs from the stored state at: " + x.steps.filter((s) => !s.same).map((s) => s.step).join(", "); });
+  },
+};
+
+const nameOf = (id) => (S.teams.find((t) => t.id === id) || { name: id }).name;
+function cardText(c) {
+  const n = S.names, t = c.target;
+  const tl = c.card === "Ally" && t && !n.comps[t] ? nameOf(t) : n.comps[t] || n.needs[t] || n.sources[t] || n.pathways[t] || t || "";
+  const label = c.card === "Position" ? (t === "retire" ? "Retire" : "Raise") : c.card === "Market" ? "Make the market" : c.card;
+  return label + (tl && t !== "retire" ? " (" + tl + (c.card === "Bid" ? ", " + c.amount : "") + ")" : "");
+}
+
+function codeView() {
+  return `<div class="wrap"><h1 class="serif" style="font-size:30px;margin-bottom:12px">The Prepared Plant · console</h1>
+    <form class="form" onsubmit="act.enter(event)"><label class="field"><span>Facilitator code</span><input id="fc" type="password" autocomplete="off"></label><button class="btn primary">Enter</button></form>
+    ${err ? `<p class="err">${esc(err)}</p>` : ""}</div>`;
+}
+
+function roomsView() {
+  if (!setup.teams.length) for (let i = 0; i < 6; i++) setup.teams.push({ name: "Table " + (i + 1), company: "", size: 4 });
+  const cos = ["Halvoy", "Kaldvik", "Aldersund", "Fjordmark", "Nodula", "Grundstof", "Methanor", "Switchyard"];
+  return `<div class="wrap" style="display:flex;flex-direction:column;gap:20px">
+    <h1 class="serif" style="font-size:30px">Rooms</h1>
+    <section class="panel">${rooms && rooms.length ? `<table><thead><tr><th>Room</th><th>Code</th><th>Phase</th><th>Created</th><th></th></tr></thead><tbody>
+      ${rooms.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="small muted">${esc(r.id)}</div></td><td class="codes" style="font-size:18px">${esc(r.code)}</td><td>${esc(r.phase)}${r.round ? " · round " + r.round : ""}</td><td class="small">${esc(new Date(r.created_at).toLocaleString())}</td><td><button class="btn" onclick="act.open('${esc(r.id)}')">Open</button></td></tr>`).join("")}
+    </tbody></table>` : '<p class="muted">No rooms yet.</p>'}</section>
+    <section class="panel" style="display:flex;flex-direction:column;gap:12px"><h2>New room</h2>
+      <div class="form"><label class="field" style="flex:2"><span>Name</span><input id="rn" value="${esc(setup.name)}"></label>
+        <label class="field"><span>Seed (blank: random)</span><input id="rs" inputmode="numeric" value="${esc(setup.seed)}"></label>
+        <label class="field"><span>Plan minutes</span><input id="rp" inputmode="numeric" value="${setup.plan}"></label></div>
+      <table><thead><tr><th>Table</th><th>Company, dealt</th><th>Players</th></tr></thead><tbody>
+        ${setup.teams.map((t, i) => `<tr><td><input aria-label="Table name" value="${esc(t.name)}" oninput="act.set(${i},'name',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px;padding:0 10px"></td>
+          <td><select aria-label="Company" onchange="act.set(${i},'company',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px"><option value="">Pick</option>${cos.map((c) => `<option${c === t.company ? " selected" : ""}>${c}</option>`).join("")}</select></td>
+          <td><select aria-label="Players" onchange="act.set(${i},'size',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px"><option${t.size === 4 ? " selected" : ""}>4</option><option${t.size === 3 ? " selected" : ""}>3</option></select></td></tr>`).join("")}
+      </tbody></table>
+      <div class="form"><button class="btn" onclick="act.addTeam()">Add a table</button><button class="btn" onclick="act.deal()">Deal companies</button><button class="btn primary" onclick="act.create()" ${busy ? "disabled" : ""}>Create the room</button></div>
+    </section>${err ? `<p class="err">${esc(err)}</p>` : ""}</div>`;
+}
+
+function primaryLabel() {
+  const r = S.room;
+  if (r.phase === "setup") return S.teams.every((t) => t.sealed) ? "Open round 1 (2029)" : "Waiting for every team to seal";
+  if (r.phase === "plan") return "Lock the round";
+  if (r.phase === "resolved") return r.round < 3 ? `Open round ${r.round + 1} (${[2029, 2033, 2037][r.round]})` : "The 2040 reckoning";
+  if (r.phase === "done") return "The game is over";
+  return r.next === "shocks" ? "Roll the dice on the wall" : `Apply step ${r.applied + 1}: ${STEP_TEXT[r.next].split(/[,;]/)[0].replace(/^The /, "the ").replace(/^(Pivots|Builds|Team|Mandate|Make|Tests|Plant|Grants)/, (x) => x.toLowerCase())}`;
+}
+
+function roomView() {
+  const r = S.room, phases = ["Plan", "Locked", "Resolve", "Shocks", "Upkeep", "Slips out"], cur = phaseOf(r);
+  const subs = S.submissions.filter((s) => s.round === r.round);
+  const teams = S.teamsFull;
+  const w = S.world;
+  const disabled = busy || r.phase === "done" || (r.phase === "setup" && !S.teams.every((t) => t.sealed));
+  const lockLeft = r.phase === "plan" ? left(S.deadline) : null;
+
+  const teamRows = teams.map((t, i) => {
+    const sub = subs.find((s) => s.team_id === t.id);
+    const wt = w ? w.teams[i] : null;
+    const status = r.phase === "setup" ? (t.sealed_at ? '<span class="sent">Sealed</span>' : '<span class="not">Not sealed</span>')
+      : sub ? (sub.cards.length >= 3 ? '<span class="sent">Sent</span>' : `<span class="part">${sub.cards.length} of 3</span>`)
+      : `<span class="not">Not sent${lockLeft ? " · " + lockLeft : ""}</span>`;
+    return `<tr><td><b>${esc(t.name)}</b><div class="small muted">${esc((S.teams.find((x) => x.id === t.id) || {}).companyName || t.company)} · code ${esc(S.codes.teams[t.id])}</div><div class="small muted">Seats: ${t.joined.map((j) => SEAT_NAMES[j.seat]).join(", ") || "none yet"} · lead ${SEAT_NAMES[t.lead]}</div>${t.memos && t.memos.length ? `<div class="small muted">Memos: ${esc(t.memos.join(", "))}</div>` : ""}</td>
+      <td>${t.path ? esc(S.names.pathways[wt ? wt.path : t.path]) + " · " + esc(S.names.stances[t.stance]) : "—"}</td>
+      <td>${wt ? tok(wt.tokens) : "—"}</td>
+      <td>${sub ? esc(sub.cards.map(cardText).join(" · ")) || "—" : "—"}${sub && sub.by === "facilitator" ? ' <span class="small muted">(sent by you)</span>' : ""}</td>
+      <td>${status}</td></tr>`;
+  }).join("");
+
+  const stepCards = S.steps.map((name, k) => {
+    const done = r.phase === "done" || (["resolving", "resolved"].includes(r.phase) && k < r.applied);
+    const next = (r.phase === "locked" || r.phase === "resolving") && k === r.applied;
+    let d = STEP_TEXT[name];
+    const log = S.stepLog[k];
+    if (done && log) {
+      const ds = Object.entries(log.deltas).map(([id, v]) => nameOf(id) + " " + (v > 0 ? "+" : "") + tok(v));
+      d = (log.landed.length ? "Landed: " + log.landed.map((n) => S.names.needs[n]).join(", ") + ". " : "") + (ds.length ? ds.join(", ") : "No tokens moved.");
+    } else if (next && STEP_CARDS[name]) {
+      const xs = subs.flatMap((s) => s.cards.filter((c) => STEP_CARDS[name].includes(c.card)).map((c) => nameOf(s.team_id) + ": " + cardText(c)));
+      d = xs.length ? xs.join(" · ") : "Nothing tabled for this step.";
+    }
+    return `<div class="step${done ? " done" : ""}${next ? " next" : ""}"><div class="s">${k + 1}${done ? " · Done" : next ? " · Next" : ""}</div><div style="font-weight:600">${esc(name[0].toUpperCase() + name.slice(1))}</div><div class="d">${esc(d)}</div></div>`;
+  }).join("");
+
+  const odds = S.needs.map((n) => {
+    const o = S.odds[n.id], band = S.band ? S.band[n.id] : 0, die = S.dice[n.id];
+    const landed = n.landed ? "landed " + n.landed : null;
+    return `<div class="row${landed ? " landed" : ""}"><span><b>${esc(n.name)}</b> · ${landed || (band > 0 ? "early" : band < 0 ? "late" : "fixed")}<span class="small muted"> · public ${o.public} in 6</span></span>
+      <span>${landed && !die ? "—" : o.true + " in 6"}${die ? `<span class="die${die.die <= die.odds ? " hit" : ""}" title="die">${die.die}</span>` : ""}</span></div>`;
+  }).join("");
+
+  const contracts = w ? w.teams.flatMap((t, i) => Object.keys(t.contract).map((n) => teams[i].name + " (" + S.names.needs[n] + ")")) : [];
+  return `<div class="top"><div style="display:flex;flex-direction:column;gap:2px">
+      <span class="cap" style="letter-spacing:.14em">Facilitator console · ${esc(r.name)} · ${teams.length} teams · <button class="btn" style="min-height:28px;padding:0 10px;color:var(--cream);border-color:#6F8A8B" onclick="act.rooms()">Rooms</button></span>
+      <span class="serif" style="font-size:26px;font-weight:700">${r.phase === "setup" ? "Setup · deal and seal" : S.year + " · " + (r.phase === "plan" ? "plan" : r.phase === "done" ? "the reckoning" : "resolve the round")}</span></div>
+    <div class="phases" aria-label="Round phases">${phases.map((p) => `<span class="${p === cur ? "on" : ""}">${p}${p === "Plan" && lockLeft ? ` <span id="clock">${lockLeft}</span>` : ""}</span>`).join("")}</div></div>
+  ${S.event ? `<div class="event"><b>Event drawn for ${S.year}: ${esc(S.event.title.toLowerCase())}.</b><span>${esc(S.event.text)}</span></div>` : ""}
+  <div class="cols"><div class="main">
+    <section class="panel"><h2>Teams · sealed choices visible to you only</h2><div style="overflow-x:auto"><table style="min-width:720px">
+      <thead><tr><th>Team</th><th>Pathway · stance</th><th>Tokens</th><th>Actions sent</th><th>Status</th></tr></thead><tbody>${teamRows}</tbody></table></div></section>
+    <section class="panel" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Resolution, in the fixed order</h2>
+      <div class="steps">${stepCards}</div>
+      <div class="form"><button class="btn ${r.next === "shocks" && ["locked", "resolving"].includes(r.phase) ? "gold" : "primary"}" onclick="act.next()" ${disabled ? "disabled" : ""}>${esc(primaryLabel())}</button>
+        ${r.round ? `<button class="btn" onclick="act.replay(false)" ${busy ? "disabled" : ""}>Replay the round</button>` : ""}
+        ${["locked", "resolving", "resolved"].includes(r.phase) ? `<button class="btn" onclick="act.replay(true)" ${busy ? "disabled" : ""}>Rewind the round</button>` : ""}</div>
+      ${msg ? `<div class="small">${esc(msg)}</div>` : ""}
+      ${r.round && r.phase !== "done" && (r.applied > 0 || r.round > 1) ? `<details><summary class="small" style="cursor:pointer">Override a result</summary><div class="form" style="margin-top:8px">
+        <label class="field"><span>Team</span><select id="ot">${teams.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></label>
+        <label class="field"><span>Tokens (+ or −)</span><input id="ok" inputmode="decimal" style="width:120px"></label>
+        <label class="field" style="flex:1"><span>Why, for the debrief</span><input id="or"></label>
+        <button class="btn" onclick="act.override()">Apply</button></div></details>` : ""}
+    </section>
+    ${S.results ? `<section class="panel"><h2>2040 · results</h2><p><a class="btn gold" style="display:inline-flex;align-items:center;text-decoration:none" href="debrief.html?${new URLSearchParams([...new URLSearchParams(location.search)].filter(([k]) => k !== "room").concat([["room", r.id]]))}">Open the debrief</a></p><table><thead><tr><th>Team</th><th>Value created</th><th>Success</th></tr></thead><tbody>${S.results.map((x) => `<tr><td>${esc(nameOf(x.team))}</td><td>${tok(x.value)}</td><td>${x.ok ? '<span class="sent">Yes</span>' : "No"}</td></tr>`).join("")}</tbody></table></section>` : ""}
+  </div><div class="side">
+    <section class="panel"><h2>Codes</h2><div class="small muted">Room code, for the wall and every phone</div><div class="codes">${esc(S.codes.room)}</div><div class="small muted">Seed ${S.seed} · team codes in the table</div></section>
+    ${r.round ? `<section class="panel" style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0">Shock rolls · ${S.year}</h2>
+      <div class="small muted">Odds include the hidden band. Teams never see this column.</div>${odds}</section>` : ""}
+    <section class="panel" style="display:flex;flex-direction:column;gap:8px"><h2 style="margin:0">Pools waiting</h2>
+      <div class="small"><b>Late payouts:</b> ${S.waiting.length ? S.waiting.map((x) => S.names.needs[x.need] + " " + tok(x.pool)).join(", ") + ", for teams complete by next round" : "none"}.</div>
+      <div class="small"><b>Contracts paying:</b> ${contracts.length ? esc(contracts.join(", ")) : "none yet"}.</div>
+      <div class="small"><b>Feedstock:</b> ${S.feedstock.users} crop-fed plant${S.feedstock.users === 1 ? "" : "s"}; at ${S.feedstock.threshold}, every crop-fed plant pays.</div>
+      <div class="small"><b>Rental slots:</b> plant ${S.rentals.S.used} of ${S.rentals.S.slots} · channel ${S.rentals.C.used} of ${S.rentals.C.slots}.</div></section>
+    ${S.flags.length ? `<section class="prompt"><b>For the debrief.</b><ul style="margin:6px 0 0;padding-left:18px">${S.flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></section>` : ""}
+    ${S.moves.length ? `<section class="panel"><h2>On the wall${S.movesYear !== S.year ? " · " + S.movesYear : ""}</h2><div class="small" style="line-height:1.6">${S.moves.map(esc).join("<br>")}</div></section>` : ""}
+  </div></div>${err ? `<p class="err" style="padding:0 28px">${esc(err)}</p>` : ""}<div class="stamp">Build ${BUILD}</div>`;
+}
+
+function render() {
+  const app = $("#app");
+  if (!codes) { app.innerHTML = codeView(); return; }
+  if (!roomId) { app.innerHTML = rooms ? roomsView() : "<div class='wrap'>Connecting…</div>"; return; }
+  if (!S) { app.innerHTML = `<div class="wrap">${err ? `<p class="err">${esc(err)}</p>` : "Connecting…"}</div>`; return; }
+  const keep = ["ot", "ok", "or"].map((id) => [id, $("#" + id) && $("#" + id).value]);
+  const open = !!$("details[open]");
+  shown = JSON.stringify([S, rooms, busy, msg]);
+  app.innerHTML = roomView();
+  for (const [id, v] of keep) if (v != null && $("#" + id)) $("#" + id).value = v;
+  if (open && $("details")) $("details").open = true;
+}
+setInterval(() => { const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline); }, 1000);
+render();
+if (codes) pull();
+// the console polls only on a room; the setup form must not be redrawn under the cursor
+poll(() => { if (roomId) pull(); });
+</script>
+</body>
+</html>

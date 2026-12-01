@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>The Prepared Plant · team</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pp.css">
+<style>
+#app{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.top{background:var(--ink);color:var(--cream);padding:16px 18px 14px;display:flex;flex-direction:column;gap:6px;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+.top .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{font-size:13px;font-weight:600;background:var(--cream);color:var(--ink);border-radius:12px;padding:3px 10px;white-space:nowrap}
+.sec{padding:14px 18px 0;display:flex;flex-direction:column;gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.comp .k{font-size:12px;color:var(--soft)} .comp .v{font-size:14px;font-weight:600}
+.comp.missing{outline:2px dashed var(--build);outline-offset:-2px} .comp.missing .v{color:var(--build-ink)}
+.slip{background:var(--learn-soft);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.4;color:var(--learn-ink)}
+.memo{background:#fff;border-left:4px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45}
+.slot{min-height:76px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px;text-align:center;background:transparent;color:var(--muted);border:2px dashed var(--dash)}
+.slot.full{color:#fff;border:none}
+.slot .n{font-size:11px;opacity:.8} .slot .l{font-size:14px;font-weight:700} .slot .s{font-size:11px}
+.hc{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 10px;border-radius:10px;border:2px solid transparent;background:#fff;text-align:left}
+.hc .bar{width:6px;align-self:stretch;border-radius:3px}
+.hc .body{flex:1;display:flex;flex-direction:column;gap:1px}
+.hc .nm{font-size:15px;font-weight:700} .hc .nt{font-size:12px;color:var(--muted)}
+.hc .cost{font-size:12px;font-weight:700;background:var(--gold);color:var(--gold-ink);border-radius:10px;padding:2px 8px;white-space:nowrap}
+.hc.off{background:var(--off);opacity:.6}
+.hc .who{font-size:11px;color:var(--muted)}
+.tgt{background:#fff;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.status{font-size:13px;text-align:center;margin-top:8px}
+.big{width:100%;min-height:52px;border:none;border-radius:12px;font-size:16px;font-weight:700;background:var(--ink);color:var(--cream)}
+.est{background:#fff;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.est input[type=range]{width:100%;accent-color:var(--ink)}
+.est .val{font-family:var(--serif);font-size:24px;font-weight:700}
+.foot{margin-top:auto;padding:16px 18px 20px;display:flex;justify-content:center;gap:18px;font-size:13px}
+.foot button{background:none;border:none;text-decoration:underline;color:var(--muted);min-height:44px}
+.choice{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 12px;border-radius:10px;border:2px solid transparent;background:#fff;text-align:left;min-height:52px}
+.choice.on{border-color:var(--ink)}
+.tap{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:8px 12px}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<script>
+const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-plant";
+</script>
+<script src="pp.js"></script>
+<script>
+// ---------- state ----------
+let codes = store.get("team.codes"), S = null, err = "", lastJSON = "", pointerDown = false;
+let draft = null; // the lead's three actions: {round, slots:[{id, card, seat, target, amount}], plant_state, foreign, us, allies}
+let local = {}; // estimates and taps not yet acknowledged
+const seatKey = () => "team.seat." + (codes ? codes.code + "." + codes.team : "");
+let seat = codes ? store.get(seatKey()) : null;
+
+document.addEventListener("pointerdown", () => (pointerDown = true));
+document.addEventListener("pointerup", () => { pointerDown = false; if (S && JSON.stringify(S) !== lastJSON) render(); });
+
+async function pull() {
+  if (!codes) return;
+  try {
+    const s = await api(codes, "GET", "/api/state");
+    if (s.role !== "team") { signOut("That is not a team code."); return; }
+    if (!err && JSON.stringify(s) === lastJSON) return; // nothing new: leave the page alone
+    err = "";
+    S = s;
+    if (!pointerDown) render();
+  } catch (e) {
+    if (e.status === 401) signOut("That code was not recognised.");
+    else { err = e.message; render(); }
+  }
+}
+function signOut(msg) { store.del("team.codes"); codes = null; S = null; seat = null; err = msg || ""; render(); }
+
+const me = () => S.me;
+const isLead = () => seat && seat === me().lead;
+const year = () => S.year;
+const myHand = () => me().hand.filter((c) => c.owner === seat);
+const seatName = (s) => SEAT_NAMES[s] + (s === "market" && S && me().size === 3 ? " and Finance" : "");
+const handOf = (card) => {
+  const xs = me().hand.filter((c) => c.card === card);
+  return xs.find((c) => !c.off) || xs[0];
+};
+
+// ---------- the lead's draft ----------
+function syncDraft() {
+  const r = S.room.round;
+  if (draft && draft.round === r) return;
+  const sub = me().submission;
+  draft = {
+    round: r,
+    slots: sub ? sub.cards.map((c) => ({ id: idOf(c.card, c.target), card: c.card, seat: c.seat, target: c.target, amount: c.amount })) : [],
+    plant_state: sub ? sub.plant_state : "idle",
+    foreign: sub ? sub.foreign : false,
+    us: sub ? sub.us : false,
+    allies: sub ? sub.allies : [],
+    saved: sub ? JSON.stringify(sub.cards) : null,
+    msg: "",
+  };
+}
+const idOf = (card, target) => (card === "Position" ? (target === "retire" ? "Retire" : "Raise") : card);
+
+function missing(d) {
+  for (const s of d.slots) {
+    const h = me().hand.find((c) => c.id === s.id);
+    if (!h) continue;
+    if (h.pick && !s.target) return `${h.label} needs ${h.pick === "ally" ? "a partner" : "a " + h.pick}`;
+    if (s.card === "Bid" && !(Number.isInteger(s.amount) && s.amount >= 0)) return "Bid needs an amount";
+  }
+  return null;
+}
+function tokensAfter(d) {
+  let t = me().state ? me().state.tokens : 0;
+  for (const s of d.slots) {
+    const h = me().hand.find((c) => c.id === s.id);
+    if (!h) continue;
+    const tg = h.targets.find((x) => x.id === s.target);
+    if (s.card === "Bid") t -= s.amount || 0;
+    else if (tg && tg.cost != null) t -= tg.cost;
+    else if (tg && tg.gain != null) t += s.target === "grant" ? 0 : tg.gain;
+    else if (/^\d+$/.test(h.cost)) t -= Number(h.cost);
+  }
+  return t;
+}
+let saveTimer = null;
+function changed() {
+  draft.msg = "";
+  render();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveDraft, 350);
+}
+async function saveDraft() {
+  const m = missing(draft);
+  if (m) { draft.msg = m; render(); return; }
+  const cards = draft.slots.map((s) => {
+    const c = { seat: s.seat, card: s.card };
+    if (s.target) c.target = s.target;
+    if (s.card === "Bid") c.amount = s.amount;
+    return c;
+  });
+  try {
+    await api(codes, "POST", "/api/round/submit", { round: draft.round, seat, cards, plant_state: draft.plant_state, foreign: draft.foreign, us: draft.us, allies: draft.allies });
+    draft.saved = JSON.stringify(cards);
+    draft.msg = "";
+  } catch (e) { draft.msg = e.message; }
+  await pull();
+}
+
+// ---------- actions ----------
+async function send(path, body, ok) {
+  try { await api(codes, "POST", path, body); if (ok) ok(); }
+  catch (e) { toast(e.message, true); }
+  await pull();
+}
+const act = {
+  enter(ev) {
+    ev.preventDefault();
+    const c = $("#rc").value.trim(), t = $("#tc").value.trim();
+    if (!c || !t) { err = !c ? "The room code is missing." : "The team code is missing."; render(); return; }
+    codes = { code: c, team: t };
+    store.set("team.codes", codes);
+    seat = store.get(seatKey());
+    err = "";
+    pull();
+  },
+  seat(s) {
+    seat = s;
+    store.set(seatKey(), s);
+    draft = null;
+    send("/api/room/join", { seat: s, device: deviceId() });
+  },
+  changeSeat() { seat = null; store.del(seatKey()); render(); },
+  seal(kind, v) {
+    local.seal = { path: (local.seal && local.seal.path) || me().path, stance: (local.seal && local.seal.stance) || me().stance, [kind]: v };
+    render();
+    if (local.seal.path && local.seal.stance) send("/api/team/seal", local.seal, () => toast("Sealed. You can change it until round 1 opens."));
+  },
+  estimate(v) {
+    local.est = { round: S.room.round, value: v };
+    send("/api/round/estimate", { round: S.room.round, seat, value: v });
+  },
+  teamEstimate(v) {
+    local.team = { ...(local.team || { facts: [] }), round: S.room.round, value: v };
+    sendTeam();
+  },
+  fact(id) {
+    const t = local.team && local.team.round === S.room.round ? local.team : { round: S.room.round, value: teamEst()?.value, facts: teamEst()?.facts || [] };
+    t.facts = t.facts.includes(id) ? t.facts.filter((x) => x !== id) : [...t.facts, id];
+    local.team = t;
+    sendTeam();
+  },
+  tap(k, v) {
+    const r = S.room.round;
+    local.taps = local.taps && local.taps.round === r ? local.taps : { round: r, ...(myTaps() || {}) };
+    local.taps[k] = v;
+    render();
+    const t = local.taps;
+    if ([t.said, t.asked, t.agree].every((x) => typeof x === "boolean")) send("/api/round/taps", { round: r, seat, said: t.said, asked: t.asked, agree: t.agree });
+  },
+  table(card) {
+    const on = me().tabled[seat] || [];
+    const cards = on.includes(card) ? on.filter((c) => c !== card) : [...on, card];
+    send("/api/round/table", { round: S.room.round, seat, cards });
+  },
+  place(id) {
+    const h = me().hand.find((c) => c.id === id);
+    if (draft.slots.some((s) => s.card === h.card)) draft.slots = draft.slots.filter((s) => s.card !== h.card);
+    else if (draft.slots.length < 3) {
+      draft.slots.push({ id, card: h.card, seat: h.owner, target: h.id === "Retire" ? "retire" : h.targets.length === 1 && h.pick ? h.targets[0].id : undefined, amount: h.card === "Bid" ? 1 : undefined });
+    } else { toast("Three actions a round. Take one back first."); return; }
+    changed();
+  },
+  unplace(i) { draft.slots.splice(i, 1); changed(); },
+  target(i, v) { draft.slots[i].target = v; changed(); },
+  amount(i, d) {
+    const h = handOf("Bid");
+    draft.slots[i].amount = Math.max(0, Math.min(h.amount.max, (draft.slots[i].amount || 0) + d));
+    changed();
+  },
+  opt(k, v) {
+    if (k === "allies") draft.allies = draft.allies.includes(v) ? draft.allies.filter((x) => x !== v) : [...draft.allies, v];
+    else draft[k] = v;
+    changed();
+  },
+};
+function sendTeam() {
+  const t = local.team;
+  if (typeof t.value !== "number") { toast("Set the team estimate first."); render(); return; }
+  send("/api/round/estimate", { round: S.room.round, seat, kind: "team", value: t.value, facts: t.facts || [] });
+}
+const myEst = () => me().estimates.find((e) => e.seat === seat);
+const teamEst = () => me().estimates.find((e) => e.seat === "team");
+const myTaps = () => me().taps.find((t) => t.seat === seat);
+
+// ---------- views ----------
+function codeView() {
+  return `<div class="sec" style="padding-top:48px;gap:14px">
+    <h1 class="serif" style="font-size:28px">The Prepared Plant</h1>
+    <p class="muted" style="margin:0">Enter the two codes on your team's card.</p>
+    <form onsubmit="act.enter(event)" style="display:flex;flex-direction:column;gap:12px">
+      <label class="field"><span>Room code</span><input id="rc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"></label>
+      <label class="field"><span>Team code</span><input id="tc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"></label>
+      <button class="big" type="submit">Join</button>
+      ${err ? `<p class="err">${esc(err)}</p>` : ""}
+    </form></div>`;
+}
+
+function seatView() {
+  const m = me();
+  return `<div class="sec" style="padding-top:28px;gap:12px">
+    <span class="cap">${esc(m.name)} · pick your seat</span>
+    <h1 class="serif" style="font-size:24px">${esc(m.companyName)}</h1>
+    ${m.seats.map((s) => `<button class="choice" onclick="act.seat('${s}')"><b>${seatName(s)}</b>
+      <span class="small muted">${m.joined.includes(s) ? "Already on a phone: pick it to take over" : "Free"}</span></button>`).join("")}
+  </div>`;
+}
+
+function header(lockLeft) {
+  const m = me(), st = m.state;
+  const kind = m.kind === "spin" ? "spin-out" : "incumbent";
+  const after = draft && st ? tokensAfter(draft) : st ? st.tokens : null;
+  return `<div class="top">
+    <div class="row"><span class="cap">${S.room.round ? year() + " · round " + S.room.round + " of 3" : "Before 2029"}</span>
+      ${lockLeft ? `<span class="pill" id="clock">${lockLeft} to lock</span>` : `<span class="pill">${esc(phaseOf(S.room))}</span>`}</div>
+    <div class="serif" style="font-size:24px;font-weight:700">${esc(m.companyName)}</div>
+    <div style="font-size:13px;opacity:.9">${esc([m.pathway, m.stanceName, kind].filter(Boolean).join(" · "))}</div>
+    ${st ? `<div style="display:flex;align-items:center;gap:8px;margin-top:4px">${dots(after)}<span style="font-size:14px;font-weight:600">${tok(after)} tokens${draft && draft.slots.length && S.room.phase === "plan" ? " after these actions" : ""}</span></div>` : ""}
+    <div class="small" style="opacity:.8">${seatName(seat)}${isLead() ? " · <b>you lead this round</b>" : " · lead: " + seatName(m.lead)}</div>
+  </div>`;
+}
+
+function compText(k, st) {
+  const c = st.comp[k], y = (r) => S.years[r - 1] || "2040";
+  if (c === null) return { v: "Missing", miss: true };
+  if (c === "rent") return { v: "Rented · to " + y(st.rent_exp[k]) };
+  if (c === "ally") return { v: k === "S" && st.ally_s_warm ? "Board partner · warm" : "Board partner" };
+  if (k === "A" && st.a_ready > S.room.round) return { v: "Filed · arrives " + y(st.a_ready) };
+  if (k === "S") {
+    if (st.plant.loc === "foreign") return { v: "Owned · abroad" };
+    if (st.plant.loc === "us") return { v: "Owned · in the US" };
+    return { v: "Owned · " + ({ idle: "idle", warm: "warm", dayjob: "day job" }[st.plant.state] || "built") };
+  }
+  return { v: "Owned" };
+}
+
+function complements() {
+  const st = me().state;
+  if (!st) return "";
+  return `<div class="sec"><div class="cap">Your four complements</div><div class="grid2">
+    ${["P", "S", "A", "C"].map((k) => { const t = compText(k, st); return `<div class="card comp${t.miss ? " missing" : ""}"><div class="k">${COMP_NAMES[k]}</div><div class="v">${esc(t.v)}</div></div>`; }).join("")}
+  </div>${slips()}</div>`;
+}
+
+function slips() {
+  const sl = me().slips;
+  if (!sl) return "";
+  const out = [];
+  if (sl.test) out.push("Test: " + Object.entries(sl.test).map(([n, v]) => `${esc(S.needs.find((x) => x.id === n).name.toLowerCase())} is <b>${v}</b>`).join(", ") + ".");
+  if (sl.scout.length) out.push("Also on your needs: " + sl.scout.map((x) => `<b>${esc(x.name)}</b> (${esc(x.shares.map((n) => (S.needs.find((y) => y.id === n) || { name: n }).name.toLowerCase()).join(", "))})`).join("; ") + ".");
+  return out.length ? `<div class="slip"><b>Your slips.</b> ${out.join(" ")}</div>` : "";
+}
+
+function memos() {
+  const ms = me().memos.filter((m) => m.reader === seat);
+  if (!ms.length) return "";
+  return `<div class="sec"><div class="cap">Your memo for ${year()} · ${seatName(seat)} only</div>
+    ${ms.map((m) => { const [title, ...rest] = m.text.split("\n"); return `<div class="memo"><b>${esc(title)}</b> ${esc(rest.join(" "))}</div>`; }).join("")}
+    <div class="small muted">It disappears when the round locks.</div></div>`;
+}
+
+function estimate() {
+  const e = myEst(), v = e ? e.value : local.est && local.est.round === S.room.round ? local.est.value : null;
+  return `<div class="sec"><div class="est">
+    <label for="est" class="cap">Your estimate, before acting</label>
+    <div class="small">Chance our need lands by 2037</div>
+    <div style="display:flex;align-items:center;gap:12px"><input id="est" type="range" min="0" max="100" step="5" value="${v == null ? 50 : v}"
+      oninput="$('#estv').textContent=this.value+'%'" onchange="act.estimate(Number(this.value))" aria-describedby="estm">
+      <span class="val" id="estv">${v == null ? "—" : v + "%"}</span></div>
+    <div id="estm" class="small ${e ? "ok" : "err"}">${e ? "Sent. Only you and the debrief see it." : "Missing: move the slider to send it."}</div>
+  </div></div>`;
+}
+
+function slotsView(editable) {
+  const d = editable ? draft : null;
+  const cards = editable ? d.slots : (me().submission ? me().submission.cards.map((c) => ({ ...c, id: idOf(c.card, c.target) })) : []);
+  const slot = (i) => {
+    const s = cards[i];
+    const h = s && me().hand.find((c) => c.id === s.id);
+    if (!s) return `<div class="slot"><span class="n">Action ${i + 1}</span><span class="l">Empty</span><span class="s">${editable ? "tap a tabled card" : "the lead fills it"}</span></div>`;
+    const color = FAM[h ? h.family : "steer"];
+    const tl = h && s.target ? (h.targets.find((x) => x.id === s.target) || {}).label : "";
+    const inner = `<span class="n">Action ${i + 1}</span><span class="l">${esc(h ? h.label : s.card)}</span><span class="s">${esc(s.card === "Bid" ? (tl || "") + " · " + (s.amount ?? "") : tl || "")}</span>`;
+    return editable
+      ? `<button type="button" class="slot full" style="background:${color}" onclick="act.unplace(${i})" aria-label="Take back ${esc(h ? h.label : s.card)}">${inner}</button>`
+      : `<div class="slot full" style="background:${color}">${inner}</div>`;
+  };
+  return `<div class="sec"><div class="cap">This round: three different actions</div><div class="grid3">${[0, 1, 2].map(slot).join("")}</div></div>`;
+}
+
+function targets() {
+  const parts = draft.slots.map((s, i) => {
+    const h = me().hand.find((c) => c.id === s.id);
+    if (!h || (!h.pick && s.card !== "Bid")) return "";
+    const chips = h.targets.map((t) => `<button type="button" class="chip${s.target === t.id ? " on" : ""}" onclick="act.target(${i},'${esc(t.id)}')">${esc(t.label)}${t.cost ? " · " + t.cost : ""}${t.gain ? " · +" + t.gain : ""}</button>`).join("");
+    const amt = s.card === "Bid" ? `<div style="display:flex;align-items:center;gap:10px"><span class="small">Sealed bid</span>
+      <button type="button" class="chip" onclick="act.amount(${i},-1)" aria-label="Bid one less">−</button><b>${s.amount}</b>
+      <button type="button" class="chip" onclick="act.amount(${i},1)" aria-label="Bid one more">+</button></div>` : "";
+    return `<div class="tgt"><b>${esc(h.label)}</b><div class="chips">${chips}</div>${amt}</div>`;
+  }).join("");
+  const st = me().state, ev = S.event ? S.event.id : null, stance = me().stance;
+  const opts = [];
+  if (draft.slots.some((s) => s.card === "Build" && s.target === "S") || (ev === "abroad" && st.comp.S === null)) {
+    opts.push(`<div class="tgt"><b>A new plant starts</b><div class="chips">
+      <button type="button" class="chip${draft.plant_state === "idle" ? " on" : ""}" onclick="act.opt('plant_state','idle')">Idle · ready to serve, pays upkeep</button>
+      <button type="button" class="chip${draft.plant_state === "dayjob" ? " on" : ""}" onclick="act.opt('plant_state','dayjob')">Day job · earns, not ready</button></div></div>`);
+  }
+  if (ev === "abroad" && st.comp.S === null) opts.push(`<div class="tgt"><b>${esc(S.event.title)}</b><div class="chips"><button type="button" class="chip${draft.foreign ? " on" : ""}" onclick="act.opt('foreign',${!draft.foreign})">Take the plant abroad</button></div></div>`);
+  if (ev === "us" && st.comp.S === "own" && st.plant.loc === "eu") opts.push(`<div class="tgt"><b>${esc(S.event.title)}</b><div class="chips"><button type="button" class="chip${draft.us ? " on" : ""}" onclick="act.opt('us',${!draft.us})">Move the plant to the US</button></div></div>`);
+  if (stance !== "ARC" && stance !== "DIS" && !st.corp && !st.ally) {
+    const others = S.teams.filter((t) => t.id !== me().id);
+    opts.push(`<div class="tgt"><b>Alliance offers you would accept</b><div class="chips">${others.map((t) => `<button type="button" class="chip${draft.allies.includes(t.id) ? " on" : ""}" onclick="act.opt('allies','${t.id}')">${esc(t.name)}</button>`).join("")}</div></div>`);
+  }
+  return parts || opts.length ? `<div class="sec">${parts}${opts.join("")}</div>` : "";
+}
+
+function cardButton(h, opts) {
+  const on = opts.on, color = FAM[h.family];
+  return `<button type="button" class="hc${h.off ? " off" : ""}" style="border-color:${on ? color : "transparent"}" ${h.off || opts.disabled ? "disabled" : ""} onclick="${opts.click}">
+    <span class="bar" style="background:${color}"></span>
+    <span class="body"><span class="nm">${esc(h.label)}${on && opts.onLabel ? ' <span class="who">' + opts.onLabel + "</span>" : ""}</span><span class="nt">${esc(h.off || h.note)}</span>${opts.who ? `<span class="who">${opts.who}</span>` : ""}</span>
+    <span class="cost">${esc(h.cost)}</span></button>`;
+}
+
+function handView() {
+  const estOk = !!myEst();
+  const tabled = me().tabled[seat] || [];
+  const mine = myHand();
+  return `<div class="sec" style="gap:6px"><div class="cap">Your hand · ${seatName(seat)}</div>
+    ${estOk ? "" : '<div class="small err">Enter your estimate first, then table your cards.</div>'}
+    ${mine.map((h) => cardButton(h, { on: tabled.includes(h.card), disabled: !estOk, click: `act.table('${h.card}')`, onLabel: "· on the table" })).join("")}
+    <div class="small muted">Tap a card to put it on the table for the lead; tap again to take it back.</div></div>`;
+}
+
+function tableView() {
+  const all = [];
+  for (const [s, cards] of Object.entries(me().tabled)) for (const c of cards) { const h = handOf(c); if (h) all.push({ h, s }); }
+  return `<div class="sec" style="gap:6px"><div class="cap">On the table</div>
+    ${all.length ? all.map(({ h, s }) => cardButton(h, { on: draft.slots.some((x) => x.card === h.card), click: `act.place('${h.id}')`, who: "Tabled by " + seatName(s), onLabel: "· placed" })).join("") : '<div class="small muted">No seat has tabled a card yet.</div>'}
+  </div>`;
+}
+
+function leadStatus(lockLeft) {
+  const d = draft, m = missing(d);
+  const savedNow = d.saved !== null && d.saved === JSON.stringify(d.slots.map((s) => { const c = { seat: s.seat, card: s.card }; if (s.target) c.target = s.target; if (s.card === "Bid") c.amount = s.amount; return c; }));
+  const msg = m ? `<span class="err">Not sent: ${esc(m)}.</span>` : d.msg ? `<span class="err">${esc(d.msg)}</span>`
+    : savedNow ? `<span class="ok">Sent · ${d.slots.length} of 3 actions.</span> You can change them until the room locks${lockLeft ? " in " + lockLeft : ""}.`
+    : "Sending…";
+  return `<div class="sec"><div class="status">${msg}</div></div>`;
+}
+
+function sealView() {
+  const m = me(), l = local.seal || {}, path = l.path || m.path, stance = l.stance || m.stance;
+  return `${header()}<div class="sec" style="gap:10px">
+    <div class="cap">Seal your pathway · other teams never see it</div>
+    ${m.choices.pathways.map((p) => `<button type="button" class="choice${path === p.id ? " on" : ""}" onclick="act.seal('path','${p.id}')"><b>${esc(p.name)}</b><span class="small muted">Serves: ${esc(p.needs.join(", ") || "every team that lands")}</span></button>`).join("")}
+    <div class="cap" style="margin-top:6px">Your stance</div>
+    <div class="grid2">${m.choices.stances.map((s) => `<button type="button" class="choice${stance === s.id ? " on" : ""}" onclick="act.seal('stance','${s.id}')"><b>${esc(s.name)}</b></button>`).join("")}</div>
+    <div class="status">${m.sealed ? '<span class="ok">Sealed.</span> You can change it until round 1 opens.' : !path ? '<span class="err">Missing: a pathway.</span>' : !stance ? '<span class="err">Missing: a stance.</span>' : "Sending…"}</div>
+  </div>`;
+}
+
+function lockView() {
+  const t = myTaps() || {}, l = local.taps && local.taps.round === S.room.round ? local.taps : t;
+  const open = S.room.applied <= S.steps.indexOf("shocks");
+  const q = (k, label) => `<div class="tap"><span>${label}</span><span class="chips">
+    <button type="button" class="chip${l[k] === true ? " on" : ""}" onclick="act.tap('${k}',true)" ${open ? "" : "disabled"}>Yes</button>
+    <button type="button" class="chip${l[k] === false ? " on" : ""}" onclick="act.tap('${k}',false)" ${open ? "" : "disabled"}>No</button></span></div>`;
+  let lead = "";
+  if (isLead() && open) {
+    const te = teamEst(), lt = local.team && local.team.round === S.room.round ? local.team : null;
+    const v = lt && typeof lt.value === "number" ? lt.value : te ? te.value : null, facts = lt ? lt.facts : te ? te.facts : [];
+    lead = `<div class="est"><label for="test" class="cap">The team estimate</label><div class="small">Chance our need lands by 2037</div>
+      <div style="display:flex;align-items:center;gap:12px"><input id="test" type="range" min="0" max="100" step="5" value="${v == null ? 50 : v}" oninput="$('#testv').textContent=this.value+'%'" onchange="act.teamEstimate(Number(this.value))">
+      <span class="val" id="testv">${v == null ? "—" : v + "%"}</span></div>
+      <div class="small ${te ? "ok" : "err"}">${te ? "Sent." : "Missing: move the slider to send it."}</div></div>
+      ${me().facts.length ? `<div class="tgt"><b>Which memo facts did the decision use?</b><div class="chips">${me().facts.map((f) => `<button type="button" class="chip${facts.includes(f.id) ? " on" : ""}" onclick="act.fact('${esc(f.id)}')">${esc(f.text)}</button>`).join("")}</div></div>` : ""}`;
+  }
+  return `<div class="sec"><div class="cap">${open ? "Locked · before the dice" : "The round is resolving"}</div>
+    ${open ? `${q("said", "I said what I thought")}${q("asked", "I was asked")}${q("agree", "I agree with the decision")}
+    <div class="small ${t.said !== undefined ? "ok" : "err"}">${t.said !== undefined ? "Sent." : "Answer all three; they send themselves."}</div>${lead}` : `<div class="small">Next: ${esc(S.room.next || "")}.</div>`}
+  </div>`;
+}
+
+function movesView() {
+  if (!S.moves.length) return "";
+  return `<div class="sec"><div class="cap">On the wall${S.movesYear && S.movesYear !== year() ? " in " + S.movesYear : " this round"}</div>
+    <div class="card small" style="line-height:1.6">${S.moves.map(esc).join("<br>")}</div></div>`;
+}
+
+function render() {
+  const app = $("#app");
+  if (!codes) { app.innerHTML = codeView(); return; }
+  if (!S) { app.innerHTML = `<div class="sec" style="padding-top:48px">${err ? `<p class="err">${esc(err)}</p>` : "Connecting…"}</div>`; return; }
+  lastJSON = JSON.stringify(S);
+  if (!seat || !me().seats.includes(seat)) { app.innerHTML = seatView(); return; }
+  const ph = S.room.phase;
+  const lockLeft = ph === "plan" ? left(S.deadline) : null;
+  let body = "";
+  if (ph === "setup") body = sealView();
+  else {
+    if (ph === "plan" && isLead()) syncDraft();
+    else if (ph !== "plan") draft = null;
+    body = header(lockLeft) + complements();
+    if (S.event && ph !== "done") body += `<div class="sec"><div class="card small" style="background:var(--warn-soft);color:var(--warn-ink)"><b>${esc(S.event.title)}.</b> ${esc(S.event.text)}</div></div>`;
+    if (ph === "plan") {
+      body += memos() + estimate();
+      body += isLead() ? slotsView(true) + targets() + handView() + tableView() + leadStatus(lockLeft) : slotsView(false) + handView();
+    } else if (ph === "locked" || ph === "resolving") body += slotsView(false) + lockView();
+    else if (ph === "resolved") body += `<div class="sec"><div class="card">Round ${S.room.round} is resolved. The next round opens soon.</div></div>`;
+    else if (ph === "done") body += `<div class="sec"><div class="card">The 2040 reckoning is done. The debrief follows.</div></div>`;
+    body += movesView();
+  }
+  app.innerHTML = body + (err ? `<div class="sec"><p class="err">${esc(err)}</p></div>` : "") +
+    `<div class="foot"><button onclick="act.changeSeat()">Change seat</button><button onclick="signOut('')">Leave</button></div><div class="stamp">Build ${BUILD}</div>`;
+}
+
+setInterval(() => { const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline) + " to lock"; }, 1000);
+render();
+if (codes) pull();
+poll(pull);
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+/* The Prepared Plant: shared look for team.html, console.html and wall.html.
+   Colours from the design canvas. Gold is a fill, never text on cream. */
+:root{
+  --cream:#ECEBE3; --ink:#193C3F; --gold:#C6A553; --gold-ink:#2B2410;
+  --muted:#4A5D5E; --soft:#55696A; --line:#D6D4C8; --card:#fff; --off:#E2E1D9; --dash:#9AA9A9;
+  --build:#B5560F; --learn:#1E5AA8; --deal:#2E7340; --steer:#0E4A4F; --pivot:#8E1B3E;
+  --build-ink:#8A3F08; --learn-soft:#DCE6F3; --learn-ink:#123E78; --warn-soft:#F3E3D6; --warn-ink:#6E3306;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --serif:"IBM Plex Serif",Georgia,serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.4 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}
+button:disabled{cursor:not-allowed}
+input,select{font:inherit;color:var(--ink)}
+h1,h2,h3{margin:0}
+.serif{font-family:var(--serif)}
+.cap{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.card{background:var(--card);border-radius:10px;padding:9px 11px}
+.panel{background:var(--card);border-radius:12px;padding:16px 18px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--ink);background:transparent;font-size:15px}
+.btn.primary{border:none;background:var(--ink);color:var(--cream);font-weight:700}
+.btn.gold{border:none;background:var(--gold);color:var(--gold-ink);font-weight:700}
+.btn:disabled{opacity:.45}
+.chip{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid var(--dash);background:var(--card);font-size:14px}
+.chip.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.field{display:flex;flex-direction:column;gap:4px}
+.field input,.field select{min-height:44px;border:1px solid var(--dash);border-radius:10px;padding:0 12px;background:#fff}
+.err{color:var(--pivot);font-weight:600}
+.ok{color:var(--deal);font-weight:600}
+.dots{display:flex;gap:3px;flex-wrap:wrap}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--gold);display:block}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
+.toast.show{opacity:1}
+.toast.bad{background:var(--pivot)}
+.stamp{font-size:11px;color:var(--muted);text-align:center;padding:12px}
