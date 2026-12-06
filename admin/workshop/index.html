@@ -67,7 +67,7 @@
       <div><label for="label">Label (shown to participants)</label><input id="label" type="text" value="BRIGHT Leadership Days"></div>
       <div><label for="space">Shared space</label><input id="space" type="text" value="bright-2026"></div>
       <div><label for="days">Valid for (days)</label><input id="days" type="number" value="30" min="1" max="365"></div>
-      <div><label for="maxAi">AI calls allowed</label><input id="maxAi" type="number" value="60" min="0" max="1000"></div>
+      <div><label for="maxAi">AI calls allowed</label><input id="maxAi" type="number" value="300" min="0" max="1000"></div>
     </div>
     <div class="checks" style="margin-top:14px">
       <label><input type="checkbox" class="tool" value="value-curve" checked> Value curve</label>
@@ -180,7 +180,7 @@
         <td>${r.tools.map(t => esc(TOOL_INFO[t]?.name || t)).join(', ')}</td>
         <td>${new Date(r.expires_at).toLocaleDateString()}${expired ? ' (expired)' : ''}</td>
         <td>${r.ai_calls} / ${r.max_ai_calls}</td>
-        <td class="row"><button data-i="${i}" data-act="qr">QR</button><button data-i="${i}" data-act="toggle">${r.active ? 'Switch off' : 'Switch on'}</button></td>
+        <td class="row"><button data-i="${i}" data-act="qr">QR</button><button data-i="${i}" data-act="toggle">${r.active ? 'Switch off' : 'Switch on'}</button><button data-i="${i}" data-act="cap">AI cap</button></td>
       </tr>`;
     }).join('');
   }
@@ -189,8 +189,14 @@
     const b = e.target.closest('button'); if (!b) return;
     const row = rows[+b.dataset.i];
     if (b.dataset.act === 'qr') return showQr(row);
+    let patch = { code: row.code, active: !row.active };
+    if (b.dataset.act === 'cap') {
+      const v = prompt(`AI calls allowed for ${row.code} (used so far: ${row.ai_calls}, max 1000):`, row.max_ai_calls);
+      if (v == null || v.trim() === '') return;
+      patch = { code: row.code, max_ai_calls: v.trim() };
+    }
     b.disabled = true;
-    try { await call('/codes', 'PATCH', { code: row.code, active: !row.active }); await load() }
+    try { await call('/codes', 'PATCH', patch); await load() }
     catch (err) { alert(err.message) }
   });
 
