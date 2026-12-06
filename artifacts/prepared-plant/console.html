@@ -68,7 +68,7 @@ async function pull() {
     err = "";
   } catch (e) {
     if (e.status === 401) { store.del("console.codes"); codes = null; err = "That code was not recognised."; }
-    else if (e.status === 404 && roomId) { roomId = null; store.del("console.room"); }
+    else if (e.status === 404 && roomId) { roomId = null; store.del("console.room"); return pull(); }
     else err = e.message;
   }
   render();
@@ -171,6 +171,9 @@ function roomsView() {
     </section>${err ? `<p class="err">${esc(err)}</p>` : ""}</div>`;
 }
 
+// The link a table's phones open: it replaces any codes a phone kept from an earlier room.
+const joinLink = (team) => new URL("team.html?" + (location.search.includes("live") ? "live&" : "") + "room=" + encodeURIComponent(S.codes.room) + "&team=" + encodeURIComponent(S.codes.teams[team]), location.href).href;
+
 function primaryLabel() {
   const r = S.room;
   if (r.phase === "setup") return S.teams.every((t) => t.sealed) ? "Open round 1 (2029)" : "Waiting for every team to seal";
@@ -194,7 +197,7 @@ function roomView() {
     const status = r.phase === "setup" ? (t.sealed_at ? '<span class="sent">Sealed</span>' : '<span class="not">Not sealed</span>')
       : sub ? (sub.cards.length >= 3 ? '<span class="sent">Sent</span>' : `<span class="part">${sub.cards.length} of 3</span>`)
       : `<span class="not">Not sent${lockLeft ? " · " + lockLeft : ""}</span>`;
-    return `<tr><td><b>${esc(t.name)}</b><div class="small muted">${esc((S.teams.find((x) => x.id === t.id) || {}).companyName || t.company)} · code ${esc(S.codes.teams[t.id])}</div><div class="small muted">Seats: ${t.joined.map((j) => SEAT_NAMES[j.seat]).join(", ") || "none yet"} · lead ${SEAT_NAMES[t.lead]}</div>${t.memos && t.memos.length ? `<div class="small muted">Memos: ${esc(t.memos.join(", "))}</div>` : ""}</td>
+    return `<tr><td><b>${esc(t.name)}</b><div class="small muted">${esc((S.teams.find((x) => x.id === t.id) || {}).companyName || t.company)} · code ${esc(S.codes.teams[t.id])} · <a href="${esc(joinLink(t.id))}" target="_blank" rel="noopener">join link</a></div><div class="small muted">Seats: ${t.joined.map((j) => SEAT_NAMES[j.seat]).join(", ") || "none yet"} · lead ${SEAT_NAMES[t.lead]}</div>${t.memos && t.memos.length ? `<div class="small muted">Memos: ${esc(t.memos.join(", "))}</div>` : ""}</td>
       <td>${t.path ? esc(S.names.pathways[wt ? wt.path : t.path]) + " · " + esc(S.names.stances[t.stance]) : "—"}</td>
       <td>${wt ? tok(wt.tokens) : "—"}</td>
       <td>${sub ? esc(sub.cards.map(cardText).join(" · ")) || "—" : "—"}${sub && sub.by === "facilitator" ? ' <span class="small muted">(sent by you)</span>' : ""}</td>

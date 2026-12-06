@@ -53,6 +53,15 @@ const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-
 <script src="pp.js"></script>
 <script>
 // ---------- state ----------
+// A join link (?room=…&team=…) replaces the codes this phone last used, so a
+// phone left signed in to an earlier room cannot play in the wrong one.
+const joinQ = new URLSearchParams(location.search);
+if (joinQ.get("room") && joinQ.get("team")) {
+  store.set("team.codes", { code: joinQ.get("room").trim().toUpperCase(), team: joinQ.get("team").trim().toUpperCase() });
+  joinQ.delete("room");
+  joinQ.delete("team");
+  history.replaceState(null, "", location.pathname + (joinQ.toString() ? "?" + joinQ.toString().replace(/=(&|$)/g, "$1") : ""));
+}
 let codes = store.get("team.codes"), S = null, err = "", lastJSON = "", pointerDown = false;
 let draft = null; // the lead's three actions: {round, slots:[{id, card, seat, target, amount}], plant_state, foreign, us, allies}
 let local = {}; // estimates and taps not yet acknowledged
@@ -255,11 +264,14 @@ function seatView() {
   const m = me();
   return `<div class="sec" style="padding-top:28px;gap:12px">
     <span class="cap">${esc(m.name)} · pick your seat</span>
+    <span class="small muted">${roomLine()}. Not your room? Tap Leave and enter the codes on your card.</span>
     <h1 class="serif" style="font-size:24px">${esc(m.companyName)}</h1>
     ${m.seats.map((s) => `<button class="choice" onclick="act.seat('${s}')"><b>${seatName(s)}</b>
       <span class="small muted">${m.joined.includes(s) ? "Already on a phone: pick it to take over" : "Free"}</span></button>`).join("")}
-  </div>`;
+  </div><div class="foot"><button onclick="signOut('')">Leave</button></div>`;
 }
+
+const roomLine = () => `Room ${esc(S.room.name || S.room.id)} · code ${esc(codes.code)}`;
 
 function header(lockLeft) {
   const m = me(), st = m.state;
@@ -271,6 +283,7 @@ function header(lockLeft) {
     <div class="serif" style="font-size:24px;font-weight:700">${esc(m.companyName)}</div>
     <div style="font-size:13px;opacity:.9">${esc([m.pathway, m.stanceName, kind].filter(Boolean).join(" · "))}</div>
     ${st ? `<div style="display:flex;align-items:center;gap:8px;margin-top:4px">${dots(after)}<span style="font-size:14px;font-weight:600">${tok(after)} tokens${draft && draft.slots.length && S.room.phase === "plan" ? " after these actions" : ""}</span></div>` : ""}
+    <div class="small" style="opacity:.8">${roomLine()}</div>
     <div class="small" style="opacity:.8">${seatName(seat)}${isLead() ? " · <b>you lead this round</b>" : " · lead: " + seatName(m.lead)}</div>
   </div>`;
 }
