@@ -3,10 +3,13 @@
 //
 // POST /admin {action: "state" | "set" | "reset_budget" | "rotate_code", ...}
 // Every action answers with the full state.
+// POST /admin {action: "workshop" | "workshop_set", ...} answers {workshop} instead:
+// the workshop tools' codes, AI allowance and spend (see workshop.ts).
 
 import { corsHeaders, originAllowed } from "../_shared/cors.ts";
 import { deriveCode, newSalt } from "../_shared/classcode.ts";
 import { type Control, liveState } from "../ai/gate.ts";
+import { type WorkshopDb, workshopAction, WorkshopInputError } from "./workshop.ts";
 
 export type AdminDb = {
   control(): Promise<Control & { updated_at: string; updated_by: string | null }>;
@@ -14,6 +17,7 @@ export type AdminDb = {
   spendSince(since: string): Promise<number>;
   spendByArtifact(since: string): Promise<{ artifact: string; calls: number; ok_calls: number; cost_usd: number }[]>;
   recent(n: number): Promise<Record<string, unknown>[]>;
+  workshop?: WorkshopDb;
 };
 
 export type AdminDeps = {
@@ -55,6 +59,16 @@ export async function handleAdmin(req: Request, deps: AdminDeps): Promise<Respon
     if (!body || typeof body !== "object") throw 0;
   } catch {
     return json(400, { error: "bad json" });
+  }
+
+  if (body.action === "workshop" || body.action === "workshop_set") {
+    if (!deps.db.workshop) return json(501, { error: "workshop not configured" });
+    try {
+      return json(200, { workshop: await workshopAction(body, deps.db.workshop) });
+    } catch (e) {
+      if (e instanceof WorkshopInputError) return json(400, { error: e.message });
+      return json(500, { error: "workshop data unavailable" });
+    }
   }
 
   const stamp = { updated_at: new Date().toISOString(), updated_by: email };

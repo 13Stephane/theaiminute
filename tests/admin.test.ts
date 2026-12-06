@@ -82,3 +82,74 @@ Deno.test("admin from a disallowed origin: 403", async () => {
   const { send } = setup();
   assertEquals((await send("jwt-admin", { action: "state" }, "https://evil.example")).status, 403);
 });
+
+// ── workshop tools in the control room ─────────────────────────────────────
+const WS_CODE = (code: string, over: Record<string, unknown> = {}) => ({
+  code, label: "Table " + code, space: "bright-" + code.toLowerCase(), active: true,
+  expires_at: new Date(Date.now() + 864e5).toISOString(), ai_calls: 0, max_ai_calls: 130,
+  created_at: new Date(0).toISOString(), ...over,
+});
+
+Deno.test("workshop: only the admin can read or change the workshop codes", async () => {
+  const { db, send } = setup();
+  db.wsCodes = [WS_CODE("ABC234")];
+  for (const jwt of ["jwt-other", null]) {
+    for (const body of [{ action: "workshop" }, { action: "workshop_set", code: "ABC234", max_ai_calls: 999 }]) {
+      const res = await send(jwt, body);
+      assertEquals(res.status, 403);
+      assertEquals((await res.json()).workshop, undefined);
+    }
+  }
+  assertEquals(db.wsCodes[0].max_ai_calls, 130);
+});
+
+Deno.test("workshop: calls and dollars per code, and the cap can be changed", async () => {
+  const { db, send } = setup();
+  db.wsCodes = [WS_CODE("ABC234", { ai_calls: 3 }), WS_CODE("XYZ789", { active: false })];
+  const ts = new Date().toISOString();
+  db.wsUsage = [
+    { ts, code: "ABC234", status: 200, input_tokens: 1000, output_tokens: 500, cost_usd: 0.007, latency_ms: 900 },
+    { ts, code: "ABC234", status: 200, input_tokens: 2000, output_tokens: 1000, cost_usd: 0.014, latency_ms: 900 },
+    { ts, code: "ABC234", status: 502, input_tokens: 1000, output_tokens: 100, cost_usd: 0.003, latency_ms: 900 },
+  ];
+  let res = await send("jwt-admin", { action: "workshop" });
+  assertEquals(res.status, 200);
+  let w = (await res.json()).workshop;
+  assertEquals(w.usage_log_ready, true);
+  const a = w.codes.find((c: { code: string }) => c.code === "ABC234");
+  assertEquals([a.ai_calls, a.max_ai_calls, a.logged_calls, a.ok_calls, a.input_tokens, a.output_tokens], [3, 130, 3, 2, 4000, 1600]);
+  assertEquals(Math.round(a.cost_usd * 1e6), 24000);
+  assertEquals(Math.round(w.total_usd * 1e6), 24000);
+  assertEquals(w.codes.find((c: { code: string }) => c.code === "XYZ789").live, false);
+  assertEquals(w.log.length, 3);
+
+  res = await send("jwt-admin", { action: "workshop_set", code: "abc234", max_ai_calls: 200 });
+  assertEquals(res.status, 200);
+  w = (await res.json()).workshop;
+  assertEquals(w.codes.find((c: { code: string }) => c.code === "ABC234").max_ai_calls, 200);
+  assertEquals(db.wsCodes[0].max_ai_calls, 200);
+  assertEquals(db.ctl.updated_by, null); // the blog's live-AI control is untouched
+});
+
+Deno.test("workshop: input is validated, unknown codes are refused", async () => {
+  const { db, send } = setup();
+  db.wsCodes = [WS_CODE("ABC234")];
+  for (const body of [
+    { action: "workshop_set", code: "ABC234", max_ai_calls: -1 },
+    { action: "workshop_set", code: "ABC234", max_ai_calls: 1001 },
+    { action: "workshop_set", code: "ABC234", max_ai_calls: 2.5 },
+    { action: "workshop_set", code: "ABC234", max_ai_calls: "200" },
+    { action: "workshop_set", code: "ab'; drop", max_ai_calls: 10 },
+    { action: "workshop_set", code: "NOPE99", max_ai_calls: 10 },
+  ]) assertEquals((await send("jwt-admin", body)).status, 400, JSON.stringify(body));
+  assertEquals(db.wsCodes[0].max_ai_calls, 130);
+});
+
+Deno.test("workshop: before the cost log exists, codes and calls still show", async () => {
+  const { db, send } = setup();
+  db.wsCodes = [WS_CODE("ABC234", { ai_calls: 7 })];
+  db.wsUsage = null;
+  const w = (await (await send("jwt-admin", { action: "workshop" })).json()).workshop;
+  assertEquals(w.usage_log_ready, false);
+  assertEquals([w.codes[0].ai_calls, w.codes[0].cost_usd, w.log.length], [7, 0, 0]);
+});

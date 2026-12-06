@@ -3,12 +3,16 @@
 
 import type { CallModel, Control, Store, UsageRow } from "../supabase/functions/ai/gate.ts";
 import type { AdminDb } from "../supabase/functions/admin/handler.ts";
+import type { WorkshopCode, WorkshopDb } from "../supabase/functions/admin/workshop.ts";
 
 export type Row = UsageRow & { id: number; ts: string };
 
 export class MemDb implements Store {
   ctl: Control & { updated_at: string; updated_by: string | null };
   rows: Row[] = [];
+  // the workshop tables: workshop_codes and workshop_ai_usage (null: the cost log is not set up)
+  wsCodes: WorkshopCode[] = [];
+  wsUsage: { ts: string; code: string; status: number; input_tokens: number; output_tokens: number; cost_usd: number; latency_ms: number }[] | null = [];
   clock: () => Date;
   constructor(clock: () => Date = () => new Date()) {
     this.clock = clock;
@@ -57,6 +61,29 @@ export class MemDb implements Store {
         return Promise.resolve(Object.values(by));
       },
       recent: (n) => Promise.resolve([...this.rows].reverse().slice(0, n) as unknown as Record<string, unknown>[]),
+      workshop: this.workshop(),
+    };
+  }
+  workshop(): WorkshopDb {
+    return {
+      codes: () => Promise.resolve(this.wsCodes.map((c) => ({ ...c }))),
+      spendByCode: () => {
+        if (!this.wsUsage) return Promise.resolve(null);
+        const by: Record<string, { code: string; calls: number; ok_calls: number; input_tokens: number; output_tokens: number; cost_usd: number; last_ts: string | null }> = {};
+        for (const u of this.wsUsage) {
+          const s = by[u.code] ??= { code: u.code, calls: 0, ok_calls: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0, last_ts: null };
+          s.calls++; if (u.status === 200) s.ok_calls++;
+          s.input_tokens += u.input_tokens; s.output_tokens += u.output_tokens; s.cost_usd += u.cost_usd;
+          if (!s.last_ts || u.ts > s.last_ts) s.last_ts = u.ts;
+        }
+        return Promise.resolve(Object.values(by));
+      },
+      recent: (n) => Promise.resolve(this.wsUsage ? [...this.wsUsage].reverse().slice(0, n) : null),
+      setCap: (code, cap) => {
+        const c = this.wsCodes.find((c) => c.code === code);
+        if (c) c.max_ai_calls = cap;
+        return Promise.resolve(!!c);
+      },
     };
   }
 }
