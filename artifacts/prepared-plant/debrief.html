@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Prepared Plant · debrief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pp.css">
+<style>
+/* Shown on the projector after the 2040 reckoning; the facilitator moves
+   through the four parts with the tabs or the arrow keys. */
+body{font-size:17px}
+.top{background:var(--ink);color:var(--cream);padding:18px 36px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{background:transparent;border:1px solid #6F8A8B;color:var(--cream);border-radius:18px;padding:8px 16px;font-size:15px}
+.tabs button.on{background:var(--gold);color:var(--gold-ink);border-color:var(--gold);font-weight:700}
+.wrap{max-width:1400px;margin:0 auto;padding:28px 36px}
+h1{font-family:var(--serif);font-size:34px;margin-bottom:6px}
+.lede{font-size:19px;color:var(--muted);max-width:60em;margin:0 0 22px}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:20px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+.q-label{font-size:15px;font-weight:600;fill:var(--muted)}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:1px 7px;background:var(--warn-soft);color:var(--warn-ink);margin-left:6px}
+.facts li{margin:4px 0}
+.seat{color:var(--muted);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:15px;color:var(--muted);margin:8px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.big{font-family:var(--serif);font-size:28px;font-weight:700}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--cream);border-radius:8px;padding:8px 12px;font-size:14px;opacity:0;transition:opacity .1s;max-width:320px;z-index:5}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="tip" id="tip" role="status"></div>
+<script>
+const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-plant";
+</script>
+<script src="pp.js"></script>
+<script>
+// The facilitator's code and room come from the console on this device, or ?room= and a typed code.
+const qs = new URLSearchParams(location.search);
+let codes = store.get("console.codes"), roomId = qs.get("room") || store.get("console.room"), D = null, err = "", part = 0;
+const PARTS = ["Odds and outcome", "Calibration", "What reached the lead", "How each lead ran it"];
+const QUAD = {
+  earned: "Good odds, won", unlucky: "Good odds, lost", lucky: "Long odds, won", expected: "Long odds, lost",
+};
+const pct = (x) => Math.round(x * 100) + "%";
+
+async function load() {
+  if (!codes || !roomId) return render();
+  try {
+    D = await api(codes, "GET", "/api/debrief?room=" + encodeURIComponent(roomId));
+    err = "";
+  } catch (e) {
+    err = e.status === 409 ? "The debrief opens after the 2040 reckoning. Apply it on the console first." : e.message;
+    if (e.status === 401 || e.status === 403) { store.del("console.codes"); codes = null; }
+  }
+  render();
+}
+
+function enter(ev) {
+  ev.preventDefault();
+  const c = $("#fc").value.trim(), r = $("#fr").value.trim();
+  if (!c || !r) return;
+  codes = { code: c }; roomId = r;
+  store.set("console.codes", codes);
+  load();
+}
+
+// 1. The 2x2: odds before the dice across, what happened down. Each team on its own line in its band.
+function oddsChart(q, high) {
+  const W = 1100, H = 520, L = 60, R = 40, T = 30, B = 60, mid = T + (H - T - B) / 2;
+  const x = (o) => L + o * (W - L - R);
+  const bands = { true: q.filter((t) => t.won), false: q.filter((t) => !t.won) };
+  const pos = new Map();
+  for (const won of [true, false]) {
+    const xs = bands[won], top = won ? T : mid, h = mid - T;
+    xs.forEach((t, k) => pos.set(t.id, top + (h * (k + 1)) / (xs.length + 1)));
+  }
+  const ticks = [0, .25, .5, .75, 1];
+  const dot = (t) => {
+    const cx = x(t.odds), cy = pos.get(t.id);
+    const tip = `${t.name}: odds ${pct(t.odds)} over ${D.runs} replays, mean value ${tok(t.meanValue)}. ${t.won ? "Succeeded" : "Did not succeed"}, value ${tok(t.value)}.`;
+    const right = cx < W - 260;
+    return `<g class="mark" data-tip="${esc(tip)}">
+      <circle cx="${cx}" cy="${cy}" r="18" fill="transparent"/>
+      <circle cx="${cx}" cy="${cy}" r="9" fill="${t.won ? "var(--ink)" : "var(--card)"}" stroke="var(--ink)" stroke-width="2.5"/>
+      <text x="${right ? cx + 16 : cx - 16}" y="${cy + 6}" text-anchor="${right ? "start" : "end"}" style="font-size:18px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">${esc(t.name)}</text></g>`;
+  };
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Each team's odds before the dice against whether it succeeded">
+    <rect x="${x(high)}" y="${T}" width="${x(1) - x(high)}" height="${mid - T}" fill="var(--off)"/>
+    ${ticks.map((v) => `<line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H - B}" stroke="var(--line)"/><text x="${x(v)}" y="${H - B + 24}" text-anchor="middle" style="font-size:15px;fill:var(--muted)">${pct(v)}</text>`).join("")}
+    <line x1="${x(high)}" x2="${x(high)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-width="2"/>
+    <line x1="${L}" x2="${W - R}" y1="${mid}" y2="${mid}" stroke="var(--ink)" stroke-width="2"/>
+    <text x="${L - 12}" y="${(T + mid) / 2}" text-anchor="end" transform="rotate(-90 ${L - 30} ${(T + mid) / 2})" class="q-label">Won</text>
+    <text x="${L - 12}" y="${(mid + H - B) / 2}" text-anchor="end" transform="rotate(-90 ${L - 30} ${(mid + H - B) / 2})" class="q-label">Lost</text>
+    <text x="${x(high) - 10}" y="${T + 20}" text-anchor="end" class="q-label">${QUAD.lucky}</text>
+    <text x="${W - R - 10}" y="${T + 20}" text-anchor="end" class="q-label">${QUAD.earned}</text>
+    <text x="${x(high) - 10}" y="${H - B - 10}" text-anchor="end" class="q-label">${QUAD.expected}</text>
+    <text x="${W - R - 10}" y="${H - B - 10}" text-anchor="end" class="q-label">${QUAD.unlucky}</text>
+    <text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle" style="font-size:15px;fill:var(--muted)">Odds of success before the dice, with every team's choices as sent</text>
+    ${q.map(dot).join("")}
+  </svg>`;
+}
+
+function partOdds() {
+  const q = D.quality;
+  return `<h1>Was it the decision or the dice?</h1>
+    <p class="lede">We replayed the game ${D.runs} times with fresh dice, every team sending exactly what it sent. A team's odds are the share of those games it succeeds in. Right of the line, the choices gave better than even odds.</p>
+    <section class="panel">${oddsChart(q, D.high)}
+      <div class="legend"><span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="var(--ink)"/></svg>Succeeded</span><span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#fff" stroke="var(--ink)" stroke-width="2.5"/></svg>Did not</span></div></section>
+    <section class="panel" style="margin-top:20px"><table><thead><tr><th>Team</th><th class="n">Odds before the dice</th><th class="n">Mean value</th><th class="n">Value created</th><th>Result</th><th>Quadrant</th></tr></thead><tbody>
+    ${q.map((t) => `<tr><td>${esc(t.name)}</td><td class="n">${pct(t.odds)}</td><td class="n">${tok(t.meanValue)}</td><td class="n">${tok(t.value)}</td><td>${t.won ? '<span class="ok">Succeeded</span>' : "Did not succeed" + (t.why ? " (" + esc(t.why) + ")" : "")}</td><td>${QUAD[t.quadrant]}</td></tr>`).join("")}
+    </tbody></table></section>`;
+}
+
+// 2. Calibration: per round, a 0 to 100 line with each seat, the team, the informed odds and the truth.
+function strip(x) {
+  const W = 360, H = 44, L = 10, R = 10, y = 22, sx = (v) => L + (v / 100) * (W - L - R);
+  const seats = x.seats.filter((s) => s.value !== null);
+  const truth = x.truth ? 100 : 0;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Estimates for ${x.year}">
+    <line x1="${sx(0)}" x2="${sx(100)}" y1="${y}" y2="${y}" stroke="var(--dash)" stroke-width="2"/>
+    <rect x="${sx(truth) - 5}" y="${y - 16}" width="10" height="32" rx="3" fill="${x.truth ? "var(--deal)" : "var(--pivot)"}"><title>What happened: ${x.truth ? "landed " + x.landed : "not by 2037"}</title></rect>
+    <rect x="${sx(x.informed) - 3}" y="${y - 14}" width="6" height="28" rx="2" fill="var(--gold)"><title>Informed odds ${x.informed}%</title></rect>
+    ${seats.map((s) => `<circle cx="${sx(s.value)}" cy="${y}" r="6" fill="#fff" stroke="var(--ink)" stroke-width="2"><title>${SEAT_NAMES[s.seat]}: ${s.value}%</title></circle>`).join("")}
+    ${x.team !== null ? `<circle cx="${sx(x.team)}" cy="${y}" r="8" fill="var(--ink)" stroke="#fff" stroke-width="2"><title>Team: ${x.team}%</title></circle>` : ""}
+  </svg>`;
+}
+
+function partCalibration() {
+  const b = (v) => v === null ? "–" : v.toFixed(2);
+  return `<h1>How sure were you?</h1>
+    <p class="lede">Each round every seat said how likely the team's need was to land by 2037, then the lead gave the team's number. The gold bar is what you would have said knowing the hidden band and the coming events. The coloured end is what happened. The score is the mean squared miss: lower is better, 0.25 is a coin toss.</p>
+    <div class="legend" style="margin-bottom:16px"><span><svg width="18" height="18"><circle cx="9" cy="9" r="6" fill="#fff" stroke="var(--ink)" stroke-width="2"/></svg>A seat</span><span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="var(--ink)"/></svg>The team</span><span><svg width="10" height="20"><rect x="2" y="2" width="6" height="16" rx="2" fill="var(--gold)"/></svg>Informed odds</span><span><svg width="12" height="20"><rect x="1" y="1" width="10" height="18" rx="3" fill="var(--deal)"/></svg>Landed</span><span><svg width="12" height="20"><rect x="1" y="1" width="10" height="18" rx="3" fill="var(--pivot)"/></svg>Did not land by 2037</span></div>
+    <section class="panel"><table><thead><tr><th>Team</th><th>Round</th><th>0% to 100%</th><th>Seats</th><th class="n">Team</th><th class="n">Informed</th><th>What happened</th></tr></thead><tbody>
+    ${D.calibration.map((t) => t.rounds.map((x, k) => `<tr>
+      ${k === 0 ? `<td rowspan="3"><strong>${esc(t.name)}</strong><div class="seat" style="margin-top:6px">Score: seats ${b(t.brier.seats)}, team ${b(t.brier.team)}, informed ${b(t.brier.informed)}</div></td>` : ""}
+      <td>${x.year}</td><td>${strip(x)}</td>
+      <td class="seat">${x.seats.map((s) => `${SEAT_NAMES[s.seat]} ${s.value === null ? "–" : s.value}`).join(" · ")}</td>
+      <td class="n">${x.team === null ? "–" : x.team + "%"}</td><td class="n">${x.informed}%</td>
+      <td>${x.truth ? "Landed " + x.landed : "Not by 2037"}</td></tr>`).join("")).join("")}
+    </tbody></table></section>`;
+}
+
+// 3. The memo facts the lead ticked at lock against the facts dealt.
+function partFacts() {
+  const any = D.facts.some((t) => t.rounds.some((x) => x.available));
+  return `<h1>What reached the lead?</h1>
+    <p class="lede">Each seat read a memo the others did not. At lock the lead ticked the facts the decision used. Below are the ones nobody brought to the table. A key fact is the one each memo was written to carry.</p>
+    ${any ? "" : '<p class="panel">No memos were dealt in this room.</p>'}
+    <div class="grid2">${D.facts.filter((t) => t.rounds.some((x) => x.available)).map((t) => `<section class="panel"><h2 class="serif" style="font-size:22px;margin-bottom:8px">${esc(t.name)}</h2>
+      ${t.rounds.map((x) => `<div style="margin:12px 0 4px"><strong>${[2029, 2033, 2037][x.round - 1]}</strong> <span class="seat">· lead: ${SEAT_NAMES[x.lead]}</span><br>
+        ${x.ticked ? `Used ${x.used} of ${x.available} facts${x.keyMissed ? `, ${x.keyMissed} key fact${x.keyMissed > 1 ? "s" : ""} left out` : ", every key fact in"}` : "The lead did not tick the facts this round."}</div>
+        ${x.untouched.length && x.ticked ? `<ul class="facts">${x.untouched.map((f) => `<li>${esc(f.text)} <span class="seat">(${SEAT_NAMES[f.seat]})</span>${f.key ? '<span class="tag">Key</span>' : ""}</li>`).join("")}</ul>` : ""}`).join("")}
+    </section>`).join("")}</div>`;
+}
+
+// 4. The three taps, by round and so by lead.
+function partTaps() {
+  const cell = (x) => {
+    if (!x.of) return '<td class="seat">No taps</td>';
+    const who = x.seats.filter((s) => s.said !== null).map((s) => `${SEAT_NAMES[s.seat]}: ${s.said ? "said" : "did not say"} what I thought, ${s.asked ? "was" : "was not"} asked, ${s.agree ? "agree" : "do not agree"}`).join("\n");
+    return `<td title="${esc(who)}"><div class="seat">Lead: ${esc(x.leadName)}</div>Said what I thought ${x.said}/${x.of}<br>Was asked ${x.asked}/${x.of}<br>Agree ${x.agree}/${x.of}</td>`;
+  };
+  // across teams, by the seat that led
+  const by = {};
+  for (const t of D.taps) for (const x of t.rounds) {
+    const a = (by[x.lead] ??= { of: 0, said: 0, asked: 0, agree: 0 });
+    for (const k of ["of", "said", "asked", "agree"]) a[k] += x[k];
+  }
+  const share = (a, k) => a.of ? pct(a[k] / a.of) : "–";
+  return `<h1>How did each lead run it?</h1>
+    <p class="lede">At lock every seat answered three taps: I said what I thought, I was asked, I agree. The lead changes each round, so each column is a different lead.</p>
+    <section class="panel"><table><thead><tr><th>Team</th><th>2029</th><th>2033</th><th>2037</th></tr></thead><tbody>
+    ${D.taps.map((t) => `<tr><td><strong>${esc(t.name)}</strong></td>${t.rounds.map(cell).join("")}</tr>`).join("")}
+    </tbody></table></section>
+    <section class="panel" style="margin-top:20px"><h2 style="font-size:18px;margin-bottom:8px">Across the room, by the seat that led</h2><table><thead><tr><th>Lead</th><th class="n">Said what I thought</th><th class="n">Was asked</th><th class="n">Agree</th></tr></thead><tbody>
+    ${Object.keys(SEAT_NAMES).filter((s) => by[s]).map((s) => `<tr><td>${SEAT_NAMES[s]}</td><td class="n">${share(by[s], "said")}</td><td class="n">${share(by[s], "asked")}</td><td class="n">${share(by[s], "agree")}</td></tr>`).join("")}
+    </tbody></table></section>`;
+}
+
+function render() {
+  const app = $("#app");
+  if (!codes || !roomId) {
+    app.innerHTML = `<div class="wrap" style="max-width:520px"><h1>Debrief</h1><p class="muted">Open this from the console, or enter the facilitator code and the room.</p>
+      <form class="panel" onsubmit="enter(event)" style="display:flex;flex-direction:column;gap:12px">
+      <label class="field"><span class="small">Facilitator code</span><input id="fc" autocomplete="off"></label>
+      <label class="field"><span class="small">Room</span><input id="fr" value="${esc(roomId || "")}" autocomplete="off"></label>
+      ${err ? `<p class="err">${esc(err)}</p>` : ""}<button class="btn primary">Open</button></form></div>`;
+    return;
+  }
+  if (!D) {
+    app.innerHTML = `<div class="wrap">${err ? `<p class="err">${esc(err)}</p><button class="btn" onclick="load()">Try again</button>` : '<p class="muted">Replaying the game…</p>'}</div>`;
+    return;
+  }
+  app.innerHTML = `<div class="top"><span class="serif" style="font-size:24px;font-weight:700">${esc(D.room.name)} · debrief</span>
+    <nav class="tabs" aria-label="Parts">${PARTS.map((p, k) => `<button class="${k === part ? "on" : ""}" onclick="go(${k})" aria-current="${k === part}">${k + 1} · ${p}</button>`).join("")}</nav></div>
+    <div class="wrap">${[partOdds, partCalibration, partFacts, partTaps][part]()}</div>`;
+}
+
+function go(k) { part = Math.max(0, Math.min(PARTS.length - 1, k)); render(); scrollTo(0, 0); }
+document.addEventListener("keydown", (e) => {
+  if (!D || e.target.closest("input")) return;
+  if (e.key === "ArrowRight") go(part + 1);
+  if (e.key === "ArrowLeft") go(part - 1);
+});
+// the tooltip on the 2x2's dots
+document.addEventListener("pointermove", (e) => {
+  const tip = $("#tip"), m = e.target.closest && e.target.closest("[data-tip]");
+  if (!m) { tip.style.opacity = 0; return; }
+  tip.textContent = m.dataset.tip;
+  tip.style.left = Math.min(innerWidth - 340, e.clientX + 14) + "px";
+  tip.style.top = e.clientY + 14 + "px";
+  tip.style.opacity = 1;
+});
+load();
+</script>
+</body>
+</html>

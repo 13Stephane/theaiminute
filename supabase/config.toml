@@ -9,3 +9,6 @@ verify_jwt = true    # needs a signed-in session; the handler then checks ADMIN_
 
 [functions.six-moves]
 verify_jwt = false   # public; the facilitator and team codes are the authentication
+
+[functions.prepared-plant]
+verify_jwt = false   # public; the facilitator, room and team codes are the authentication

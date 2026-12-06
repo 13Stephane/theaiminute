@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Prepared Plant · wall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pp.css">
+<style>
+html,body{height:100%;overflow:hidden}
+#fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--cream)}
+#stage{width:1920px;height:1080px;flex:none;transform-origin:center center;padding:56px 72px;display:flex;flex-direction:column;gap:36px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+.kicker{font-size:24px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.year{font-family:var(--serif);font-size:96px;font-weight:700;line-height:1}
+.ev{background:var(--ink);color:var(--cream);border-radius:16px;padding:20px 28px;font-size:30px;max-width:820px;line-height:1.3}
+.body{display:flex;gap:40px;flex:1;min-height:0}
+.needs{flex:1.6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:20px}
+.need{background:#fff;border-radius:16px;padding:22px 26px;display:flex;flex-direction:column;gap:8px}
+.need.landed{background:var(--ink);color:var(--cream)}
+.need .n{font-size:28px;font-weight:700} .need .l{font-size:24px} .need .p{font-size:24px;color:var(--muted)} .need.landed .p{color:var(--cream)}
+.side{flex:1;display:flex;flex-direction:column;gap:28px}
+.side .h{font-size:24px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.side .m{font-size:26px;line-height:1.35}
+.feed{display:flex;gap:10px}
+.feed span{flex:1;height:44px;border-radius:8px;background:var(--build)}
+.feed span.empty{background:transparent;border:4px dashed var(--build)}
+.clock{font-family:var(--serif);font-size:48px;font-weight:700}
+.gate{max-width:420px;margin:120px auto;display:flex;flex-direction:column;gap:12px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-plant";
+</script>
+<script src="pp.js"></script>
+<script>
+let codes = store.get("wall.codes"), S = null, err = "", shown = "";
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six"];
+
+async function pull() {
+  if (!codes) return;
+  try {
+    const s = await api(codes, "GET", "/api/state");
+    if (s.role !== "wall") { store.del("wall.codes"); codes = null; err = "That is not a room code."; render(); return; }
+    if (!err && JSON.stringify(s) === shown) return;
+    S = s; err = ""; shown = JSON.stringify(s);
+  } catch (e) {
+    if (e.status === 401) { store.del("wall.codes"); codes = null; err = "That code was not recognised."; }
+    else err = e.message;
+  }
+  render();
+}
+function enter(ev) { ev.preventDefault(); const c = $("#rc").value.trim(); if (!c) return; codes = { code: c }; store.set("wall.codes", codes); pull(); }
+
+function needCard(n) {
+  if (n.landed) {
+    return `<div class="need landed"><span class="n">${esc(n.name)}</span><span class="l">Landed ${n.landed}</span>
+      <span class="p">${n.ready ? WORDS[n.ready] + (n.ready === 1 ? " team was" : " teams were") + " ready" : "Nobody was ready"}</span></div>`;
+  }
+  return `<div class="need"><span class="n">${esc(n.name)}</span><span class="l">Not yet · ${n.odds} in 6</span>
+    <span class="p">Pool ${n.pool}${n.grown ? " (grown)" : ""} · ${esc(n.holder || "no holder")}</span></div>`;
+}
+
+function stageView() {
+  const r = S.room, f = S.feedstock;
+  const roundLabel = r.phase === "setup" ? "Before 2029" : r.phase === "done" ? "The 2040 reckoning" : "Round " + r.round + " of 3";
+  const lockLeft = r.phase === "plan" ? left(S.deadline) : null;
+  const feed = Array.from({ length: f.threshold }, (_, i) => `<span class="${i < f.users ? "" : "empty"}"></span>`).join("");
+  return `<div id="fit"><div id="stage">
+    <div class="head"><div style="display:flex;flex-direction:column;gap:6px">
+        <span class="kicker">The Prepared Plant · ${esc(roundLabel)}</span>
+        <span class="year">${r.phase === "setup" ? "2029" : S.year}</span></div>
+      ${lockLeft ? `<div style="text-align:right"><div class="kicker">Plan · locks in</div><div class="clock" id="clock">${lockLeft}</div></div>` : ""}
+      ${S.event && r.phase !== "done" ? `<div class="ev"><b>${esc(S.event.title)}.</b> ${esc(S.event.text)}</div>` : ""}</div>
+    <div class="body"><div class="needs">${S.needs.map(needCard).join("")}</div>
+      <div class="side">
+        <div style="display:flex;flex-direction:column;gap:12px"><span class="h">On the wall ${S.movesYear && S.movesYear !== S.year ? "in " + S.movesYear : "this round"}</span>
+          ${S.moves.length ? S.moves.slice(0, 7).map((m) => `<span class="m">${esc(m)}</span>`).join("") : `<span class="m" style="color:var(--muted)">${r.phase === "plan" ? "Teams are planning." : "Nothing public yet."}</span>`}</div>
+        <div style="display:flex;flex-direction:column;gap:12px"><span class="h">Feedstock · crop-fed plants</span>
+          <div class="feed" role="img" aria-label="${f.users} of ${f.threshold} crop-fed plants before everyone pays">${feed}</div>
+          <span style="font-size:24px;color:var(--muted)">${f.users >= f.threshold ? "Every crop-fed plant pays each round." : "At " + f.threshold + ", every crop-fed plant pays each round."}</span></div>
+        <div style="display:flex;flex-direction:column;gap:12px"><span class="h">Rental slots taken</span>
+          <span class="m">Plant ${S.rentals.S.used} of ${S.rentals.S.slots} · Channel ${S.rentals.C.used} of ${S.rentals.C.slots}</span></div>
+      </div></div>
+  </div></div>`;
+}
+
+function fit() {
+  const st = $("#stage");
+  if (!st) return;
+  const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  st.style.transform = `scale(${k})`;
+}
+window.addEventListener("resize", fit);
+
+function render() {
+  const app = $("#app");
+  if (!codes || !S) {
+    app.innerHTML = `<div class="gate"><h1 class="serif" style="font-size:30px">The Prepared Plant · wall</h1>
+      ${codes ? "<p>Connecting…</p>" : `<form onsubmit="enter(event)" style="display:flex;flex-direction:column;gap:12px"><label class="field"><span>Room code</span><input id="rc" autocomplete="off" autocapitalize="characters"></label><button class="btn primary">Show the wall</button></form>`}
+      ${err ? `<p class="err">${esc(err)}</p>` : ""}</div>`;
+    return;
+  }
+  app.innerHTML = stageView();
+  fit();
+}
+setInterval(() => { const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline); }, 1000);
+render();
+if (codes) pull();
+poll(pull);
+</script>
+</body>
+</html>

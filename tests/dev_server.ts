@@ -3,7 +3,11 @@
 //   /admin-fn           the real admin handler; sessions "dev-admin" and "dev-other"
 //   /_dev/control?...   flip the switch, window, budget, without the control room
 //   /_dev/usage         the usage rows
+//   /prepared-plant/... the real Prepared Plant handler, in-memory tables; facilitator code "dev-facilitator"
+//   /_dev/plant-demo    a sealed six-team room with round 1 open (?setup: before sealing opens round 1); prints the codes
+//                       ?done: golden game 0 played to 2040, with made-up estimates, facts and taps, for the debrief
 //   everything else     the site's files; ?live points AI_URL at /ai, ?offline empties it
+//                       (and points the Prepared Plant pages' API_URL at /prepared-plant)
 // The model is a fake unless REAL=1 and ANTHROPIC_API_KEY are set.
 //
 //   deno run --allow-net --allow-read --allow-env --allow-run=git tests/dev_server.ts
@@ -13,12 +17,17 @@ import { handleAdmin } from "../supabase/functions/admin/handler.ts";
 import { deriveCode } from "../supabase/functions/_shared/classcode.ts";
 import { fakeModel, MemDb } from "./memstore.ts";
 import type { CallModel } from "../supabase/functions/ai/gate.ts";
+import { handle as handlePlant } from "../supabase/functions/prepared-plant/handler.ts";
+import { MemPlantDb } from "./prepared_plant_memdb.ts";
+import { GOLDEN, playGolden } from "./prepared_plant_play.ts";
 
 const PORT = Number(Deno.env.get("PORT") ?? 8787);
 const ROOT = new URL("..", import.meta.url).pathname;
 const PEPPER = "dev-pepper";
 const db = new MemDb();
 db.ctl.budget_since = new Date().toISOString();
+
+const plantDb = new MemPlantDb();
 
 let callModel: CallModel = fakeModel([]);
 if (Deno.env.get("REAL") === "1") {
@@ -41,6 +50,51 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
   const url = new URL(req.url);
   if (url.pathname === "/ai" || url.pathname.startsWith("/ai/")) {
     return handle(req, { store: db, callModel, pepper: PEPPER, dev: true });
+  }
+  if (url.pathname === "/_dev/plant-demo") {
+    // a six-team room, every team sealed, round 1 open: the codes come back
+    const call = async (path: string, body: unknown, code = "dev-facilitator", team = "") =>
+      (await handlePlant(new Request(url.origin + "/prepared-plant" + path, {
+        method: "POST", headers: { "content-type": "application/json", "x-code": code, "x-team": team, Origin: url.origin }, body: JSON.stringify(body),
+      }), { db: plantDb, facilitatorCode: "dev-facilitator", pepper: PEPPER, allowedOrigins: url.origin })).json();
+    if (url.searchParams.has("done")) {
+      const g = await playGolden(GOLDEN.games[0]);
+      const id = "done-" + Date.now().toString(36), rnd = (k: number) => (k * 37 + 11) % 100;
+      let k = 0;
+      for (const [t, rows] of Object.entries(g.db.tables)) {
+        for (const row of rows) {
+          plantDb.tables[t] ??= [];
+          plantDb.tables[t].push({ ...row, ...(t === "rooms" ? { id, name: "Golden game 0" } : { room_id: id }) });
+        }
+      }
+      for (const team of plantDb.tables.teams.filter((t) => t.room_id === id)) {
+        const seats = team.size === 3 ? ["tech", "ops", "market"] : ["tech", "ops", "market", "finance"];
+        for (const r of [1, 2, 3]) {
+          for (const s of seats) {
+            await plantDb.upsert("estimates", { room_id: id, team_id: team.id, round: r, seat: s, value: rnd(k++), facts: [], at: "" });
+            await plantDb.upsert("decision_taps", { room_id: id, team_id: team.id, round: r, seat: s, said: rnd(k++) > 30, asked: rnd(k++) > 50, agree: rnd(k++) > 40, at: "" });
+          }
+          const facts = plantDb.tables.memo_deals.filter((m) => m.room_id === id && m.team_id === team.id && m.round === r).flatMap((m) => (m.facts as { id: string }[]).map((f) => f.id));
+          await plantDb.upsert("estimates", { room_id: id, team_id: team.id, round: r, seat: "team", value: rnd(k++), facts: facts.filter((_, j) => j % 3 === 0), at: "" });
+        }
+      }
+      return Response.json({ room: id, facilitator: "dev-facilitator" });
+    }
+    const id = "demo-" + Date.now().toString(36);
+    const demo: [string, string, number, string, string][] = [
+      ["Table 1", "Halvoy", 4, "P3", "VCH"], ["Table 2", "Aldersund", 4, "P4", "DIS"], ["Table 3", "Fjordmark", 4, "P2", "ARC"],
+      ["Table 4", "Nodula", 3, "P3", "DIS"], ["Table 5", "Grundstof", 4, "P9", "IP"], ["Table 6", "Methanor", 4, "P1", "IP"],
+    ];
+    const c = await call("/api/room/create", { id, name: "Demo room", seed: 5003, teams: demo.map(([name, company, size], i) => ({ id: "t" + (i + 1), name, company, size })) });
+    for (const [i, [, , , path, stance]] of demo.entries()) await call("/api/team/seal", { path, stance }, c.codes.room, c.codes.teams["t" + (i + 1)]);
+    if (!url.searchParams.has("setup")) await call("/api/round/open", { room: id });
+    return Response.json({ room: id, facilitator: "dev-facilitator", codes: c.codes });
+  }
+  if (url.pathname.startsWith("/prepared-plant")) {
+    // same-origin GETs carry no Origin header; the pages on the site are cross-origin and always do
+    const headers = new Headers(req.headers);
+    if (!headers.get("Origin")) headers.set("Origin", url.origin);
+    return handlePlant(new Request(req, { headers }), { db: plantDb, facilitatorCode: "dev-facilitator", pepper: PEPPER, allowedOrigins: url.origin });
   }
   if (url.pathname === "/admin-fn") {
     return handleAdmin(req, {
@@ -71,7 +125,8 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
     if (ext === "html" && url.searchParams.has("live")) {
       body = new TextDecoder().decode(body as Uint8Array<ArrayBuffer>)
         .replace(/^const AI_URL = "[^"]*";/m, `const AI_URL = "${url.origin}/ai";`)
-        .replace('const ADMIN_URL = SUPABASE_URL + "/functions/v1/admin";', `const ADMIN_URL = "${url.origin}/admin-fn";`);
+        .replace('const ADMIN_URL = SUPABASE_URL + "/functions/v1/admin";', `const ADMIN_URL = "${url.origin}/admin-fn";`)
+        .replace(/^const API_URL = "[^"]*\/prepared-plant";/m, `const API_URL = "${url.origin}/prepared-plant";`);
     }
     return new Response(body, { headers: { "content-type": TYPES[ext] ?? "application/octet-stream" } });
   } catch {

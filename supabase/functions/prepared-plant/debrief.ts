@@ -1,0 +1,148 @@
+// The Prepared Plant: the debrief (SPEC section 6). Everything here is
+// computed from stored rows, no LLM:
+//   1. quality   each team's odds before the dice: the whole game replayed
+//                with fresh seeds, every team's submissions as sent, and the
+//                share of replays the team succeeds in; against what happened.
+//   2. calibration  per team and round: each seat's estimate, the lead's team
+//                estimate, the informed odds (with the hidden band and the
+//                event deck), and whether the need landed by 2037.
+//   3. facts     the memo facts the lead ticked at lock against those dealt,
+//                and the ones nobody used.
+//   4. taps      the three taps per seat, by round, and so by lead.
+
+import { eventOddsMod, type Rules, STEPS, type World } from "./engine.ts";
+import { type Bundle, leadFor, num, replay, SEAT_NAMES, seatsFor, YEARS } from "./game.ts";
+import { Mulberry32 } from "./prng.ts";
+
+export const RUNS = 1000;
+export const HIGH = 0.5; // odds at or above this are "high" on the 2x2
+const END = { round: 3, applied: STEPS.length, reckoned: true };
+
+export type Quadrant = "earned" | "unlucky" | "lucky" | "expected";
+const quadrant = (high: boolean, won: boolean): Quadrant => high ? (won ? "earned" : "unlucky") : (won ? "lucky" : "expected");
+
+// The seeds of the replays: fresh, but the same every time for a room.
+export function seedsFor(seed: number, runs: number): number[] {
+  const g = new Mulberry32((seed ^ 0x5eedf00d) >>> 0);
+  return Array.from({ length: runs }, () => Math.floor(g.random() * 4294967296));
+}
+
+// The chance one of `needs` lands in rounds r..3, seen from the start of
+// round r with the hidden band and the event deck known. 1 if one already has.
+export function informedOdds(rules: Rules, w: World, needs: string[], r: number): number {
+  if (needs.some((n) => (w.landed[n] ?? 9) < r)) return 1;
+  let miss = 1;
+  for (const n of needs) {
+    const v = rules.needs[n];
+    for (let k = r; k <= 3; k++) {
+      const mod = eventOddsMod(w.deck[k - 1])[n] ?? 0;
+      const o = Math.max(0, Math.min(6, v.odds[k - 1] + w.band[n] + mod));
+      miss *= 1 - o / 6;
+    }
+  }
+  return 1 - miss;
+}
+
+const brier = (xs: [number, boolean][]) => xs.length ? num(xs.reduce((s, [p, t]) => s + (p - (t ? 1 : 0)) ** 2, 0) / xs.length) : null;
+
+export function debrief(rules: Rules, b: Bundle, runs = RUNS) {
+  const teams = [...b.teams].sort((x, y) => x.ord - y.ord);
+  const end = replay(rules, b, END, false).world!;
+  const results = end.results();
+
+  // 1. decision quality against outcome
+  const wins = teams.map(() => 0), sums = teams.map(() => 0);
+  for (const seed of seedsFor(b.room.seed, runs)) {
+    const w = replay(rules, { ...b, room: { ...b.room, seed } }, END, false).world!;
+    w.results().forEach((x, i) => {
+      if (x.ok) wins[i]++;
+      sums[i] += x.value;
+    });
+  }
+  const quality = teams.map((t, i) => {
+    const odds = runs ? wins[i] / runs : 0;
+    return {
+      id: t.id,
+      name: t.name,
+      company: t.company,
+      odds: num(odds),
+      meanValue: num(runs ? sums[i] / runs : 0),
+      won: results[i].ok,
+      value: num(results[i].value),
+      why: results[i].failed ? results[i].why : null,
+      quadrant: quadrant(odds >= HIGH, results[i].ok),
+    };
+  });
+
+  // the world at the start of each round, for the team's needs then
+  const starts = [1, 2, 3].map((r) => replay(rules, b, { round: r, applied: 0, reckoned: false }, false).world!);
+
+  const est = (team: string, r: number, seat: string) => b.estimates.find((e) => e.team_id === team && e.round === r && e.seat === seat);
+
+  // 2. calibration
+  const calibration = teams.map((t, i) => {
+    const seats = seatsFor(t.size);
+    const rounds = [1, 2, 3].map((r) => {
+      const w = starts[r - 1], needs = w.teams[i].needs;
+      const landedBy = needs.map((n) => end.landed[n]).filter((x) => x !== undefined && x <= 3).sort()[0];
+      return {
+        round: r,
+        year: YEARS[r - 1],
+        lead: leadFor(t.size, r),
+        needs,
+        seats: seats.map((s) => ({ seat: s, value: est(t.id, r, s)?.value ?? null })),
+        team: est(t.id, r, "team")?.value ?? null,
+        informed: Math.round(informedOdds(rules, w, needs, r) * 100),
+        truth: landedBy !== undefined,
+        landed: landedBy !== undefined ? YEARS[landedBy - 1] : null,
+      };
+    });
+    const seatPts: [number, boolean][] = [], teamPts: [number, boolean][] = [], infPts: [number, boolean][] = [];
+    for (const x of rounds) {
+      for (const s of x.seats) if (s.value !== null) seatPts.push([s.value / 100, x.truth]);
+      if (x.team !== null) teamPts.push([x.team / 100, x.truth]);
+      infPts.push([x.informed / 100, x.truth]);
+    }
+    return { id: t.id, name: t.name, rounds, brier: { seats: brier(seatPts), team: brier(teamPts), informed: brier(infPts) } };
+  });
+
+  // 3. what reached the lead
+  const facts = teams.map((t) => ({
+    id: t.id,
+    name: t.name,
+    rounds: [1, 2, 3].map((r) => {
+      const dealt = b.memos.filter((m) => m.team_id === t.id && m.round === r)
+        .flatMap((m) => m.facts.map((f) => ({ id: f.id, text: f.text, key: !!f.key, seat: m.seat })));
+      const used = new Set(est(t.id, r, "team")?.facts ?? []);
+      const untouched = dealt.filter((f) => !used.has(f.id));
+      return {
+        round: r,
+        lead: leadFor(t.size, r),
+        available: dealt.length,
+        used: dealt.filter((f) => used.has(f.id)).length,
+        ticked: !!est(t.id, r, "team"),
+        untouched,
+        keyMissed: untouched.filter((f) => f.key).length,
+      };
+    }),
+  }));
+
+  // 4. process, by lead
+  const taps = teams.map((t) => ({
+    id: t.id,
+    name: t.name,
+    rounds: [1, 2, 3].map((r) => {
+      const rows = seatsFor(t.size).map((s) => {
+        const x = b.taps.find((y) => y.team_id === t.id && y.round === r && y.seat === s);
+        return { seat: s, said: x?.said ?? null, asked: x?.asked ?? null, agree: x?.agree ?? null };
+      });
+      const n = rows.filter((x) => x.said !== null).length;
+      const yes = (k: "said" | "asked" | "agree") => rows.filter((x) => x[k] === true).length;
+      return { round: r, lead: leadFor(t.size, r), leadName: SEAT_NAMES[leadFor(t.size, r)], seats: rows, of: n, said: yes("said"), asked: yes("asked"), agree: yes("agree") };
+    }),
+  }));
+
+  return { room: { id: b.room.id, name: b.room.name }, runs, high: HIGH, quality, calibration, facts, taps };
+}
+
+export type Debrief = ReturnType<typeof debrief>;
