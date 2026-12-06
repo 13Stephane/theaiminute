@@ -263,3 +263,30 @@ Deno.test("the hand: every card, with its owner seat and the reason it is off", 
   assertEquals(s.find((c) => c.id === "Raise")!.owner, "market"); // a 3-player team: Market and policy holds Finance's cards
   assertEquals(s.find((c) => c.id === "Retire")!.off, "Incumbents only");
 });
+
+Deno.test("a two-team room plays three rounds, the reckoning and the debrief", async () => {
+  const { send, room, north, south } = await smallRoom();
+  await send("POST", "/api/team/seal", { path: "P3", stance: "VCH" }, north);
+  await send("POST", "/api/team/seal", { path: "P3", stance: "IP" }, south);
+  for (const r of [1, 2, 3]) {
+    assertEquals((await send("POST", "/api/round/open", { room })).status, 200);
+    if (r === 1) {
+      assertEquals((await send("POST", "/api/round/table", { round: 1, seat: "ops", cards: ["Build"] }, north)).status, 200);
+      const sub = { round: 1, seat: leadFor(4, 1), cards: [{ seat: "ops", card: "Build", target: "S" }], plant_state: "idle", foreign: false, us: false, allies: [] };
+      assertEquals((await send("POST", "/api/round/submit", sub, north)).status, 200);
+    }
+    assertEquals((await send("POST", "/api/round/lock", { room, round: r })).status, 200);
+    for (const [k, name] of STEPS.entries()) {
+      const res = await send("POST", name === "shocks" ? "/api/console/roll" : "/api/console/step", { room, expect: `${r}.${k}` });
+      assertEquals(res.status, 200, JSON.stringify(res.json));
+    }
+    assertEquals((await send("GET", "/api/state", undefined, { code: north.code })).status, 200, "the wall");
+  }
+  assertEquals((await send("POST", "/api/console/step", { room, expect: "3.12" })).json.step, "reckoning");
+  const final = (await send("GET", "/api/state?room=" + room)).json;
+  assertEquals(final.results.length, 2);
+  const d = await send("GET", `/api/debrief?room=${room}&runs=50`);
+  assertEquals(d.status, 200, JSON.stringify(d.json));
+  assertEquals(d.json.quality.length, 2);
+  assertEquals(d.json.taps.map((t: { rounds: unknown[] }) => t.rounds.length), [3, 3]);
+});

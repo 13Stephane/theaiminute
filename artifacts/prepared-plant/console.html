@@ -88,8 +88,17 @@ const act = {
   enter(ev) { ev.preventDefault(); const c = $("#fc").value.trim(); if (!c) return; codes = { code: c }; store.set("console.codes", codes); pull(); },
   open(id) { roomId = id; store.set("console.room", id); pull(); },
   rooms() { roomId = null; store.del("console.room"); S = null; pull(); },
-  addTeam() { setup.teams.push({ name: "", company: "", size: 4 }); render(); },
+  keep() { setup.name = $("#rn").value; setup.seed = $("#rs").value; setup.plan = $("#rp").value; },
+  count(n) {
+    act.keep();
+    n = Math.max(1, Math.min(8, Number(n) || 1));
+    while (setup.teams.length < n) setup.teams.push({ name: "Table " + (setup.teams.length + 1), company: "", size: 4 });
+    setup.teams.length = n;
+    render();
+  },
+  drop(i) { act.keep(); if (setup.teams.length > 1) setup.teams.splice(i, 1); render(); },
   deal() {
+    act.keep();
     const inc = ["Halvoy", "Kaldvik", "Aldersund", "Fjordmark"], spin = ["Nodula", "Grundstof", "Methanor", "Switchyard"];
     const sh = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
     const n = setup.teams.length || 6;
@@ -150,13 +159,15 @@ function roomsView() {
     <section class="panel" style="display:flex;flex-direction:column;gap:12px"><h2>New room</h2>
       <div class="form"><label class="field" style="flex:2"><span>Name</span><input id="rn" value="${esc(setup.name)}"></label>
         <label class="field"><span>Seed (blank: random)</span><input id="rs" inputmode="numeric" value="${esc(setup.seed)}"></label>
-        <label class="field"><span>Plan minutes</span><input id="rp" inputmode="numeric" value="${setup.plan}"></label></div>
-      <table><thead><tr><th>Table</th><th>Company, dealt</th><th>Players</th></tr></thead><tbody>
+        <label class="field"><span>Plan minutes</span><input id="rp" inputmode="numeric" value="${esc(setup.plan)}"></label>
+        <label class="field"><span>Tables</span><select id="rt" onchange="act.count(this.value)">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option${n === setup.teams.length ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
+      <table><thead><tr><th>Table</th><th>Company, dealt</th><th>Players</th><th></th></tr></thead><tbody>
         ${setup.teams.map((t, i) => `<tr><td><input aria-label="Table name" value="${esc(t.name)}" oninput="act.set(${i},'name',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px;padding:0 10px"></td>
           <td><select aria-label="Company" onchange="act.set(${i},'company',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px"><option value="">Pick</option>${cos.map((c) => `<option${c === t.company ? " selected" : ""}>${c}</option>`).join("")}</select></td>
-          <td><select aria-label="Players" onchange="act.set(${i},'size',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px"><option${t.size === 4 ? " selected" : ""}>4</option><option${t.size === 3 ? " selected" : ""}>3</option></select></td></tr>`).join("")}
+          <td><select aria-label="Players" onchange="act.set(${i},'size',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px"><option${t.size === 4 ? " selected" : ""}>4</option><option${t.size === 3 ? " selected" : ""}>3</option></select></td>
+          <td>${setup.teams.length > 1 ? `<button class="btn" style="min-height:40px" onclick="act.drop(${i})" aria-label="Remove ${esc(t.name || "this table")}">Remove</button>` : ""}</td></tr>`).join("")}
       </tbody></table>
-      <div class="form"><button class="btn" onclick="act.addTeam()">Add a table</button><button class="btn" onclick="act.deal()">Deal companies</button><button class="btn primary" onclick="act.create()" ${busy ? "disabled" : ""}>Create the room</button></div>
+      <div class="form"><button class="btn" onclick="act.deal()">Deal companies</button><button class="btn primary" onclick="act.create()" ${busy ? "disabled" : ""}>Create the room</button></div>
     </section>${err ? `<p class="err">${esc(err)}</p>` : ""}</div>`;
 }
 
