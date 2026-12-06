@@ -40,6 +40,29 @@ Deno.serve((req) =>
           .select("ts, artifact, kind, device, status, reason, input_tokens, output_tokens, cost_usd, latency_ms")
           .order("ts", { ascending: false }).limit(n)) ?? [];
       },
+      workshop: {
+        async codes() {
+          return must(await db.from("workshop_codes")
+            .select("code, label, space, active, expires_at, ai_calls, max_ai_calls, created_at")
+            .order("created_at", { ascending: false }).limit(200)) ?? [];
+        },
+        // The cost log is optional: before supabase/workshop_ai_usage.sql is run these answer null.
+        async spendByCode() {
+          const r = await db.rpc("workshop_ai_by_code");
+          return r.error ? null : r.data ?? [];
+        },
+        async recent(n) {
+          const r = await db.from("workshop_ai_usage")
+            .select("ts, code, status, input_tokens, output_tokens, cost_usd, latency_ms")
+            .order("ts", { ascending: false }).limit(n);
+          return r.error ? null : r.data ?? [];
+        },
+        async setCap(code, maxAiCalls) {
+          const rows = must(await db.from("workshop_codes").update({ max_ai_calls: maxAiCalls })
+            .eq("code", code).select("code"));
+          return (rows ?? []).length > 0;
+        },
+      },
     },
   })
 );

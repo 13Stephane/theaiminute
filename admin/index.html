@@ -62,6 +62,14 @@
   .msg{min-height:20px;font-size:13px;color:var(--gold-soft);margin-top:12px}
   .card .msg{color:var(--off)}
   .signin{max-width:460px}
+  .card h2 small{font:400 13px "Calibri";color:var(--muted);margin-left:6px}
+  .wsbar{height:6px;border-radius:999px;background:var(--cream2);overflow:hidden;margin-top:3px;min-width:70px}
+  .wsbar i{display:block;height:100%;background:var(--gold)}
+  .wsbar i.full{background:var(--off)}
+  .cap{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+  .cap input{width:72px;padding:5px 8px;font-size:13px;background:#fff;border:1px solid #CFC6B5;border-radius:7px;color:var(--ink)}
+  .off-row td{color:var(--muted)}
+  details summary{cursor:pointer;font:600 12.5px "Calibri";color:var(--teal);margin-top:12px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -126,6 +134,24 @@
         <h2>Running a session</h2>
         <p style="font-size:13.5px">1. Set today&rsquo;s window. 2. Set the budget and reset spend. 3. Rotate the class code. 4. Switch on. 5. Put the code on a slide.</p>
         <p class="note">The window switches live AI off at the end of the day. A monthly limit on the Anthropic workspace is the final backstop.</p>
+      </div>
+
+      <div class="card full" id="wsCard">
+        <h2>Workshop tools <small>bright-workshop.pages.dev · AI per code</small></h2>
+        <div class="spend" id="wsSpend">—</div>
+        <p class="note" id="wsNote"></p>
+        <div class="scroll" style="margin-top:12px"><table>
+          <thead><tr><th>Code</th><th>Label</th><th>Status</th><th>Calls used</th><th class="num">Cost</th><th class="num">Per call</th><th class="num">Tokens in / out</th><th class="num">Cap</th></tr></thead>
+          <tbody id="wsCodes"><tr><td colspan="8" style="color:var(--muted)">Loading…</td></tr></tbody>
+        </table></div>
+        <details><summary>Last 25 workshop AI calls</summary>
+          <div class="scroll"><table>
+            <thead><tr><th>Time</th><th>Code</th><th>Status</th><th class="num">In</th><th class="num">Out</th><th class="num">Cost</th><th class="num">ms</th></tr></thead>
+            <tbody id="wsLog"></tbody>
+          </table></div>
+        </details>
+        <p class="note">The cap counts every call a code starts; at the cap its tools stop calling AI. Workshop spend is separate from the budget above and never switches the blog&rsquo;s live AI off. Create codes and seed spaces in the <a href="https://bright-workshop.pages.dev/admin/workshop/" target="_blank" rel="noopener">workshop admin</a>.</p>
+        <div class="msg" id="wsMsg"></div>
       </div>
 
       <div class="card full">
@@ -215,6 +241,62 @@ function render(){
     ||`<tr><td colspan="9" style="color:var(--muted)">No calls yet</td></tr>`;
 }
 
+/* ---- workshop tools ---- */
+let ws=null, wsBusy=false, wsOff=false;
+const capDirty={};
+async function wsCall(body){
+  const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON},body:JSON.stringify(body)});
+  const b=await r.json().catch(()=>({}));
+  if(r.status===403){$("wsMsg").textContent="This account can’t read the workshop codes.";wsOff=true;return false;}
+  if(r.status===400&&b.error==="unknown action"){$("wsMsg").textContent="Workshop data isn’t available yet: the admin function needs redeploying.";$("wsCodes").innerHTML="";wsOff=true;return false;}
+  if(!r.ok){$("wsMsg").textContent="Workshop: "+(b.error||("status "+r.status));return false;}
+  $("wsMsg").textContent="";
+  ws=b.workshop; renderWs(); return true;
+}
+async function wsRefresh(){
+  if(wsBusy||wsOff||!session)return;
+  if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.cap)return; // don't redraw under the cursor
+  try{await wsCall({action:"workshop"});}catch(e){$("wsMsg").textContent="Couldn’t reach the control function for the workshop.";}
+}
+const fmtTok=n=>Number(n||0).toLocaleString("en-GB");
+function renderWs(){
+  const w=ws, rows=w.codes||[];
+  const calls=rows.reduce((a,r)=>a+r.ai_calls,0), caps=rows.filter(r=>r.live).reduce((a,r)=>a+r.max_ai_calls,0);
+  $("wsSpend").innerHTML=w.usage_log_ready
+    ?`${usd(w.total_usd)} <small>across ${calls} AI calls · ${rows.filter(r=>r.live).length} live codes, ${caps} calls allowed</small>`
+    :`${calls} AI calls <small>· ${rows.filter(r=>r.live).length} live codes, ${caps} calls allowed</small>`;
+  $("wsNote").textContent=w.usage_log_ready
+    ?"Cost at Sonnet 5.5 prices ($2 in, $10 out per million tokens), logged since the cost log was set up. Calls made before then are counted but not priced."
+    :"Dollar cost shows once the workshop cost log is set up (supabase/workshop_ai_usage.sql) and bright-workshop is redeployed. Calls are counted already.";
+  $("wsCodes").innerHTML=rows.map(r=>{
+    const pct=r.max_ai_calls>0?Math.min(100,r.ai_calls/r.max_ai_calls*100):100;
+    const status=!r.active?"paused":r.live?"live":"expired";
+    const per=r.logged_calls?usd(r.cost_usd/r.logged_calls):"—";
+    const val=capDirty[r.code]!=null?capDirty[r.code]:r.max_ai_calls;
+    return `<tr class="${r.live?"":"off-row"}"><td><b>${esc(r.code)}</b></td><td>${esc(r.label||r.space)}</td><td>${status}</td>
+      <td>${r.ai_calls} / ${r.max_ai_calls}<div class="wsbar"><i class="${r.ai_calls>=r.max_ai_calls?"full":""}" style="width:${pct}%"></i></div></td>
+      <td class="num">${w.usage_log_ready?usd(r.cost_usd):"—"}</td><td class="num">${w.usage_log_ready?per:"—"}</td>
+      <td class="num">${w.usage_log_ready?fmtTok(r.input_tokens)+" / "+fmtTok(r.output_tokens):"—"}</td>
+      <td><div class="cap"><input type="number" min="0" max="1000" step="10" value="${val}" data-cap="${esc(r.code)}"><button class="btn small" data-save="${esc(r.code)}">Save</button></div></td></tr>`;
+  }).join("")||`<tr><td colspan="8" style="color:var(--muted)">No workshop codes yet</td></tr>`;
+  $("wsLog").innerHTML=(w.log||[]).map(r=>`<tr><td>${fmtTime(r.ts)}</td><td>${esc(r.code)}</td><td class="${r.status===200?"st200":"stbad"}">${r.status}</td>
+    <td class="num">${r.input_tokens}</td><td class="num">${r.output_tokens}</td><td class="num">${usd(r.cost_usd)}</td><td class="num">${r.latency_ms}</td></tr>`).join("")
+    ||`<tr><td colspan="7" style="color:var(--muted)">${w.usage_log_ready?"No calls logged yet":"Cost log not set up yet"}</td></tr>`;
+}
+$("wsCodes").addEventListener("input",e=>{const c=e.target.dataset.cap;if(c)capDirty[c]=e.target.value;});
+$("wsCodes").addEventListener("click",async e=>{
+  const code=e.target.dataset.save; if(!code)return;
+  const input=$("wsCodes").querySelector(`input[data-cap="${code}"]`);
+  const v=Number(input.value);
+  if(!Number.isInteger(v)||v<0||v>1000){$("wsMsg").textContent="Cap must be a whole number from 0 to 1000.";return;}
+  const row=(ws.codes||[]).find(r=>r.code===code);
+  if(row&&v<row.ai_calls&&!confirm(`${code} has used ${row.ai_calls} calls. A cap of ${v} stops its AI now. Save?`))return;
+  wsBusy=true; e.target.disabled=true;
+  try{if(await wsCall({action:"workshop_set",code,max_ai_calls:v})){delete capDirty[code];renderWs();}}
+  catch(err){$("wsMsg").textContent="Couldn’t reach the control function for the workshop.";}
+  finally{wsBusy=false; e.target.disabled=false;}
+});
+
 /* ---- wiring ---- */
 $("switch").onclick=()=>act($("switch"),{action:"set",enabled:!state.control.enabled});
 $("today").onclick=()=>{dayPreset(0);windowDirty=true;};
@@ -256,8 +338,10 @@ async function enter(s){
   if(!s){clearInterval(poll);return;}
   $("meEmail").textContent=s.user&&s.user.email||"";
   try{await admin({action:"state"});}catch(e){$("msg").textContent="Couldn’t reach the control function.";}
+  wsRefresh();
   clearInterval(poll);
-  poll=setInterval(()=>{if(!document.hidden)admin({action:"state"}).catch(()=>{});},5000);
+  let tick=0;
+  poll=setInterval(()=>{if(document.hidden)return;admin({action:"state"}).catch(()=>{});if(++tick%3===0)wsRefresh();},5000);
 }
 sb.auth.onAuthStateChange((_e,s)=>{if((s&&s.access_token)!==(session&&session.access_token))enter(s);});
 sb.auth.getSession().then(({data})=>enter(data.session));

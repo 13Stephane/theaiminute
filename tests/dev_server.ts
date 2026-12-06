@@ -1,6 +1,7 @@
 // Local stand-in for the whole setup, for trying the pages in a browser:
 //   /ai, /ai/status     the real gate (supabase/functions/ai/gate.ts), in-memory db
 //   /admin-fn           the real admin handler; sessions "dev-admin" and "dev-other"
+//                       (with sample workshop codes; WS_NO_LOG=1: as before workshop_ai_usage.sql is run)
 //   /_dev/control?...   flip the switch, window, budget, without the control room
 //   /_dev/usage         the usage rows
 //   /prepared-plant/... the real Prepared Plant handler, in-memory tables; facilitator code "dev-facilitator"
@@ -26,6 +27,17 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const PEPPER = "dev-pepper";
 const db = new MemDb();
 db.ctl.budget_since = new Date().toISOString();
+// a few workshop codes and calls for the control room's workshop card
+{
+  const day = new Date(Date.now() + 864e5).toISOString(), t = (m: number) => new Date(Date.now() - m * 60e3).toISOString();
+  const c = (code: string, label: string, ai_calls: number, max_ai_calls: number, active = true, expires_at = day) =>
+    ({ code, label, space: "bright-" + code.toLowerCase(), active, expires_at, ai_calls, max_ai_calls, created_at: t(600) });
+  db.wsCodes = [c("BRT4K2", "Table 1", 42, 130), c("BRT7QX", "Table 2", 130, 130), c("BRT9MZ", "Table 3", 3, 130, false), c("OLD234", "Pilot", 12, 60, true, t(60))];
+  const u = (code: string, m: number, status: number, i: number, o: number) =>
+    ({ ts: t(m), code, status, input_tokens: i, output_tokens: o, cost_usd: Math.round(i * 2 + o * 10) / 1e6, latency_ms: 4200 });
+  db.wsUsage = [u("BRT4K2", 50, 200, 3100, 1400), u("BRT7QX", 30, 200, 4200, 2100), u("BRT7QX", 20, 502, 4000, 300), u("BRT4K2", 5, 200, 2900, 1700)];
+  if (Deno.env.get("WS_NO_LOG") === "1") db.wsUsage = null;
+}
 
 const plantDb = new MemPlantDb();
 
@@ -107,6 +119,17 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
     if (q.has("enabled")) db.ctl.enabled = q.get("enabled") === "true";
     if (q.has("budget")) db.ctl.budget_usd = Number(q.get("budget"));
     if (q.has("reset")) db.ctl.budget_since = new Date().toISOString();
+// a few workshop codes and calls for the control room's workshop card
+{
+  const day = new Date(Date.now() + 864e5).toISOString(), t = (m: number) => new Date(Date.now() - m * 60e3).toISOString();
+  const c = (code: string, label: string, ai_calls: number, max_ai_calls: number, active = true, expires_at = day) =>
+    ({ code, label, space: "bright-" + code.toLowerCase(), active, expires_at, ai_calls, max_ai_calls, created_at: t(600) });
+  db.wsCodes = [c("BRT4K2", "Table 1", 42, 130), c("BRT7QX", "Table 2", 130, 130), c("BRT9MZ", "Table 3", 3, 130, false), c("OLD234", "Pilot", 12, 60, true, t(60))];
+  const u = (code: string, m: number, status: number, i: number, o: number) =>
+    ({ ts: t(m), code, status, input_tokens: i, output_tokens: o, cost_usd: Math.round(i * 2 + o * 10) / 1e6, latency_ms: 4200 });
+  db.wsUsage = [u("BRT4K2", 50, 200, 3100, 1400), u("BRT7QX", 30, 200, 4200, 2100), u("BRT7QX", 20, 502, 4000, 300), u("BRT4K2", 5, 200, 2900, 1700)];
+  if (Deno.env.get("WS_NO_LOG") === "1") db.wsUsage = null;
+}
     if (q.has("closes_in_min")) db.ctl.closes_at = new Date(Date.now() + Number(q.get("closes_in_min")) * 60e3).toISOString();
     if (q.has("clear_window")) { db.ctl.opens_at = null; db.ctl.closes_at = null; }
     if (q.has("clear_usage")) db.rows = [];
