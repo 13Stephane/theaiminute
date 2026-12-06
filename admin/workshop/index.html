@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Workshop Access Codes</title>
+<script src="qrcode.js"></script>
+<style>
+  :root { --bg: rgb(236,235,227); --ink: rgb(25,60,63); --gold: rgb(198,165,83); --card: #fff; --muted: rgba(25,60,63,.65); --line: rgba(25,60,63,.18); --bad: #9b2c2c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Georgia, 'Times New Roman', serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 30px; margin: 0 0 4px; font-weight: normal; }
+  h2 { font-size: 20px; margin: 0 0 12px; font-weight: normal; border-bottom: 2px solid var(--gold); padding-bottom: 4px; display: inline-block; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+  input[type=text], input[type=password], input[type=number] { width: 100%; padding: 8px 10px; font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; align-items: end; }
+  .checks label { display: inline-flex; gap: 6px; align-items: center; margin-right: 16px; color: var(--ink); font-size: 15px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--ink); color: var(--bg); }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .msg { min-height: 1.5em; font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .msg.bad { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-weight: normal; color: var(--muted); }
+  td.code { font-family: 'Courier New', monospace; font-size: 16px; letter-spacing: 1px; }
+  .off { opacity: .45; }
+  .tablewrap { overflow-x: auto; }
+  .qrs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 12px; }
+  .qr { border: 1px solid var(--line); border-radius: 8px; padding: 16px; text-align: center; }
+  .qr .big { font-family: 'Courier New', monospace; font-size: 28px; letter-spacing: 3px; margin: 6px 0; }
+  .qr .tool { font-size: 18px; }
+  .qr svg { width: 220px; height: 220px; display: block; margin: 8px auto; }
+  .qr .url { font-size: 12px; color: var(--muted); word-break: break-all; }
+  .qr .row { justify-content: center; margin-top: 8px; }
+  @media print {
+    body { background: #fff; }
+    main > *:not(#printArea) { display: none !important; }
+    #printArea { border: none; padding: 0; }
+    #printArea h2, #printArea .row { display: none; }
+    .qr { break-inside: avoid; border: 1px solid #999; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Workshop access codes</h1>
+  <p class="lead">Create a code, show the QR code in the room, and participants land in the tool with their team's shared space.</p>
+
+  <section>
+    <h2>Admin token</h2>
+    <div class="row">
+      <input id="token" type="password" placeholder="ADMIN_TOKEN from Cloudflare settings" style="flex:1;min-width:240px">
+      <button id="saveToken" class="primary">Use</button>
+    </div>
+    <p class="msg" id="tokenMsg"></p>
+  </section>
+
+  <section>
+    <h2>New code</h2>
+    <div class="grid">
+      <div><label for="label">Label (shown to participants)</label><input id="label" type="text" value="BRIGHT Leadership Days"></div>
+      <div><label for="space">Shared space</label><input id="space" type="text" value="bright-2026"></div>
+      <div><label for="days">Valid for (days)</label><input id="days" type="number" value="30" min="1" max="365"></div>
+      <div><label for="maxAi">AI calls allowed</label><input id="maxAi" type="number" value="60" min="0" max="1000"></div>
+    </div>
+    <div class="checks" style="margin-top:14px">
+      <label><input type="checkbox" class="tool" value="value-curve" checked> Value curve</label>
+      <label><input type="checkbox" class="tool" value="benchmark" checked> Benchmarking canvas</label>
+    </div>
+    <div class="row" style="margin-top:14px"><button id="create" class="primary">Create code</button></div>
+    <p class="msg" id="createMsg"></p>
+    <p class="msg">Codes with the same space share the same data. Use one space per client and one code per room, so you can switch a code off without losing the work.</p>
+  </section>
+
+  <section id="printArea" hidden>
+    <h2>QR codes for <span id="qrCode"></span></h2>
+    <div class="qrs" id="qrs"></div>
+    <div class="row" style="margin-top:14px"><button onclick="window.print()">Print</button></div>
+  </section>
+
+  <section>
+    <h2>Codes</h2>
+    <div class="row" style="margin-bottom:10px"><button id="refresh">Refresh</button></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Code</th><th>Label</th><th>Space</th><th>Tools</th><th>Expires</th><th>AI used</th><th></th></tr></thead>
+      <tbody id="list"><tr><td colspan="7" class="msg">Enter the admin token to see codes.</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Starter content</h2>
+    <p class="msg" style="margin-top:0">Loads the value-curve factors and starting scores, sixteen peer profiles, including nine Chinese players, with the missions they compete with, and a first route-to-impact assessment per mission into a space. Anything already there is kept.</p>
+    <div class="row">
+      <input id="seedSpace" type="text" value="bright-2026" style="max-width:240px">
+      <button id="seed">Load BRIGHT starter content</button>
+    </div>
+    <p class="msg" id="seedMsg"></p>
+  </section>
+</main>
+
+<script>
+(() => {
+  const API = '/api/workshop';
+  const TOOL_INFO = {
+    'value-curve': { name: 'Value curve', path: '/workshop/bright/value-curve/' },
+    'benchmark': { name: 'Benchmarking canvas', path: '/workshop/bright/benchmark/' },
+  };
+  const $ = id => document.getElementById(id);
+  let token = '';
+  try { token = sessionStorage.getItem('ws-admin') || '' } catch (e) {}
+  $('token').value = token;
+
+  const say = (el, text, bad) => { el.textContent = text; el.classList.toggle('bad', !!bad) };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  async function call(path, method = 'GET', body) {
+    const r = await fetch(API + path, {
+      method,
+      headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || ('Error ' + r.status));
+    return data;
+  }
+
+  const linkFor = (code, tool) => location.origin + TOOL_INFO[tool].path + '?code=' + encodeURIComponent(code);
+
+  function qrSvg(text) {
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  }
+
+  function showQr(row) {
+    $('qrCode').textContent = row.code;
+    $('qrs').innerHTML = '';
+    row.tools.forEach(tool => {
+      const url = linkFor(row.code, tool);
+      const card = document.createElement('div');
+      card.className = 'qr';
+      card.innerHTML = `<div class="tool">${esc(TOOL_INFO[tool].name)}</div>${qrSvg(url)}<div class="big">${esc(row.code)}</div><div class="url">${esc(url)}</div>
+        <div class="row"><button data-act="copy">Copy link</button><button data-act="svg">Download SVG</button></div>`;
+      card.querySelector('[data-act=copy]').onclick = e => navigator.clipboard.writeText(url).then(() => { e.target.textContent = 'Copied' });
+      card.querySelector('[data-act=svg]').onclick = () => {
+        const blob = new Blob([card.querySelector('svg').outerHTML], { type: 'image/svg+xml' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = `qr-${row.code}-${tool}.svg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+      $('qrs').appendChild(card);
+    });
+    $('printArea').hidden = false;
+    $('printArea').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  let rows = [];
+  async function load() {
+    if (!token) return;
+    try {
+      rows = await call('/codes');
+      say($('tokenMsg'), 'Connected.');
+      render();
+    } catch (e) { say($('tokenMsg'), e.message, true) }
+  }
+
+  function render() {
+    const tb = $('list');
+    if (!rows.length) { tb.innerHTML = '<tr><td colspan="7" class="msg">No codes yet.</td></tr>'; return }
+    const now = new Date();
+    tb.innerHTML = rows.map((r, i) => {
+      const expired = new Date(r.expires_at) <= now;
+      const live = r.active && !expired;
+      return `<tr class="${live ? '' : 'off'}">
+        <td class="code">${esc(r.code)}</td><td>${esc(r.label)}</td><td>${esc(r.space)}</td>
+        <td>${r.tools.map(t => esc(TOOL_INFO[t]?.name || t)).join(', ')}</td>
+        <td>${new Date(r.expires_at).toLocaleDateString()}${expired ? ' (expired)' : ''}</td>
+        <td>${r.ai_calls} / ${r.max_ai_calls}</td>
+        <td class="row"><button data-i="${i}" data-act="qr">QR</button><button data-i="${i}" data-act="toggle">${r.active ? 'Switch off' : 'Switch on'}</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  $('list').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const row = rows[+b.dataset.i];
+    if (b.dataset.act === 'qr') return showQr(row);
+    b.disabled = true;
+    try { await call('/codes', 'PATCH', { code: row.code, active: !row.active }); await load() }
+    catch (err) { alert(err.message) }
+  });
+
+  $('saveToken').onclick = () => {
+    token = $('token').value.trim();
+    try { sessionStorage.setItem('ws-admin', token) } catch (e) {}
+    load();
+  };
+  $('refresh').onclick = load;
+
+  $('create').onclick = async () => {
+    const tools = [...document.querySelectorAll('.tool:checked')].map(c => c.value);
+    $('create').disabled = true; say($('createMsg'), 'Creating…');
+    try {
+      const row = await call('/codes', 'POST', {
+        label: $('label').value, space: $('space').value, tools,
+        days: $('days').value, max_ai_calls: $('maxAi').value,
+      });
+      say($('createMsg'), 'Created ' + row.code + '.');
+      await load();
+      showQr(row);
+    } catch (e) { say($('createMsg'), e.message, true) }
+    $('create').disabled = false;
+  };
+
+  $('seed').onclick = async () => {
+    $('seed').disabled = true; say($('seedMsg'), 'Loading…');
+    try {
+      const docs = await fetch('seed-bright.json', { cache: 'no-store' }).then(r => r.json());
+      const res = await call('/seed', 'POST', { space: $('seedSpace').value.trim().toLowerCase(), docs });
+      say($('seedMsg'), `Done: ${res.sent} items offered, existing ones kept.`);
+    } catch (e) { say($('seedMsg'), e.message, true) }
+    $('seed').disabled = false;
+  };
+
+  load();
+})();
+</script>
+</body>
+</html>

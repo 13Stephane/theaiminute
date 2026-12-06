@@ -1,0 +1,1010 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>BRIGHT Benchmarking Canvas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: Group B's notebook. Compare (peers 2x2) → judge (SWOT) → cross (TOWS matrix) → decide (kept actions, objectives). */
+:root {
+  --bg: #ECEBE3; --paper: #F7F5EE; --ink: #193C3F; --muted: #55686A; --rule: #C9C6B8;
+  --gold: #C6A553; --gold-ink: #7D6223; --tint: #E3E1D6;
+  --good: #2D6A4F; --warn: #8B2E2E; --cool: #4A6A8A; --focus: #B48A2C;
+  --display: "Source Serif 4", Georgia, serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0F2426; --paper: #15302F; --ink: #E8E6DC; --muted: #A7B6B3; --rule: #2F4A49;
+  --gold: #C6A553; --gold-ink: #D9BD72; --tint: #1C3A39;
+  --good: #6FB394; --warn: #D98080; --cool: #8FB0D4; --focus: #D9BD72; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0F2426; --paper: #15302F; --ink: #E8E6DC; --muted: #A7B6B3; --rule: #2F4A49;
+  --gold: #C6A553; --gold-ink: #D9BD72; --tint: #1C3A39;
+  --good: #6FB394; --warn: #D98080; --cool: #8FB0D4; --focus: #D9BD72; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 22px }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; letter-spacing: -0.01em }
+h1 { font-size: clamp(26px, 3.2vw, 36px) }
+h2 { font-size: 21px }
+h3 { font-size: 17px }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-ink) }
+.lede { color: var(--muted); max-width: 72ch; margin: 6px 0 0 }
+.hint { font-size: 13px; color: var(--muted) }
+.status { font-size: 13px; color: var(--muted) }
+.panel { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 18px; min-width: 0 }
+button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 6px; padding: 7px 13px; border: 1px solid var(--ink); background: transparent; color: var(--ink) }
+button.primary { background: var(--ink); color: var(--bg) }
+button.gold { background: var(--gold); border-color: var(--gold); color: #193C3F }
+button.small { padding: 2px 8px; font-size: 12px; font-weight: 500 }
+button.link { border: 0; padding: 2px 4px; font-weight: 500; font-size: 12px; color: var(--muted); text-decoration: underline }
+button:disabled { opacity: 0.5; cursor: default }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
+textarea, input[type=text], select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 9px; width: 100%; min-width: 0 }
+textarea { resize: vertical; min-height: 44px; font-size: 14px }
+.peers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px }
+@media (max-width: 720px) { .peers { grid-template-columns: minmax(0, 1fr) } }
+.card { background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; display: grid; gap: 8px; min-width: 0; align-content: start }
+.card .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline }
+.card .meta { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.card .goal { font-size: 14px; border-left: 3px solid var(--gold); padding-left: 10px; overflow-wrap: anywhere }
+.card details summary { cursor: pointer; font-size: 12px; color: var(--muted) }
+.card dl { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 4px 10px; margin: 8px 0 0; font-size: 13px }
+.card dt { color: var(--gold-ink); font-weight: 600 }
+.card dd { margin: 0; overflow-wrap: anywhere }
+.card .src a { color: var(--muted) }
+.lbl { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-ink) }
+.edit { display: grid; gap: 6px }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px }
+@media (max-width: 760px) { .grid2 { grid-template-columns: minmax(0, 1fr) } }
+.quad { border-radius: 8px; padding: 12px; background: var(--bg); border-top: 4px solid var(--q); display: grid; gap: 8px; align-content: start; min-width: 0 }
+.notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
+.notes li { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 9px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: start; font-size: 14px }
+.notes li .who { font-size: 11px; color: var(--muted); display: block }
+.notes li .acts { display: flex; gap: 4px; align-items: start }
+.adder { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px }
+.objlist { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px }
+.objlist li { background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; display: grid; gap: 6px }
+.objlist dl { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 2px 10px; margin: 0; font-size: 13px }
+.objlist dt { color: var(--gold-ink); font-weight: 600 }
+.objlist dd { margin: 0 }
+.objform { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-top: 12px }
+.objform .wide { grid-column: 1 / -1 }
+@media (max-width: 560px) { .objform { grid-template-columns: minmax(0,1fr) } }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.empty { padding: 14px; border: 1px dashed var(--rule); border-radius: 8px; color: var(--muted) }
+.sugg { display: grid; gap: 8px; margin-top: 12px }
+.sugg .s { background: var(--bg); border: 1px dashed var(--gold); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: start }
+.gate { display: grid; gap: 8px; max-width: 420px }
+.gate label { font-weight: 600 }
+.gate-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px }
+.gate input { font-family: var(--mono); letter-spacing: 0.15em; text-transform: uppercase }
+.borrow { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px }
+.borrow li { background: var(--bg); border-radius: 6px; padding: 7px 10px; font-size: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px }
+.borrow li b { font-weight: 600 }
+/* TOWS matrix */
+.mx-wrap { overflow-x: auto; margin-top: 14px }
+table.mx { border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 760px; table-layout: fixed }
+table.mx th { font-weight: 500; font-size: 12px; text-align: left; vertical-align: bottom; padding: 4px 6px; color: var(--ink) }
+table.mx thead th { background: var(--tint); border-radius: 6px }
+table.mx tbody th { background: var(--tint); border-radius: 6px; vertical-align: middle; width: 210px }
+table.mx th.corner { background: none; width: 210px }
+table.mx th.band { text-align: center; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-ink); background: none; padding: 0 }
+.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+.code { font-family: var(--mono); font-size: 11px; color: var(--gold-ink); margin-right: 4px }
+td.cell { height: 58px; border-radius: 6px; text-align: center; vertical-align: middle; cursor: pointer; padding: 0; border: 2px solid transparent; position: relative }
+td.cell button { all: unset; display: grid; place-items: center; width: 100%; height: 100%; min-height: 54px; cursor: pointer; font-family: var(--mono); font-size: 15px; border-radius: 4px }
+td.cell button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px }
+td.cell.sel { border-color: var(--gold) }
+td.cell .kc { position: absolute; top: 3px; right: 5px; font-size: 10px; font-family: var(--body); font-weight: 600 }
+td.cell.f0 { background: repeating-linear-gradient(45deg, var(--bg), var(--bg) 5px, var(--tint) 5px, var(--tint) 10px); color: var(--muted) }
+td.cell.f1 { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); color: var(--ink) }
+td.cell.f2 { background: color-mix(in srgb, var(--ink) 24%, var(--paper)); color: var(--ink) }
+td.cell.f3 { background: color-mix(in srgb, var(--ink) 44%, var(--paper)); color: var(--ink) }
+td.cell.f4 { background: color-mix(in srgb, var(--ink) 66%, var(--paper)); color: var(--paper) }
+td.cell.f5 { background: color-mix(in srgb, var(--ink) 88%, var(--paper)); color: var(--paper) }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); margin-top: 10px }
+.legend span.sw { width: 26px; height: 16px; border-radius: 4px; display: inline-block }
+.detail { margin-top: 16px; background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; display: grid; gap: 12px }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center }
+@media (max-width: 640px) { .pair { grid-template-columns: minmax(0, 1fr) } }
+.pair > div { background: var(--paper); border-radius: 6px; padding: 8px 10px; font-size: 14px }
+.pair .x { font-family: var(--mono); color: var(--gold-ink); text-align: center; background: none }
+.feas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.feas button { min-width: 36px; font-family: var(--mono) }
+.feas button[aria-pressed="true"] { background: var(--ink); color: var(--bg) }
+.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; background: var(--paper); border: 1px solid var(--rule); border-left: 4px solid var(--rule); border-radius: 8px; padding: 8px 10px }
+.item.kept { border-left-color: var(--gold) }
+.item input[type=checkbox] { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--ink); cursor: pointer }
+.item .txt { font-size: 14px }
+.item .txt strong { display: block; font-weight: 600 }
+.item .txt > span { display: block; color: var(--muted); font-size: 13px }
+.tag { display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 4px; padding: 1px 5px; margin-right: 6px; vertical-align: 1px }
+.tag.ai { background: var(--tint); color: var(--muted) }
+.tag.group { background: var(--gold); color: #193C3F }
+.item .del { border: 0; padding: 0 4px; font-size: 18px; line-height: 1; color: var(--muted); background: none }
+/* decide */
+.cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px }
+@media (max-width: 760px) { .cats { grid-template-columns: minmax(0, 1fr) } }
+.cat { background: var(--bg); border-radius: 10px; padding: 12px; border-top: 4px solid var(--q); display: grid; gap: 8px; align-content: start }
+.cat .from { font-family: var(--mono); font-size: 11px; color: var(--gold-ink) }
+.cat li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; background: var(--paper); border-radius: 6px; padding: 7px 9px; font-size: 14px }
+.cat .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: end }
+/* compare: Teece's profiting-from-innovation matrix */
+.tabs { display: flex; gap: 4px; margin-top: 14px; border-bottom: 1px solid var(--rule) }
+.tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 8px 14px; background: none; color: var(--muted) }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--gold) }
+.pfi-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 16px; margin-top: 14px; align-items: start }
+@media (max-width: 980px) { .pfi-wrap { grid-template-columns: minmax(0, 1fr) } }
+.pfi-scroll { overflow-x: auto }
+.pfi { display: grid; grid-template-columns: 26px 150px minmax(230px, 1fr) minmax(230px, 1fr); grid-auto-rows: auto; gap: 6px; min-width: 660px }
+.pfi .yax { grid-column: 1; grid-row: 1 / span 2; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-ink); display: flex; align-items: center; justify-content: center }
+.pfi .rh { background: var(--tint); border-radius: 8px; padding: 10px 12px; font-size: 13px; display: grid; align-content: center; gap: 2px }
+.pfi .rh b { font-family: var(--display); font-size: 15px }
+.pfi .rh span { color: var(--muted); font-size: 12px }
+.pfi .ch { background: var(--tint); border-radius: 8px; padding: 8px 12px; font-size: 13px; text-align: center }
+.pfi .ch b { display: block; font-family: var(--display); font-size: 15px }
+.pfi .ch span { color: var(--muted); font-size: 12px }
+.pfi .xax { grid-column: 3 / span 2; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-ink) }
+.pcell { border-radius: 10px; padding: 12px 14px; min-height: 190px; display: grid; grid-template-rows: auto auto 1fr; gap: 6px; border: 2px solid transparent; position: relative; cursor: pointer }
+.pcell.o-win { background: color-mix(in srgb, var(--good) 22%, var(--paper)) }
+.pcell.o-should { background: color-mix(in srgb, var(--good) 11%, var(--paper)) }
+.pcell.o-mixed { background: color-mix(in srgb, var(--gold) 16%, var(--paper)) }
+.pcell.o-lose { background: color-mix(in srgb, var(--warn) 14%, var(--paper)) }
+.pcell.drop, .rail.drop { border-color: var(--gold); border-style: dashed }
+.pcell .n { position: absolute; top: 8px; right: 10px; font-family: var(--mono); font-size: 11px; color: var(--muted) }
+.pcell .do { font-size: 13px }
+.pcell .do strong { display: block; font-family: var(--display); font-size: 18px; margin-bottom: 2px }
+.pcell .do b, .pcell .out b { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-ink); display: block }
+.pcell .out { font-size: 13px; color: var(--muted); border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); padding-top: 5px }
+.pchips { display: flex; flex-wrap: wrap; gap: 5px; align-content: end }
+.pchip { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--ink); color: var(--paper); cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; border: 2px solid transparent }
+.pchip.us { background: var(--gold); color: #193C3F }
+.pchip.sel { border-color: var(--focus); box-shadow: 0 0 0 2px var(--paper) inset }
+.pchip.ghost { position: fixed; pointer-events: none; z-index: 50; opacity: 0.9 }
+.rail { background: var(--bg); border-radius: 10px; padding: 12px; display: grid; gap: 8px; align-content: start; border: 2px solid transparent; cursor: pointer; min-height: 110px }
+.rail h4 { margin: 0; font-family: var(--display); font-size: 15px }
+.rail .pchip { background: var(--tint); color: var(--ink) }
+.why-box { font-size: 13px; color: var(--muted); min-height: 2.6em; margin-top: 10px }
+.why-box b { color: var(--ink) }
+.own { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle }
+.own button { padding: 2px 9px; font-size: 12px; font-weight: 500 }
+.own button[aria-pressed="true"] { background: var(--ink); color: var(--bg) }
+.odot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; margin-right: 5px; vertical-align: 0 }
+.odot.own { background: currentColor }
+.odot.access { background: linear-gradient(90deg, currentColor 50%, transparent 50%) }
+.pchip.mission { background: var(--gold); color: #193C3F }
+.okey { font-size: 12px; color: var(--muted); margin-top: 8px }
+dl.gloss { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px 16px; margin: 14px 0 0; font-size: 14px }
+@media (max-width: 640px) { dl.gloss { grid-template-columns: minmax(0, 1fr) } }
+dl.gloss dt { font-weight: 600 }
+dl.gloss dd { margin: 0; color: var(--ink) }
+.cite { font-size: 12px; color: var(--muted); margin-top: 12px }
+/* step 1: mission tags */
+.mtags { display: flex; flex-wrap: wrap; gap: 4px; align-items: center }
+.mtags .lbl { margin-right: 4px }
+.mtag { padding: 1px 9px; font-size: 12px; font-weight: 600; border-radius: 999px; border: 1px solid var(--rule); background: var(--paper); color: var(--muted) }
+.mtag[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #193C3F }
+/* step 2: route to impact */
+.route { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; margin-top: 14px; align-items: start }
+@media (max-width: 960px) { .route { grid-template-columns: minmax(0, 1fr) } }
+.chartcard { background: var(--bg); border-radius: 10px; padding: 12px }
+svg.rmap { width: 100%; height: auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none }
+svg.rmap .dot { cursor: grab }
+.assess { background: var(--bg); border-radius: 10px; padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0 }
+.assess h3 { margin-top: -4px }
+.comp { display: flex; flex-wrap: wrap; gap: 5px; align-items: center }
+.pchip2 { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink) }
+.factors { display: grid; gap: 8px }
+.fld { display: grid; gap: 4px }
+.seg2 { display: flex; flex-wrap: wrap; gap: 4px }
+.seg2 button { padding: 3px 10px; font-size: 13px; font-weight: 500 }
+.seg2 button[aria-pressed="true"] { background: var(--ink); color: var(--bg) }
+.seg2 button.sugg-route { box-shadow: 0 0 0 2px var(--gold) }
+.teece { font-size: 14px; background: var(--paper); border-left: 3px solid var(--gold); padding: 6px 10px; border-radius: 4px }
+.sugg-box { border: 1px dashed var(--gold); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; background: var(--paper) }
+table.mtable { border-collapse: collapse; width: 100%; font-size: 13.5px }
+table.mtable th, table.mtable td { padding: 6px 6px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top }
+table.mtable th { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600 }
+table.mtable td.num { font-family: var(--mono) }
+table.mtable .link { font-size: 13.5px; text-align: left; color: var(--ink) }
+/* step 3: decision cards */
+.dcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 12px }
+@media (max-width: 860px) { .dcards { grid-template-columns: minmax(0, 1fr) } }
+.dcard { background: var(--bg); border-radius: 10px; padding: 14px; display: grid; gap: 9px; align-content: start; border-top: 4px solid var(--gold); min-width: 0 }
+.dhead { display: grid; gap: 2px }
+.dhead .code { margin: 0 }
+.quick { display: flex; flex-wrap: wrap; gap: 4px }
+.indrow { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 6px }
+[hidden] { display: none !important }
+table.mx .tstart { box-shadow: -3px 0 0 0 var(--gold) }
+table.mx tr.wstart > * { box-shadow: 0 -3px 0 0 var(--gold) }
+table.mx tr.wstart > .tstart { box-shadow: 0 -3px 0 0 var(--gold), -3px 0 0 0 var(--gold) }
+.objs-area { margin-top: 18px; border-top: 1px solid var(--rule); padding-top: 14px }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+.filters { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px }
+.fgroup { display: flex; flex-wrap: wrap; gap: 4px; align-items: center }
+.fgroup .lbl { margin-right: 4px }
+.card textarea { font-size: 13.5px }
+/* shared: five questions, objectives with bets, debrief */
+ol.fiveq { list-style: none; margin: 10px 0 6px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px }
+@media (max-width: 900px) { ol.fiveq { grid-template-columns: minmax(0, 1fr) } }
+ol.fiveq li { background: var(--bg); border-radius: 8px; padding: 10px 12px; font-size: 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; color: var(--muted); border-top: 3px solid transparent }
+ol.fiveq li.mine { color: var(--ink); border-top-color: var(--gold); font-weight: 600 }
+ol.fiveq .qn { font-family: var(--display); font-size: 20px; line-height: 1; color: var(--gold-ink) }
+.sugg { display: grid; gap: 8px; margin-top: 12px }
+.sugg .s { background: var(--bg); border: 1px dashed var(--gold); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start }
+ol.objs2 { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; counter-reset: obj }
+ol.objs2 li.obj { background: var(--bg); border-radius: 10px; padding: 12px; display: grid; gap: 8px; border-left: 4px solid var(--gold) }
+ol.objs2 li.obj.other { border-left-color: var(--rule); opacity: 0.85 }
+ol.objs2 textarea, ol.objs2 input[type=text] { width: 100%; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 7px 10px }
+ol.objs2 textarea { font-weight: 600; resize: vertical }
+.qtags { display: flex; flex-wrap: wrap; gap: 4px; align-items: center }
+.qtags .lbl { margin-right: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-ink) }
+.qtag { padding: 1px 9px; font-size: 12px; font-weight: 600; border-radius: 999px; border: 1px solid var(--rule); background: var(--paper); color: var(--muted) }
+.qtag[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #193C3F }
+.odds { display: flex; flex-wrap: wrap; gap: 12px; align-items: end }
+.odds label.f { display: grid; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted) }
+.odds select { font-family: var(--mono) }
+.odds .moved { font-family: var(--mono); font-size: 13px; color: var(--gold-ink); padding-bottom: 6px }
+.meas { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 8px }
+.meas label.f { display: grid; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted) }
+@media (max-width: 560px) { .meas { grid-template-columns: 1fr } }
+label.conf { display: flex; gap: 8px; align-items: center; margin-top: 6px }
+#debrief textarea, [id^="debrief-"] { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; margin-top: 8px }
+/* positioning: barriers */
+.barriers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px }
+@media (max-width: 860px) { .barriers { grid-template-columns: minmax(0, 1fr) } }
+.bcol { background: var(--bg); border-radius: 10px; padding: 12px; border-top: 4px solid var(--rule) }
+.bcol.b-real { border-top-color: var(--gold) }
+.bcol h3 { font-size: 17px }
+.bcol ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px }
+.bcol li.none { color: var(--muted); list-style: none; margin-left: -18px }
+/* end shared */
+img.brand { display: block; height: 26px; width: auto; margin: 0 0 12px; padding: 8px 12px; background: #193C3F; border-radius: 6px; box-sizing: content-box }
+.sendbox { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 14px; display: grid; gap: 8px }
+.sendbox .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center }
+.sendbox a.boardbtn { font-weight: 600; font-size: 14px; color: var(--ink); text-underline-offset: 3px }
+.sendbox a.boardbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
+.sendbox textarea { width: 100%; font: 12px var(--mono); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: 7px 10px }
+#glossary h3 { margin-top: 18px }
+dl.gl { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 8px 16px; margin: 10px 0 0; font-size: 14px }
+@media (max-width: 640px) { dl.gl { grid-template-columns: minmax(0, 1fr) } }
+dl.gl dt { font-weight: 600 } dl.gl dd { margin: 0 }
+ol.glq { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 10px; font-size: 14px }
+ol.glq li { display: grid; gap: 2px } ol.glq .cite { font-size: 12px; color: var(--muted) }
+p.cite { font-size: 12px; color: var(--muted) }
+#signals { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 12px }
+#signals .sig { background: var(--bg); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; display: grid; gap: 8px; min-width: 0 }
+#signals .sig .top { display: grid; gap: 2px }
+#signals textarea { width: 100% }
+ol.fiveq li { cursor: pointer }
+ol.fiveq li:hover { background: var(--tint) }
+ol.fiveq li[aria-expanded="true"] { background: var(--tint); color: var(--ink); border-top-color: var(--ink) }
+.qx { background: var(--bg); border-radius: 8px; padding: 10px 14px; margin: 4px 0 6px; display: grid; gap: 4px; font-size: 14px }
+.qx .qxh { font-weight: 600 } .qx .qxs { font-size: 12px; color: var(--muted) } .qx p { margin: 0 }
+nav.toptabs { display: flex; gap: 6px; border-bottom: 1px solid var(--rule); padding-bottom: 10px }
+nav.toptabs button { border-color: var(--rule); font-weight: 500 }
+nav.toptabs button[aria-current="page"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600 }
+#peers .links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px } #peers .links a { color: var(--ink); font-weight: 600; text-underline-offset: 3px }
+#signals select { max-width: 100% }
+.agroup { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 4px }
+.agh { font-weight: 700; font-size: 15px }
+details.impactguide summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--gold-ink) }
+details.impactguide .scl { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; font-size: 13px; padding: 2px 0 }
+</style>
+
+<div class="wrap">
+  <header>
+    <img class="brand" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjk5LjM2IDIwNy43MyIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgaWQ9IkxheWVyXzEiIG92ZXJmbG93PSJoaWRkZW4iPjxkZWZzPjwvZGVmcz48cGF0aCBkPSJNMjczLjk3IDEyNC43QzI4MS4zNCAxMjEuMDcgMjg1LjY0IDExMy4zIDI4NS42NCAxMDQuMjhMMjg1LjY0IDEwMS43OUMyODUuNjQgNzkuNzEgMjY3Ljk5IDcyLjc3IDI0MS43NyA3Mi43NyAyMzguNyA3Mi43NyAyMzUuMzMgNzIuODcgMjMyLjA1IDczLjA0IDIyNS44NiA3My4zMyAyMTkuOTggNzMuODMgMjE2LjkxIDc0LjI5IDIxMS40OSA3NS4xMiAyMDkuNTQgNzcuMDcgMjA5LjU0IDgzLjMyTDIwOS41NCAxNjcuNzVDMjA5LjU0IDE3NCAyMTEuNjIgMTc1LjgxIDIxNy4xOCAxNzYuNzggMjIyLjYgMTc3Ljc0IDIzMy40NCAxNzguNDQgMjQyLjYgMTc4LjQ0IDI2Ni42MyAxNzguNDQgMjg2LjM0IDE3MS43OSAyODYuMzQgMTQ3LjMzTDI4Ni4zNCAxNDUuMjVDMjg2LjM0IDEzNS42OCAyODEuMzUgMTI4LjMyIDI3My45OCAxMjQuNzFaTTIzMy4wMSA5Mi4zNEMyMzQuOTYgOTIuMiAyNDEuMzQgOTIuMiAyNDMuNTYgOTIuMiAyNTcuODcgOTIuMiAyNjIuNzMgOTUuNjcgMjYyLjczIDEwMy4zMUwyNjIuNzMgMTA1LjM5QzI2Mi43MyAxMDkuNzkgMjYwLjk5IDExMy42NiAyNTUuNjUgMTE1LjQgMjUzLjc2IDExNi4wMiAyNTEuNDMgMTE2LjM2IDI0OC41NSAxMTYuMzZMMjMzLjAxIDExNi4zNiAyMzMuMDEgOTIuMzNaTTI2My4yOSAxNDYuNzhDMjYzLjI5IDE1NC41NSAyNTguNyAxNTguOTkgMjQ0LjM5IDE1OC45OSAyNDIuNDYgMTU4Ljk5IDIzNS4yMyAxNTguODUgMjMzLjAxIDE1OC44NUwyMzMuMDEgMTMyLjg3IDI0OC41NSAxMzIuODdDMjU5LjY2IDEzMi44NyAyNjMuMjggMTM4LjU4IDI2My4yOCAxNDUuMjNMMjYzLjI4IDE0Ni43N1oiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNMzYwLjc1IDEzNC44MkMzNzAuODkgMTMwLjc5IDM3OC42NyAxMjEuNzYgMzc4LjY3IDEwNy4wNUwzNzguNjcgMTA1LjI2QzM3OC42NyA4MC42NyAzNjAuNDkgNzIuNzcgMzM2Ljg4IDcyLjc3IDMyNi44NyA3Mi43NyAzMTUuMDcgNzMuNiAzMDguNjkgNzQuNTYgMzA0LjM5IDc1LjI1IDMwMi40NCA3Ni41MSAzMDIuNDQgODEuMjNMMzAyLjQ0IDE3NC40MUMzMDIuNDQgMTc1LjkxIDMwMy42OSAxNzcuMTcgMzA1LjIgMTc3LjE3TDMyMy4yNyAxNzcuMTdDMzI0LjgxIDE3Ny4xNyAzMjYuMDUgMTc1LjkyIDMyNi4wNSAxNzQuMzlMMzI2LjA1IDEzOS4xNEMzMjguNjkgMTM5LjE0IDMzMi45OSAxMzkuNDEgMzM1LjkxIDEzOS40MUwzMzcuNDMgMTM5LjI3IDM1Ni4wNCAxNzQuNDFDMzU2LjczIDE3NS44IDM1Ny4yOSAxNzcuMTcgMzU4LjgyIDE3Ny4xN0wzODAuMDcgMTc3LjE3QzM4MS41OSAxNzcuMTcgMzgyLjE1IDE3Ni40OSAzODIuMTUgMTc1LjUxIDM4Mi4xNSAxNzUuMDkgMzgyLjAyIDE3NC41NSAzODEuNzMgMTczLjk5TDM2MC43NyAxMzQuODJaTTM1NS4wNyAxMDcuMDVDMzU1LjA3IDExNi41IDM1MC40OCAxMjAuMjQgMzM1LjkgMTIwLjI0IDMzNC4zOCAxMjAuMjQgMzI3LjU3IDEyMC4xIDMyNi4wNCAxMTkuOTdMMzI2LjA0IDkzLjNDMzI3LjcgOTMuMTYgMzM0LjkzIDkyLjg5IDMzNi44OCA5Mi44OSAzNDguNTMgOTIuODkgMzU1LjA3IDk2Ljc3IDM1NS4wNyAxMDUuMjVMMzU1LjA3IDEwNy4wNFoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNDE3Ljg4IDEwMC41NSAzOTkuNiAxMDAuNTVDMzk4LjEgMTAwLjU1IDM5Ni44NiAxMDEuNzYgMzk2Ljg2IDEwMy4yN0wzOTYuODYgMTc0LjQxQzM5Ni44NiAxNzUuOTEgMzk4LjExIDE3Ny4xNyAzOTkuNjIgMTc3LjE3TDQxNy45NiAxNzcuMTdDNDE5LjQzIDE3Ny4xNyA0MjAuNiAxNzUuOTcgNDIwLjYgMTc0LjUzTDQyMC42IDEwMy4yN0M0MjAuNiAxMDEuNzcgNDE5LjM5IDEwMC41NSA0MTcuODggMTAwLjU1WiIgZmlsbD0iI0ZGRkZGRiIvPjxwYXRoIGQ9Ik01MDguNSA3NS45NEM1MDMuMzUgNzQuODQgNDkzLjM2IDcyLjc2IDQ3OS40OCA3Mi43NiA0NTkuMzUgNzIuNzYgNDM3LjI3IDgxLjYzIDQzNy4yNyAxMTcuMDZMNDM3LjI3IDEzNC4yNkM0MzcuMjcgMTY5LjQgNDYxLjAxIDE3OC40MiA0NzYuODQgMTc4LjQyIDQ5MC43MiAxNzguNDIgNTAwLjQ0IDE3Ny4wMyA1MDcuOTUgMTc1LjUxIDUxMC4wMyAxNzUuMDkgNTEwLjczIDE3NC4yNiA1MTAuNzMgMTcyLjMzTDUxMC43MyAxMjUuNjZDNTEwLjczIDEyNC4xMiA1MDkuNSAxMjIuODggNTA3Ljk1IDEyMi44OEw0OTAuMTcgMTIyLjg4QzQ4OC43MiAxMjIuODggNDg3LjUzIDEyNC4wNiA0ODcuNTMgMTI1LjUyTDQ4Ny41MyAxNTcuNTlDNDg0LjIxIDE1Ny44OCA0ODAuNzQgMTU4LjAxIDQ3Ni44NSAxNTguMDEgNDcwLjA0IDE1OC4wMSA0NjEuMzEgMTUzLjU2IDQ2MS4zMSAxMzQuNDFMNDYxLjMxIDExNy4wNUM0NjEuMzEgOTguODUgNDY4LjI1IDkzLjQ1IDQ3OS41IDkzLjQ1IDQ5MS4zIDkzLjQ1IDUwMS43MiA5NC4yOCA1MDguMzkgOTQuNTVMNTA4Ljc5IDk0LjU1QzUxMC4wNCA5NC41NSA1MTAuODcgOTQuMjggNTEwLjg3IDkyLjc2TDUxMC44NyA3OC4wM0M1MTAuODcgNzYuNzggNTA5LjkxIDc2LjI0IDUwOC41MiA3NS45NVoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNjA4Ljc0IDc0IDU5MC40MiA3NEM1ODguODggNzQgNTg3LjY0IDc1LjEyIDU4Ny42NCA3Ni42NEw1ODcuNjQgMTEzLjU5IDU1My4zMyAxMTMuNTkgNTUzLjMzIDc2LjY0QzU1My4zMyA3NS4xNyA1NTIuMTUgNzQgNTUwLjY5IDc0TDUzMi4zNyA3NEM1MzAuODUgNzQgNTI5LjU5IDc1LjIzIDUyOS41OSA3Ni43OEw1MjkuNTkgMTc0LjRDNTI5LjU5IDE3NS45MiA1MzAuODQgMTc3LjE4IDUzMi4zNyAxNzcuMThMNTUwLjU2IDE3Ny4xOEM1NTIuMSAxNzcuMTggNTUzLjM0IDE3NS45MyA1NTMuMzQgMTc0LjM4TDU1My4zNCAxMzQuMjcgNTg3LjY1IDEzNC4yNyA1ODcuNjUgMTc0LjQyQzU4Ny42NSAxNzUuOTQgNTg4Ljg4IDE3Ny4xOCA1OTAuNDMgMTc3LjE4TDYwOC42MiAxNzcuMThDNjEwLjE2IDE3Ny4xOCA2MTEuNCAxNzUuOTMgNjExLjQgMTc0LjRMNjExLjQgNzYuNjVDNjExLjQgNzUuMTggNjEwLjIyIDc0LjAxIDYwOC43NiA3NC4wMVoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNNjk2LjIxIDc0IDYyNy4xOSA3NEM2MjUuNzQgNzQgNjI0LjU1IDc1LjE4IDYyNC41NSA3Ni42NEw2MjQuNTUgOTAuOTVDNjI0LjU1IDkyLjQgNjI1Ljc1IDkzLjU5IDYyNy4xOSA5My41OUw2NDkuOTcgOTMuNTkgNjQ5Ljk3IDE3NC40MUM2NDkuOTcgMTc1LjkxIDY1MS4yMiAxNzcuMTcgNjUyLjczIDE3Ny4xN0w2NzAuOTMgMTc3LjE3QzY3Mi40NyAxNzcuMTcgNjczLjcxIDE3NS45NCA2NzMuNzEgMTc0LjQxTDY3My43MSA5My41OSA2OTYuMjIgOTMuNTlDNjk3Ljg0IDkzLjU5IDY5OS4xMyA5Mi4yOCA2OTkuMTMgOTAuNjhMNjk5LjEzIDc2LjkxQzY5OS4xMyA3NS4yOSA2OTcuODQgNzQgNjk2LjIyIDc0WiIgZmlsbD0iI0ZGRkZGRiIvPjxjaXJjbGUgY3g9IjQwOC43MyIgY3k9Ijc2LjExIiByPSIxMyIgZmlsbD0iI0ZGRkZGRiIgdHJhbnNmb3JtPSJtYXRyaXgoMC45NzMyNTkgLTAuMjI5NzEgMC4yMjk3MSAwLjk3MzI1OSAtNi41NSA5NS45NCkiLz48cGF0aCBkPSJNMTU5LjU5IDY2LjQ1QzE1Ni42OCA2NC4xMyAxNTMuMDMgNjIuODUgMTQ5LjMxIDYyLjg1IDE0My4zNCA2Mi44NSAxMzcuODYgNjYgMTM0Ljg1IDcxLjM1IDEzMy4xNCA3NC4zOCAxMzIuNDkgNzcuOTIgMTMyLjkxIDgxLjM3IDEzMy4yMiA4My45NCAxMzQuMDggODYuMyAxMzUuNDYgODguNDEgMTM5LjY3IDk0LjgzIDEzOS42OSAxMDMuMjggMTM1LjE0IDEwOS44MSAxMzIuMjYgMTEzLjk1IDEyNy43MyAxMTYuNTkgMTIyLjgxIDExNy42NyAxMjAuODUgMTE4LjEgMTE5LjAxIDExOC44OSAxMTcuMjMgMTE5LjgyIDExNC40NSAxMjEuMjcgMTExLjQyIDEyMiAxMDguMzggMTIyIDEwMy4xOCAxMjIgOTggMTE5Ljg4IDk0LjE3IDExNS42NyA5MC44MyAxMTIgODkuMjEgMTA3LjA5IDg5LjMyIDEwMi4xMyA4OS4zNiAxMDAuMzIgODkuMjggOTguNDcgODkuMDcgOTYuNjUgODcuODggODYuMTIgODIuNjYgNzYuNjkgNzQuMzcgNzAuMDkgNjguNDYgNjUuMzggNjEuMzYgNjIuNDcgNTMuODIgNjEuNjcgNDUuNTkgNjAuNzkgMzguNjUgNTQuNjYgMzcuMDYgNDYuMDkgMzYuMiA0MS40MyAzNy4yNSAzNi42MiAzOS42OSAzMi41NyA0NS4yMyAyMy4zNiA0My4wOCAxMS40IDM0LjY0IDQuNjggMzAuODYgMS42NiAyNi4xIDAgMjEuMjYgMCAxNC4wNSAwIDcuMzggMy41NCAzLjMyIDkuNjItMi4zMSAxOC4wNy0xLjE0IDI5LjUzIDYuMDMgMzYuNzEgOC4zMyAzOS4wMSAxMS4wOSA0MC43NCAxNC4xNyA0MS44MSAyMi4yNyA0NC42MyAyNy43NCA1Mi42NSAyNi44OSA2MS43NiAyNi40NyA2Ni4yIDI0LjMyIDcwLjI4IDIxLjIxIDczLjQ5IDIwLjMyIDc0LjQxIDE5LjQ1IDc1LjQgMTguNjQgNzYuNDIgMTIuMDQgODQuNyA5LjA2IDk1LjA2IDEwLjI1IDEwNS41OSAxMS40NCAxMTYuMTIgMTYuNjYgMTI1LjU1IDI0Ljk1IDEzMi4xNSAyNi4xMyAxMzMuMDkgMjcuMzggMTMzLjk3IDI4LjY2IDEzNC43NyAzNi4wNCAxMzkuMzYgMzkuNiAxNDguNTUgMzYuNTcgMTU3LjM0IDM1LjEzIDE2MS41NCAzMi4wOSAxNjQuOTUgMjguMzUgMTY3LjM0IDI2LjMyIDE2OC42NCAyNC41MiAxNzAuMjcgMjIuOTkgMTcyLjE5IDE5LjM2IDE3Ni43NSAxNy43MiAxODIuNDcgMTguMzggMTg4LjMgMTkuMDQgMTk0LjEzIDIxLjkxIDE5OS4zMyAyNi40OCAyMDIuOTcgMzAuMzQgMjA2LjA1IDM1LjE5IDIwNy43NCA0MC4xMSAyMDcuNzQgNDcuODggMjA3Ljc0IDU1LjAzIDIwMy43MSA1OS4wNyAxOTYuODQgNjEuNDggMTkyLjc0IDYyLjQ0IDE4Ny45MSA2MS44NyAxODMuMTggNjEuMjYgMTc4LjIgNTkuMDcgMTczLjc0IDU1LjUzIDE3MC4yNiA0OS44OSAxNjQuNzIgNDguMTYgMTU2LjE1IDUxLjU2IDE0OC42OCA1My43NSAxNDMuODggNTcuOTUgMTQwLjI5IDYyLjkyIDEzOC41MyA2Ny40OSAxMzYuOTIgNzEuNjcgMTM0LjUgNzUuMzYgMTMxLjM1IDc4Ljg3IDEyOC4zNSA4My4yOCAxMjYuNzcgODcuNzYgMTI2Ljc3IDkyLjI0IDEyNi43NyA5Ny4wNSAxMjguNDQgMTAwLjg5IDEzMS45NSAxMDMuOTYgMTM0Ljc2IDEwNS44MSAxMzguNjMgMTA2LjU3IDE0Mi43MiAxMDcuNTkgMTQ4LjE3IDExMC41NiAxNTIuODQgMTE1LjE0IDE1Ni4xNiAxMTcuODMgMTU4LjEyIDEyMC45NiAxNTkuNDQgMTI0LjI1IDE1OS45NSAxMzIuMTQgMTYxLjE4IDEzOS43NiAxNTguMTYgMTQ0LjU5IDE1Mi4xIDE0OC4xOCAxNDcuNiAxNDkuNzkgMTQxLjk3IDE0OS4xNSAxMzYuMjUgMTQ4LjY5IDEzMi4yMSAxNDcuMTQgMTI4LjQzIDE0NC42NyAxMjUuMzIgMTM5LjQ0IDExOC43NCAxMzkgMTA5LjI3IDE0NC4zIDEwMi4wNCAxNDYuNzggOTguNjYgMTUwLjQyIDk2LjM4IDE1NC40MSA5NS4xIDE1Ny40NyA5NC4xMSAxNjAuMTYgOTIuMjQgMTYyLjIxIDg5LjY3IDE2Ny44OCA4Mi41NSAxNjYuNzEgNzIuMTQgMTU5LjU4IDY2LjQ2WiIgZmlsbD0iI0ZGRkZGRiIvPjwvc3ZnPg==" alt="BRIGHT">
+    <div class="eyebrow">BRIGHT Leadership Days · Benchmarking, by mission</div>
+    <h1>BRIGHT Benchmarking Canvas</h1>
+    <p class="lede">Benchmarking works mission by mission on two of the five questions: who else is on the board, and what it takes beyond the science. Four steps: read the players; place each mission’s route to impact against its direct competitors; name the signals to watch; then draft candidate objectives for BRIGHT, each with its assumption and the odds it holds.</p>
+    <p class="status" id="status">Connecting to the shared canvas…</p>
+  </header>
+
+  <nav class="toptabs" aria-label="Sections"><button type="button" data-tab="work" aria-current="page">The work</button><button type="button" data-tab="glossary">Glossary</button></nav>
+
+  <section class="panel" id="gate" hidden></section>
+
+  <section class="panel" id="fiveq"></section>
+
+  <section class="panel">
+    <div class="eyebrow">1 · Question 2 · Who else is on the board?</div>
+    <h2>Read the players first</h2>
+    <p class="hint">Research institutes, pilot plants and companies in BRIGHT’s fields, including Chinese players from China’s 2025 list of flagship biomanufacturing products. Start here, about 20 minutes. Read what each player holds and has done (open “Details and sources”). Check which of BRIGHT’s missions each one competes with, and write what BRIGHT could borrow. Where the facts are thin, as for most Chinese players, which have one line from the 2025 flagship list, say so and put the question on the research wall.</p>
+    <div class="filters" id="filters"></div>
+    <div class="peers" id="peers"></div>
+    <div class="row" style="margin-top:12px"><button id="addPeer">Add a peer</button></div>
+    <h3 style="margin-top:18px">What we take from them</h3>
+    <p class="hint">Collected from the cards. The AI uses these when it reassesses a route to impact and when it suggests objectives.</p>
+    <ul class="borrow" id="borrow"></ul>
+  </section>
+
+  <section class="panel">
+    <div class="eyebrow">2 · Question 1 · What does it take beyond the science, and who holds it?</div>
+    <h2>Route to impact, each mission against its direct competitors</h2>
+    <p class="hint">Then, mission by mission, about 55 minutes: place BRIGHT and its direct competitors. Two separate judgements. Impact if deployed (vertical): the vision, if it works at scale. How much would change if that actor’s work reached use at scale, judged on what the work could deliver, not on what the organisation claims. It depends on what the work does, not on who holds the IP or the assets, so competitors working on different products, feedstocks or processes sit at different heights. Likelihood of deployment (horizontal): the feasibility of getting there. How likely it is that BRIGHT’s work, or each competitor’s, reaches use at scale, directly or through partners. Three things drive likelihood, and only likelihood (Teece): IP protection, complementary assets, and access to them; then cost, regulation and demand. Starting ratings are Claude’s first assessment from public sources; drag any dot, change the factors, or ask the AI to reassess.</p>
+    <div class="tabs" role="tablist" id="mtabs"></div>
+    <div id="routeView">
+      <div class="route">
+        <div class="chartcard">
+          <svg class="rmap" id="rmap" viewBox="0 0 560 470" role="img" aria-label="Impact if deployed against likelihood of deployment"></svg>
+          <div class="why-box" id="dotWhy"></div>
+        </div>
+        <div class="assess" id="assess"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="eyebrow">3 · Question 2 · What will they do next?</div>
+    <h2>One signal per mission</h2>
+    <p class="hint">About 10 minutes, after the maps. Not a forecast for every player. For each mission, pick the one player whose next move would change BRIGHT’s position most, and write the first sign we would see if it moved: new capacity, an approval, a partnership, a hire. Low confidence is a valid answer. These four signals open the risk assessment on day 2.</p>
+    <div id="signals"></div>
+  </section>
+
+  <section class="panel">
+    <div class="eyebrow">4 · Question 5 · What are we assuming, and what are the odds it holds?</div>
+    <h2>Candidate objectives for BRIGHT</h2>
+    <p class="hint">In the last 15 minutes each person writes up to three objective cards (we want…, this only works if…) and posts them under the question poster it mainly answers. The recorder enters the group’s cards here, merging duplicates, then copies them to the Objectives board. Name the mission where one applies. The odds come on day 2: in round 3, then again after the risk assessment, from 10 to 90.</p>
+    <div id="objBox" style="margin-top:12px"></div>
+    <div id="objLink" class="sendbox" hidden>
+      <p class="hint">When your group is ready, copy the objectives and paste them into the Objectives board. Nothing leaves this page until you do, so the other group’s work cannot influence yours.</p>
+      <div class="row"><button type="button" class="gold" id="objSend">Copy for the Objectives board</button><a class="boardbtn" href="https://claude.ai/artifact/DzbAkhc8xs7vjMqEKhn4mP" target="_blank" rel="noopener">Open the Objectives board</a><span class="hint" id="objSendMsg" role="status"></span></div>
+      <textarea id="objSendTxt" rows="4" readonly hidden aria-label="Objectives to paste into the board"></textarea>
+    </div>
+  </section>
+
+  <section class="panel" id="debrief"></section>
+
+  <section class="panel" id="glossary">
+    <div class="eyebrow">Reference</div>
+    <h2>Glossary</h2>
+    <p class="hint">The five questions, the terms in this tool, and the terms used across the two days. Back to <a href="#work">the work</a>.</p>
+    <h3>The five questions</h3>
+    <ol class="glq"><li><b>What does it take beyond the science, and who holds it?</b><span>An innovation creates value only when its ecosystem lines up: scale-up, regulation, customers, capital. Who holds each part decides who captures the value.</span><span class="cite">Adner, The Wide Lens (2012); Teece, “Profiting from technological innovation” (1986). · Worked in: Benchmarking, by mission.</span></li><li><b>Who else is on the board, and what will they do next?</b><span>Others are already moving: some invest heavily, build capacity and publish far more than we do. Their strengths, and how mature the field is, shape their next moves.</span><span class="cite">Brandenburger and Nalebuff, Co-opetition (1996); Utterback, Mastering the Dynamics of Innovation (1994). · Worked in: Benchmarking, by mission.</span></li><li><b>What stops others from copying us?</b><span>An advantage lasts only if it is hard to imitate. If others can copy it quickly, it keeps us in the game but does not set us apart.</span><span class="cite">Barney, “Firm resources and sustained competitive advantage” (1991). · Worked in: Positioning, for BRIGHT as a whole.</span></li><li><b>What do we choose not to do?</b><span>Trade-offs say what we leave aside; choices that reinforce each other add up to more than their parts. Together they are hard to copy: a rival must match the whole, and give up what we gave up.</span><span class="cite">Porter, “What is strategy?” (1996); Rumelt, Good Strategy Bad Strategy (2011). · Worked in: Positioning, for BRIGHT as a whole.</span></li><li><b>What are we assuming, and what are the odds it holds?</b><span>Every choice rests on things we cannot control. Giving them odds, and updating the odds as evidence comes in, beats confident certainty.</span><span class="cite">Tetlock and Gardner, Superforecasting (2015). · Worked in: Both groups, on every objective.</span></li></ol>
+    <p class="hint">Together: the ecosystem, the players, our edge, our choices, and what must hold.</p>
+    <h3>In this tool: benchmarking</h3>
+    <dl class="gl"><dt>Impact if deployed</dt><dd>The vision, if it works at scale: the size of the change if the work reached use at scale, whoever deploys it, judged on what the work could deliver rather than on what the organisation claims: for example tonnes of CO2e avoided, volume of PFAS replaced, protein supplied, crop losses avoided. It differs between actors because their work differs. Three questions: how big is the part of the problem this work addresses, how much better per unit than what it replaces, and how much of it this work could realistically take. Scale: 5 a global commodity or sector-wide shift; 4 a large market or region; 3 a significant segment or a regulated substitution; 2 a specialty niche; 1 marginal. BRIGHT’s Sustainable Innovation Office (LCA, TEA) can put numbers on it. IP and assets do not change impact.</dd><dt>Likelihood of deployment</dt><dd>The feasibility of getting there: how likely it is that BRIGHT’s work (or a competitor’s own work) reaches use at scale within a reasonable time, directly or through partners. Driven by three things, IP protection, complementary assets and access to them (Teece), then by cost, regulation and demand.</dd><dt>IP protection (appropriability)</dt><dd>How far others can be stopped from copying: patents, trade secrets, contracts, or know-how that is hard to copy. Strong: copying is slow or costly. Weak: others copy once it is visible, for example after publication.</dd><dt>Generic or critical assets</dt><dd>Generic: available on fair terms. Critical: specialised and scarce, so whoever holds them sets the terms.</dd><dt>Access to assets</dt><dd>Owns: controls them. Privileged access: secured through a partner, framework agreement or joint venture. Depends: has to accept others’ terms.</dd><dt>Routes to impact</dt><dd>License: sell rights to companies. Spin out: start a company on the IP. Partner: co-develop with asset holders and share the value. Integrate: own or lock in the critical assets. Open on purpose: publish and let others deploy; gain from lead time, reputation, talent and services.</dd><dt>Signal to watch</dt><dd>What we would see first if a player moved further into one of our missions: new capacity, a product approval, a partnership, a hire, a funding round. A signal is observable; an intention is not.</dd><dt>How sure</dt><dd>Our confidence in what we wrote, low, medium or high. Low is a valid answer, and a reason to put the question on the research wall.</dd></dl>
+    <p class="cite">After Teece, “Profiting from technological innovation”, Research Policy 15 (1986) 285–305, and “Reflections on ‘Profiting from Innovation’”, Research Policy 35 (2006) 1131–1146.</p>
+    <h3>Across the two days</h3>
+    <dl class="gl"><dt>Objective</dt><dd>A result BRIGHT wants, with a rough date, written “We want…”. Drafted on day 1, sharpened on day 2, then kept, merged or parked.</dd><dt>Assumption</dt><dd>“This only works if…”: a condition outside BRIGHT’s control. If it fails, the objective fails however well BRIGHT executes.</dd><dt>Odds</dt><dd>How likely the assumption holds, from 10 to 90 in steps of 10: never 0 or 100, since nothing here is certain. Given on day 2 morning (round 3) and again after the risk assessment. The change between the two is what the room learned.</dd><dt>BRIGHT’s five goals</dt><dd>1 Scientific and technical excellence. 2 A world-class talent ecosystem. 3 A creative and interdisciplinary research environment. 4 Shape policy and public understanding. 5 Anchor BRIGHT in the green transition. The global strategy formulates goal 1.</dd><dt>Missions</dt><dd>1A PFAS-free protein materials. 1B Commodity chemicals from CO2-derived feedstocks. 2 Microbial foods. 3B Microbial crop protection in Latin American value chains.</dd><dt>Ecosystem</dt><dd>Everyone whose work must line up for an innovation to deliver value: suppliers, scale-up partners, regulators, customers, investors (Adner).</dd><dt>Complementary assets</dt><dd>What it takes beyond the idea: pilot plants, manufacturing, regulatory approval, distribution, customers. When they are scarce, whoever holds them sets the terms (Teece).</dd><dt>Co-opetition</dt><dd>The same player can be a competitor in one place and a partner in another (Brandenburger and Nalebuff).</dd><dt>Dominant design</dt><dd>The form a product settles on in a market. Before it emerges, flexibility and learning win; after it, scale and complementary assets do (Utterback).</dd><dt>Trade-off</dt><dd>A choice of what not to do, so that effort goes where it counts. It is a trade-off only if something of value is given up (Porter).</dd><dt>Fit</dt><dd>Choices that reinforce each other, so the whole is worth more than its parts and is harder to copy than any single piece (Porter; Rumelt calls it coherent action).</dd><dt>TRL</dt><dd>Technology readiness level, from 1 (basic principles observed) to 9 (proven in operation). TRL 4–6 runs from validation in the lab to demonstration in a relevant environment, typically at pilot scale.</dd><dt>DBTL</dt><dd>Design, build, test, learn: the engineering cycle for cell factories. Throughput is how many designs a lab can run through it in a given time.</dd><dt>LCA and TEA</dt><dd>Life-cycle assessment: the environmental impact of a product over its whole life. Techno-economic analysis: what it would cost to make at scale, and whether that can pay.</dd><dt>China’s 2025 flagship list</dt><dd>The list of flagship biomanufacturing products published in 2025 by China’s Ministry of Industry and Information Technology (MIIT). It is the source for most Chinese players in the benchmarking, often the only one.</dd><dt>Starting scores and ratings</dt><dd>Claude’s first assessment from public sources, entered before the days. A point to argue with: change it, and say why.</dd><dt>Research wall</dt><dd>Where questions the room cannot answer go. After the days it becomes the research list, each question with an owner.</dd><dt>Outstanding issues log</dt><dd>Where a disagreement is written down rather than smoothed over: what it is about, who sees it differently and why, what would settle it, owner and date.</dd></dl>
+  </section>
+</div>
+
+<script>
+(() => {
+  // ---------- backend: claude.ai artifact, or theaiminute.blog with an access code ----------
+  // Same page, two homes. In claude.ai it uses the artifact's shared database and AI.
+  // On the blog it calls /api/workshop/* (Cloudflare Pages Functions), unlocked by ?code=XXXXXX.
+  const Backend = (() => {
+    const API = '/api/workshop';
+    const readCode = () => {
+      const q = new URLSearchParams(location.search).get('code');
+      if (q) { try { sessionStorage.setItem('ws-code', q.trim().toUpperCase()) } catch (e) {} return q.trim().toUpperCase() }
+      try { return sessionStorage.getItem('ws-code') } catch (e) { return null }
+    };
+    function artifact(db, sample) {
+      return {
+        mode: 'artifact', label: '',
+        canAI: !!sample,
+        watch(col, cb, err) { return db.collection(col).onSnapshot(s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), err || (() => {})) },
+        watchDoc(col, id, cb) { return db.doc(col + '/' + id).onSnapshot(s => cb(s.exists ? s.data() : null), () => {}) },
+        set(col, id, data) { return db.doc(col + '/' + id).set(data) },
+        remove(col, id) { return db.doc(col + '/' + id).delete() },
+        ai(prompt) { return sample.json(prompt, { modelTier: 'default' }) },
+      };
+    }
+    function api(code, info) {
+      const watchers = [];
+      const poll = async w => {
+        try {
+          const r = await fetch(`${API}/docs?code=${encodeURIComponent(code)}&collection=${encodeURIComponent(w.col)}`, { cache: 'no-store' });
+          if (!r.ok) throw new Error(r.status);
+          const rows = await r.json();
+          w.cb(w.doc ? ((rows.find(x => x.id === w.doc) || null)) : rows);
+        } catch (e) { w.err && w.err(e) }
+      };
+      const add = (col, cb, err, doc) => { const w = { col, cb, err, doc }; watchers.push(w); poll(w); w.t = setInterval(() => { if (!document.hidden) poll(w) }, 4000); return () => clearInterval(w.t) };
+      const refresh = col => watchers.filter(w => w.col === col).forEach(poll);
+      return {
+        mode: 'api', label: info.label || '',
+        canAI: !!info.ai,
+        watch(col, cb, err) { return add(col, cb, err) },
+        watchDoc(col, id, cb) { return add(col, d => cb(d ? (({ id: _, ...rest }) => rest)(d) : null), null, id) },
+        async set(col, id, data) {
+          const r = await fetch(`${API}/docs`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, collection: col, id, data }) });
+          if (!r.ok) throw { code: r.status === 403 ? 'not_granted' : 'error' };
+          refresh(col);
+        },
+        async remove(col, id) {
+          const r = await fetch(`${API}/docs?code=${encodeURIComponent(code)}&collection=${encodeURIComponent(col)}&id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+          if (!r.ok) throw { code: 'error' };
+          refresh(col);
+        },
+        async ai(prompt) {
+          const r = await fetch(`${API}/ai`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, prompt }) });
+          const body = await r.json().catch(() => ({}));
+          if (!r.ok) throw { code: r.status === 429 ? 'rate_limited' : r.status === 403 ? 'not_granted' : 'error', message: body.error };
+          return body.result;
+        },
+      };
+    }
+    async function connect(tool) {
+      if (window.claude && typeof window.claude.use === 'function') {
+        const [db, sample] = await Promise.all([claude.use('db'), claude.use('sample')]);
+        if (db) return { backend: artifact(db, sample) };
+        return { error: 'signin' };
+      }
+      const code = readCode();
+      if (!code) return { error: 'nocode' };
+      try {
+        const r = await fetch(`${API}/session?code=${encodeURIComponent(code)}&tool=${encodeURIComponent(tool)}`, { cache: 'no-store' });
+        if (!r.ok) { try { sessionStorage.removeItem('ws-code') } catch (e) {} return { error: 'badcode' } }
+        return { backend: api(code, await r.json()) };
+      } catch (e) { return { error: 'offline' } }
+    }
+    function codeGate(container, tool, onDone) {
+      container.hidden = false;
+      container.innerHTML = '<form class="gate"><label for="gateCode">Access code from your facilitator</label><div class="gate-row"><input id="gateCode" type="text" autocomplete="off" maxlength="12" placeholder="e.g. K7Q4MZ"><button class="primary" type="submit">Open</button></div><p class="hint" id="gateMsg"></p></form>';
+      container.querySelector('form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const v = container.querySelector('#gateCode').value.trim().toUpperCase(); if (!v) return;
+        try { sessionStorage.setItem('ws-code', v) } catch (err) {}
+        const res = await connect(tool);
+        if (res.backend) { container.hidden = true; onDone(res.backend) } else container.querySelector('#gateMsg').textContent = 'That code was not recognised or has expired. Check it with your facilitator.';
+      });
+    }
+    return { connect, codeGate };
+  })();
+
+  // ---------- shared by both tools: the five questions, objectives with assumptions and odds, debrief ----------
+  const Shared = (() => {
+    const QS = [
+      ['q1', 'What does it take beyond the science, and who holds it?'],
+      ['q2', 'Who else is on the board, and what will they do next?'],
+      ['q3', 'What stops others from copying us?'],
+      ['q4', 'What do we choose not to do?'],
+      ['q5', 'What are we assuming, and what are the odds it holds?'],
+    ];
+    const m = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e };
+    const typing = box => document.activeElement && box.contains(document.activeElement) && /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName);
+
+    const QX = {"q1": ["An innovation creates value only when its ecosystem lines up: scale-up, regulation, customers, capital. Who holds each part decides who captures the value.", "Adner, The Wide Lens (2012); Teece, “Profiting from technological innovation” (1986)", "Benchmarking, mission by mission"], "q2": ["Others are already moving: some invest heavily, build capacity and publish far more than we do. Their strengths, and how mature the field is, shape their next moves.", "Brandenburger and Nalebuff, Co-opetition (1996); Utterback, Mastering the Dynamics of Innovation (1994)", "Benchmarking, mission by mission"], "q3": ["An advantage lasts only if it is hard to imitate. If others can copy it quickly, it keeps us in the game but does not set us apart.", "Barney, “Firm resources and sustained competitive advantage” (1991)", "Positioning, for BRIGHT as a whole"], "q4": ["Trade-offs say what we leave aside; choices that reinforce each other add up to more than their parts. Together they are hard to copy: a rival must match the whole, and give up what we gave up.", "Porter, “What is strategy?” (1996); Rumelt, Good Strategy Bad Strategy (2011)", "Positioning, for BRIGHT as a whole"], "q5": ["Every choice rests on things we cannot control. Giving them odds, and updating the odds as evidence comes in, beats confident certainty.", "Tetlock and Gardner, Superforecasting (2015)", "Both groups, on every objective"]};
+    function fiveQ(el, mine) {
+      el.textContent = '';
+      el.appendChild(m('div', 'eyebrow', 'Five questions we think with'));
+      const ol = m('ol', 'fiveq'); const box = m('div', 'qx'); box.setAttribute('aria-live', 'polite');
+      let open = null;
+      const show = () => {
+        box.textContent = '';
+        [...ol.children].forEach(li => li.setAttribute('aria-expanded', String(li.dataset.q === open)));
+        if (!open) { box.appendChild(m('p', 'hint', 'Click a question to see why it matters and where it comes from.')); return }
+        const [why, src, who] = QX[open]; const n = QS.findIndex(q => q[0] === open) + 1;
+        box.append(m('div', 'qxh', 'Question ' + n + ' · ' + QS[n - 1][1]), m('p', null, why), m('p', 'qxs', src + ' · Worked in: ' + who + '.'));
+      };
+      QS.forEach(([id, q], i) => {
+        const li = m('li', mine.includes(id) ? 'mine' : null); li.dataset.q = id; li.tabIndex = 0; li.setAttribute('role', 'button');
+        li.append(m('span', 'qn', String(i + 1)), m('span', null, q));
+        const go = () => { open = open === id ? null : id; show() };
+        li.addEventListener('click', go); li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } });
+        ol.appendChild(li);
+      });
+      el.append(ol, box); show();
+      const ours = mine.filter(x => x !== 'q5').map(x => QS.findIndex(q => q[0] === x) + 1);
+      el.appendChild(m('p', 'hint', `This group works on questions ${ours.join(' and ')}. Every objective also answers question 5: what we are assuming, and the odds it holds.`));
+    }
+
+    // objectives/<id> = { lens, text, q: [ids], bet (the assumption), odds1, odds2, kpi, owner, createdAt }
+    function objectives({ box, lens, otherLabel, getBe, aiPrompt, status }) {
+      const st = { docs: [], showOther: false, sugg: [], timers: {} };
+      const save = (id, d) => {
+        clearTimeout(st.timers[id]);
+        st.timers[id] = setTimeout(async () => { const be = getBe(); if (!be) { delete st.timers[id]; return } try { await be.set('objectives', id, d) } catch (e) { status('Could not save the objective. Try again.') } finally { delete st.timers[id] } }, 500);
+      };
+      const patch = (id, p) => { const d = st.docs.find(x => x.id === id); if (!d) return; Object.assign(d, p); const { id: _, ...data } = d; save(id, data) };
+      const add = d => { const id = 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); const doc = Object.assign({ lens, text: '', q: [], bet: '', odds1: null, odds2: null, kpi: '', owner: '', createdAt: Date.now() }, d); st.docs.push({ id, ...doc }); draw(); save(id, doc); return id };
+      const remove = async id => { st.docs = st.docs.filter(x => x.id !== id); draw(); const be = getBe(); if (be) { try { await be.remove('objectives', id) } catch (e) {} } };
+      const oddsSel = (id, val, onPick, label) => { const s = document.createElement('select'); s.id = id; s.setAttribute('aria-label', label); s.add(new Option('–', '')); for (let v = 10; v <= 90; v += 10) { const o = new Option(v + '%', String(v)); o.selected = val === v; s.add(o) } s.addEventListener('change', () => onPick(s.value ? +s.value : null)); return s };
+      const asText = () => st.docs.filter(d => d.lens === lens).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).map((d, i) => `${i + 1}. ${d.text || '(no text yet)'}\n   Answers: ${(d.q || []).map(x => 'Q' + (QS.findIndex(q => q[0] === x) + 1)).join(', ') || '-'}\n   This only works if: ${d.bet || '-'}\n   Odds, day 2 round 3: ${d.odds1 != null ? d.odds1 + '%' : '-'} · after the risk assessment: ${d.odds2 != null ? d.odds2 + '%' : '-'}`).join('\n');
+
+      function draw(force) {
+        if (!force && typing(box)) return;
+        box.textContent = '';
+        const head = m('div', 'row'); head.style.justifyContent = 'space-between';
+        const left = m('div', 'row');
+        const addB = m('button', 'primary', 'Add an objective'); addB.addEventListener('click', () => { const id = add({}); setTimeout(() => { const el = document.getElementById('ot-' + id); if (el) el.focus() }, 0) });
+        const ai = m('button', 'gold', 'Suggest objectives with AI'); ai.id = 'objAI-' + lens;
+        const out = m('span', 'status'); out.id = 'objOut-' + lens;
+        ai.addEventListener('click', async () => {
+          const be = getBe(); if (!be || !be.canAI) { out.textContent = 'AI is not available here.'; return }
+          ai.disabled = true; out.textContent = 'Thinking…';
+          try { const res = await be.ai(aiPrompt(st.docs.filter(d => d.lens === lens))); st.sugg = res && Array.isArray(res.objectives) ? res.objectives.filter(o => o && o.text).slice(0, 5) : []; out.textContent = st.sugg.length ? '' : 'No suggestions came back. Try again.'; draw() }
+          catch (e) { out.textContent = e && e.code === 'rate_limited' ? 'The AI limit is reached, or too many requests. Try again shortly.' : 'The AI could not answer. Try again.' }
+          finally { const b = document.getElementById('objAI-' + lens); if (b) b.disabled = false }
+        });
+        left.append(addB, ai, out);
+        const right = m('div', 'row');
+        const cp = m('button', 'small', 'Copy objectives'); cp.addEventListener('click', () => { const t = asText(); const done = ok => { const o = cp.textContent; cp.textContent = ok ? 'Copied' : 'Select and copy'; setTimeout(() => cp.textContent = o, 1500) }; try { navigator.clipboard.writeText(t).then(() => done(true), () => done(false)) } catch (e) { done(false) } });
+        right.appendChild(cp);
+        if (st.docs.some(d => d.lens !== lens)) { const tg = m('button', 'small', st.showOther ? `Hide ${otherLabel}` : `Show ${otherLabel} too`); tg.addEventListener('click', () => { st.showOther = !st.showOther; draw() }); right.appendChild(tg) }
+        head.append(left, right); box.appendChild(head);
+
+        if (st.sugg.length) {
+          const sb = m('div', 'sugg');
+          st.sugg.forEach((s, i) => {
+            const row = m('div', 's'); const t = m('div');
+            t.appendChild(m('strong', null, s.text));
+            t.appendChild(m('div', 'hint', [(s.assumption || s.bet) && 'This only works if: ' + (s.assumption || s.bet), s.odds && 'Odds it holds: ' + s.odds + '%'].filter(Boolean).join(' · ')));
+            const k = m('button', null, 'Keep'); k.addEventListener('click', () => { const qs = Array.isArray(s.questions) ? s.questions.map(x => 'q' + String(x).replace(/\D/g, '')).filter(x => QS.some(q => q[0] === x)) : []; add({ text: String(s.text).slice(0, 240), bet: String(s.assumption || s.bet || '').slice(0, 240), odds1: typeof s.odds === 'number' ? Math.max(10, Math.min(90, Math.round(s.odds / 10) * 10)) : null, q: qs }); st.sugg.splice(i, 1); draw() });
+            row.append(t, k); sb.appendChild(row);
+          });
+          const dis = m('button', 'link', 'Clear suggestions'); dis.addEventListener('click', () => { st.sugg = []; draw() }); sb.appendChild(dis);
+          box.appendChild(sb);
+        }
+
+        const list = st.docs.filter(d => d.lens === lens || st.showOther).sort((a, b) => (a.lens !== lens) - (b.lens !== lens) || (a.createdAt || 0) - (b.createdAt || 0));
+        const ul = m('ol', 'objs2');
+        if (!list.length) ul.appendChild(m('li', 'empty', 'No objectives yet. Enter the group’s cards: the objective and its assumption. The odds come on day 2.'));
+        list.forEach((d, i) => {
+          const mineD = d.lens === lens;
+          const li = m('li', 'obj' + (mineD ? '' : ' other'));
+          if (!mineD) li.appendChild(m('div', 'eyebrow', otherLabel));
+          const txt = document.createElement('textarea'); txt.id = 'ot-' + d.id; txt.rows = 2; txt.value = d.text || ''; txt.placeholder = 'One sentence: what BRIGHT will achieve, by when'; txt.disabled = !mineD; txt.setAttribute('aria-label', 'Objective ' + (i + 1));
+          txt.addEventListener('input', () => patch(d.id, { text: txt.value }));
+          const qrow = m('div', 'qtags'); qrow.appendChild(m('span', 'lbl', 'Answers'));
+          QS.forEach(([qid], qi) => { const on = (d.q || []).includes(qid); const b = m('button', 'qtag', 'Q' + (qi + 1)); b.title = QS[qi][1]; b.setAttribute('aria-pressed', String(on)); b.disabled = !mineD; b.addEventListener('click', () => { const set = new Set(d.q || []); on ? set.delete(qid) : set.add(qid); patch(d.id, { q: QS.map(q => q[0]).filter(x => set.has(x)) }); draw() }); qrow.appendChild(b) });
+          const bet = document.createElement('input'); bet.type = 'text'; bet.id = 'ob-' + d.id; bet.value = d.bet || ''; bet.placeholder = 'This only works if… (the assumption, outside our control)'; bet.setAttribute('aria-label', 'Assumption ' + (i + 1)); bet.maxLength = 240; bet.disabled = !mineD; bet.addEventListener('input', () => patch(d.id, { bet: bet.value }));
+          const odds = m('div', 'odds');
+          const l1 = m('label', 'f'); l1.append(document.createTextNode('Odds, day 2 round 3'), oddsSel('o1-' + d.id, d.odds1, v => { patch(d.id, { odds1: v }); draw(true) }, 'Odds, day 2 round 3'));
+          const l2 = m('label', 'f'); l2.append(document.createTextNode('After the risk assessment'), oddsSel('o2-' + d.id, d.odds2, v => { patch(d.id, { odds2: v }); draw(true) }, 'Odds after the risk assessment'));
+          odds.append(l1, l2);
+          if (d.odds1 != null && d.odds2 != null && d.odds1 !== d.odds2) odds.appendChild(m('span', 'moved', (d.odds2 > d.odds1 ? '▲ ' : '▼ ') + Math.abs(d.odds2 - d.odds1) + ' points'));
+          if (mineD) { const del = m('button', 'link', 'Remove'); del.addEventListener('click', () => remove(d.id)); odds.appendChild(del) }
+          [l1, l2].forEach(l => l.querySelector('select').disabled = !mineD);
+          const meas = m('div', 'meas');
+          [['kpi', 'Measured by (KPI, named on day 2)', 'What we measure; leading or lagging'], ['owner', 'Owner', 'A name, or a role where a role may change']].forEach(([k, lab, ph]) => { const l = m('label', 'f'); const inp = document.createElement('input'); inp.type = 'text'; inp.id = 'o' + k + '-' + d.id; inp.value = d[k] || ''; inp.placeholder = ph; inp.maxLength = 200; inp.disabled = !mineD; inp.addEventListener('input', () => patch(d.id, { [k]: inp.value })); l.append(document.createTextNode(lab), inp); meas.appendChild(l) });
+          li.append(txt, qrow, bet, odds); ul.appendChild(li);
+        });
+        box.appendChild(ul);
+      }
+      return {
+        draw,
+        watch(be) {
+          be.watch('objectives', docs => {
+            const keep = {}; st.docs.forEach(d => { if (st.timers[d.id]) keep[d.id] = d });
+            const next = docs.map(d => keep[d.id] || d); Object.values(keep).forEach(d => { if (!next.some(x => x.id === d.id)) next.push(d) });
+            st.docs = next; draw();
+          });
+        },
+        list: () => st.docs.filter(d => d.lens === lens),
+      };
+    }
+
+    // debrief/<lens> = { text, updatedAt }
+    function debrief({ box, lens, getBe }) {
+      let timer = null;
+      box.textContent = '';
+      box.appendChild(m('div', 'eyebrow', 'Debrief'));
+      box.appendChild(m('h2', null, 'Which question changed our view?'));
+      box.appendChild(m('p', 'hint', 'For the plenary: not only what we found, but how we thought. One or two sentences.'));
+      const ta = document.createElement('textarea'); ta.id = 'debrief-' + lens; ta.rows = 3; ta.placeholder = 'e.g. Question 1 made us see that scale-up, not science, decides mission 1B';
+      ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(async () => { const be = getBe(); if (!be) return; try { await be.set('debrief', lens, { text: ta.value, updatedAt: Date.now() }) } catch (e) {} timer = null }, 600) });
+      box.appendChild(ta);
+      return { watch(be) { be.watchDoc('debrief', lens, d => { if (d && document.activeElement !== ta && !timer) ta.value = d.text || '' }) } };
+    }
+    return { QS, fiveQ, objectives, debrief };
+  })();
+
+  const $ = id => document.getElementById(id);
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e };
+  const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const status = t => { $('status').textContent = t };
+  const aiError = e => e && e.code === 'not_granted' ? 'AI is not allowed for this page or code.' : e && e.code === 'rate_limited' ? 'The AI limit for this session is reached, or too many requests. Try again shortly.' : 'The AI could not answer. Try again.';
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  const BRIGHT = 'BRIGHT is the Novo Nordisk Foundation Biotechnology Research Institute for the Green Transition at DTU (Denmark): DKK 1.05bn NNF grant over seven years from 2025; builds on DTU Biosustain cell-factory work; a Biofoundry (design-build-test-learn, pre-pilot up to 100 L); a Sustainable Innovation Office (LCA, TEA); AI and open-science initiatives; most contracts end with the grant; KPIs still under development.';
+  const MISSIONS = [
+    { id: '1a', code: '1A', name: 'PFAS-free protein materials' },
+    { id: '1b', code: '1B', name: 'Commodity chemicals from CO2-derived feedstocks' },
+    { id: '2', code: '2', name: 'Microbial foods' },
+    { id: '3b', code: '3B', name: 'Microbial crop protection in Latin American value chains' },
+  ];
+  const PLAYS = {
+    'strong:generic': ['License or spin out', ['license', 'spinout']],
+    'strong:critical': ['Partner, or own the assets', ['partner', 'integrate']],
+    'weak:generic': ['Open and fast', ['open']],
+    'weak:critical': ['Secure the assets', ['integrate', 'partner']],
+  };
+  const ROUTES = [['license', 'License'], ['spinout', 'Spin out'], ['partner', 'Partner'], ['integrate', 'Integrate'], ['open', 'Open on purpose']];
+  const ACCESS = { own: 'owns the critical assets', access: 'privileged access to them', depends: 'depends on others’ terms' };
+  const DETAILS = [['mission', 'Mission'], ['scale', 'Scale'], ['funding_model', 'Funding'], ['flagship_assets', 'Assets'], ['overlap_with_bright', 'Overlap (judgement)']];
+  const st = { be: null, peers: [], notes: [], route: {}, view: 'all', region: 'all', fmission: 'all', sel: null, editing: null, timers: {}, drag: null, aiSugg: {} };
+
+  const shortName = p => { const m = (p.name || '').match(/\(([^)]+)\)\s*$/); const s = m ? m[1] : (p.name || '?').split(' ')[0]; return /fraunhofer/i.test(p.name || '') && !/fraunhofer/i.test(s) ? 'Fraunhofer ' + s : s };
+  const peersFor = mid => st.peers.filter(p => Array.isArray(p.missions) && p.missions.includes(mid)).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+  const playOf = r => r && r.ip && r.assets ? PLAYS[`${r.ip}:${r.assets}`] : null;
+  const missionById = id => MISSIONS.find(m => m.id === id);
+
+  // ---------- 1 · compare ----------
+  function drawPeers() {
+    const box = $('peers'); box.textContent = '';
+    if (!st.peers.length) { box.appendChild(mk('div', 'empty', 'Peer profiles appear here once the shared canvas loads. Use “Add a peer” to add one yourself.')); return }
+    drawFilters();
+    const shown = st.peers.slice().sort((a, b) => (a.order ?? 99) - (b.order ?? 99)).filter(p => (st.region === 'all' || regionOf(p) === st.region) && (st.fmission === 'all' || (p.missions || []).includes(st.fmission)));
+    if (!shown.length) box.appendChild(mk('div', 'empty', 'No one matches these filters.'));
+    shown.forEach(p => {
+      const c = mk('article', 'card');
+      const top = mk('div', 'top'); top.appendChild(mk('h3', null, p.name || 'Unnamed'));
+      const eb = mk('button', 'link', st.editing === p.id ? 'Done' : 'Edit'); eb.addEventListener('click', () => { st.editing = st.editing === p.id ? null : p.id; drawPeers() });
+      top.appendChild(eb); c.appendChild(top);
+      const short = [p.country && p.country.replace(/\s*\(.*\)/, ''), p.short || (p.type || '').split(/[:;,(]/)[0]].filter(Boolean).join(' · ');
+      const meta = mk('div', 'meta', short); meta.title = [p.country, p.type].filter(Boolean).join(' · '); c.appendChild(meta);
+      const lk = [['website', 'Website'], ['readmore', 'Read more']].filter(([k]) => typeof p[k] === 'string' && p[k].startsWith('https://'));
+      if (lk.length) { const lw = mk('div', 'links'); lk.forEach(([k, t]) => { const a = document.createElement('a'); a.href = p[k]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = (k === 'readmore' && p.readmore_label) ? 'Read more: ' + p.readmore_label : t + ' ↗'; lw.appendChild(a) }); c.appendChild(lw) }
+
+      const mt = mk('div', 'mtags'); mt.appendChild(mk('span', 'lbl', 'Competes with'));
+      MISSIONS.forEach(m => {
+        const on = Array.isArray(p.missions) && p.missions.includes(m.id);
+        const b = mk('button', 'mtag', m.code); b.title = m.name; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', `Competes with mission ${m.code}, ${m.name}`);
+        b.addEventListener('click', () => { const set = new Set(p.missions || []); on ? set.delete(m.id) : set.add(m.id); p.missions = MISSIONS.map(x => x.id).filter(x => set.has(x)); savePeerSoon(p, 0); drawPeers(); renderRoute() });
+        mt.appendChild(b);
+      });
+      c.appendChild(mt);
+      if (st.editing === p.id) {
+        const ed = mk('div', 'edit');
+        [['name', 'Name'], ['country', 'Location'], ['short', 'Short description'], ['goal_framing', 'How they frame their goals'], ...DETAILS].forEach(([k, lab]) => {
+          const l = mk('label'); l.htmlFor = `pe-${p.id}-${k}`; l.appendChild(mk('span', 'lbl', lab));
+          const big = !['name', 'country', 'short'].includes(k);
+          const ta = document.createElement(big ? 'textarea' : 'input'); if (!big) ta.type = 'text';
+          ta.id = `pe-${p.id}-${k}`; ta.value = p[k] || ''; ta.addEventListener('input', () => { p[k] = ta.value; savePeerSoon(p) });
+          l.appendChild(ta); ed.appendChild(l);
+        });
+        const del = mk('button', 'link', 'Remove this peer'); del.addEventListener('click', () => removePeer(p.id)); ed.appendChild(del);
+        c.appendChild(ed);
+      } else if (p.goal_framing) c.appendChild(mk('div', 'goal', p.goal_framing));
+      const take = mk('label'); take.htmlFor = `take-${p.id}`; take.appendChild(mk('span', 'lbl', 'What we take from them'));
+      const ta = document.createElement('textarea'); ta.id = `take-${p.id}`; ta.rows = 2; ta.value = p.take || ''; ta.placeholder = 'A framing, metric or model worth borrowing; or a warning';
+      ta.addEventListener('input', () => { p.take = ta.value; savePeerSoon(p); drawBorrow() }); take.appendChild(ta); c.appendChild(take);
+      if (st.editing !== p.id) {
+        const det = mk('details'); det.appendChild(mk('summary', null, 'Details and sources'));
+        const dl = mk('dl'); DETAILS.forEach(([k, lab]) => { if (p[k]) dl.append(mk('dt', null, lab), mk('dd', null, p[k])) });
+        if (Array.isArray(p.sources) && p.sources.length) {
+          const dd = mk('dd', 'src'); p.sources.forEach((u, i) => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = (() => { try { return new URL(u).hostname.replace('www.', '') } catch (e) { return u } })(); dd.appendChild(a); if (i < p.sources.length - 1) dd.appendChild(document.createTextNode(' · ')) });
+          dl.append(mk('dt', null, 'Sources' + (p.as_of ? ' (' + p.as_of.split(';')[0] + ')' : '')), dd);
+        }
+        det.appendChild(dl); c.appendChild(det);
+      }
+      box.appendChild(c);
+    });
+    drawBorrow(); drawSignals();
+  }
+
+  function drawSignals() {
+    const box = $('signals'); if (!box || typing('signals')) return; box.textContent = '';
+    MISSIONS.forEach(m => {
+      const comps = peersFor(m.id); const id = 'sig-' + m.id;
+      const cur = Object.assign({ who: '', signal: '', conf: '' }, (st.notes.find(n => n.id === id) || {}));
+      const c = mk('article', 'sig'); c.appendChild(mk('h3', null, m.code + ' · ' + m.name));
+      const save = (patch, delay) => { Object.assign(cur, patch); clearTimeout(st.timers[id]); st.timers[id] = setTimeout(async () => { if (!st.be) return; const { id: _x, ...rest } = cur; const d = Object.assign({}, rest, { kind: 'signal', mission: m.id, updatedAt: Date.now() }); const i = st.notes.findIndex(n => n.id === id); if (i >= 0) st.notes[i] = Object.assign({ id }, d); else st.notes.push(Object.assign({ id }, d)); try { await st.be.set('notes', id, d); status('Saved.') } catch (e) { status('Could not save. Try again.') } }, delay ?? 700) };
+      const wl = mk('label'); wl.htmlFor = `sigw-${m.id}`; wl.appendChild(mk('span', 'lbl', 'The player whose move would matter most'));
+      const ws = document.createElement('select'); ws.id = `sigw-${m.id}`; ws.add(new Option('–', '')); comps.forEach(p => { const o = new Option(p.name, p.id); o.selected = cur.who === p.id; ws.add(o) });
+      ws.addEventListener('change', () => save({ who: ws.value }, 0)); wl.appendChild(ws); c.appendChild(wl);
+      const nx = mk('label'); nx.htmlFor = `sigt-${m.id}`; nx.appendChild(mk('span', 'lbl', 'What we would see first'));
+      const nt = document.createElement('textarea'); nt.id = `sigt-${m.id}`; nt.rows = 2; nt.value = cur.signal || ''; nt.placeholder = 'New capacity, an approval, a partnership, a hire…';
+      nt.addEventListener('input', () => save({ signal: nt.value })); nx.appendChild(nt); c.appendChild(nx);
+      const cf = mk('label', 'conf'); cf.htmlFor = `sigc-${m.id}`; cf.appendChild(mk('span', 'lbl', 'How sure are we?'));
+      const cs = document.createElement('select'); cs.id = `sigc-${m.id}`; [['', '–'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']].forEach(([v, t]) => { const o = new Option(t, v); o.selected = (cur.conf || '') === v; cs.add(o) });
+      cs.addEventListener('change', () => save({ conf: cs.value }, 0)); cf.appendChild(cs); c.appendChild(cf);
+      if (!comps.length) c.appendChild(mk('div', 'meta', 'No player is tagged with this mission yet.'));
+      box.appendChild(c);
+    });
+  }
+
+  function regionOf(p) { const c = (p.country || '') + ' ' + (p.region || ''); return /china/i.test(c) ? 'china' : /usa|united states/i.test(c) ? 'us' : 'europe' }
+  function drawFilters() {
+    const f = $('filters'); f.textContent = '';
+    const grp = (label, opts, cur, set) => { const g = mk('div', 'fgroup'); g.appendChild(mk('span', 'lbl', label)); opts.forEach(([k, t]) => { const n = k === 'all' ? st.peers.length : st.peers.filter(p => label === 'Region' ? regionOf(p) === k : (p.missions || []).includes(k)).length; const b = mk('button', 'mtag', `${t} · ${n}`); b.setAttribute('aria-pressed', String(cur === k)); b.addEventListener('click', () => { set(k); drawPeers() }); g.appendChild(b) }); return g };
+    f.append(grp('Region', [['all', 'All'], ['europe', 'Europe'], ['us', 'US'], ['china', 'China']], st.region, k => st.region = k), grp('Mission', [['all', 'All'], ...MISSIONS.map(m => [m.id, m.code])], st.fmission, k => st.fmission = k));
+  }
+  function drawBorrow() {
+    const ul = $('borrow'); ul.textContent = '';
+    const rows = st.peers.filter(p => (p.take || '').trim());
+    const legacy = st.notes.filter(n => n.kind === 'steal');
+    if (!rows.length && !legacy.length) { ul.appendChild(mk('li', null, 'Nothing yet. Write in the “What we take from them” box of any peer card.')); return }
+    rows.forEach(p => { const li = mk('li'); const t = mk('div'); t.append(mk('b', null, p.name + ': '), document.createTextNode(p.take.trim())); li.appendChild(t); ul.appendChild(li) });
+    legacy.forEach(n => { const li = mk('li'); li.appendChild(mk('div', null, n.text)); const del = mk('button', 'link', 'Delete'); del.addEventListener('click', () => { st.notes = st.notes.filter(x => x.id !== n.id); drawBorrow(); if (st.be) st.be.remove('notes', n.id).catch(() => {}) }); li.appendChild(del); ul.appendChild(li) });
+  }
+  const borrowList = () => st.peers.filter(p => (p.take || '').trim()).map(p => `${p.name}: ${p.take.trim()}`).concat(st.notes.filter(n => n.kind === 'steal').map(n => n.text));
+  function savePeerSoon(p, delay) {
+    clearTimeout(st.timers[p.id]);
+    st.timers[p.id] = setTimeout(async () => {
+      if (!st.be) { status('Changes stay on this screen: the shared canvas is not connected.'); return }
+      const { id, ...data } = p;
+      try { await st.be.set('peers', id, data); status('Saved.') } catch (e) { status('Could not save. Try again.') }
+    }, delay ?? 700);
+  }
+  $('addPeer').addEventListener('click', () => { const p = { id: uid('p'), name: 'New peer', order: 90, missions: [] }; st.peers.push(p); st.editing = p.id; drawPeers(); savePeerSoon(p) });
+  async function removePeer(id) { st.peers = st.peers.filter(p => p.id !== id); renderAll(); if (st.be) { try { await st.be.remove('peers', id) } catch (e) { status('Could not delete. Try again.') } } }
+
+  // ---------- 2 · route to impact ----------
+  // route/m-<mission> = { impact, likely, impactWhy, likelyWhy, ip, assets, access, helps, blocks, p*: Claude's start, by }
+  // route/<peerId>__<mission> = { impact, likely, why, p*: Claude's start, by }
+  function drawTabs() {
+    const t = $('mtabs'); t.textContent = '';
+    const tabs = [['all', 'All missions'], ...MISSIONS.map(m => [m.id, `${m.code} · ${m.name.split(' ').slice(0, 3).join(' ')}${m.name.split(' ').length > 3 ? '…' : ''}`])];
+    tabs.forEach(([id, label]) => {
+      const b = mk('button', null, label); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(st.view === id));
+      if (id !== 'all' && id !== 'gloss') b.title = missionById(id).name;
+      b.addEventListener('click', () => { st.view = id; st.sel = id === 'all' || id === 'gloss' ? null : 'm-' + id; renderRoute() });
+      t.appendChild(b);
+    });
+    $('routeView').hidden = false;
+  }
+  const R = { x0: 70, x1: 540, y0: 20, y1: 400 };
+  const PAD = 28;
+  const RX = v => R.x0 + PAD + (R.x1 - R.x0 - 2 * PAD) * (v - 1) / 4, RY = v => R.y1 - PAD - (R.y1 - R.y0 - 2 * PAD) * (v - 1) / 4;
+  const fromRX = x => Math.max(1, Math.min(5, Math.round((1 + 4 * (x - R.x0 - PAD) / (R.x1 - R.x0 - 2 * PAD)) * 2) / 2));
+  const fromRY = y => Math.max(1, Math.min(5, Math.round((1 + 4 * (R.y1 - PAD - y) / (R.y1 - R.y0 - 2 * PAD)) * 2) / 2));
+  const NS = 'http://www.w3.org/2000/svg';
+  const sv = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e };
+  function dotsInView() {
+    if (st.view === 'all') return MISSIONS.map(m => ({ id: 'm-' + m.id, label: 'BRIGHT ' + m.code, us: true, name: `BRIGHT ${m.code}: ${m.name}` }));
+    const m = missionById(st.view); if (!m) return [];
+    return [{ id: 'm-' + m.id, label: 'BRIGHT ' + m.code, us: true, name: `BRIGHT ${m.code}: ${m.name}` }, ...peersFor(m.id).map(p => ({ id: `${p.id}__${m.id}`, label: shortName(p), us: false, name: p.name }))];
+  }
+  function drawMap() {
+    const svg = $('rmap'); svg.textContent = '';
+    const ink = css('--ink'), rule = css('--rule'), gold = css('--gold'), paper = css('--paper'), tint = css('--tint'), gi = css('--gold-ink'), body = css('--body');
+    const mx = RX(3), my = RY(3);
+    [[R.x0, R.y0, mx - R.x0, my - R.y0, 'Unlock deployment', 'start', R.x0 + 8, R.y0 + 18, tint],
+     [mx, R.y0, R.x1 - mx, my - R.y0, 'Scale it', 'end', R.x1 - 8, R.y0 + 18, paper],
+     [R.x0, my, mx - R.x0, R.y1 - my, 'Rethink', 'start', R.x0 + 8, R.y1 - 10, paper],
+     [mx, my, R.x1 - mx, R.y1 - my, 'Hand over or license', 'end', R.x1 - 8, R.y1 - 10, tint]].forEach(([x, y, w, h, t, a, tx, ty, f]) => {
+      sv('rect', { x, y, width: w, height: h, fill: f, stroke: rule }, svg);
+      const tt = sv('text', { x: tx, y: ty, 'text-anchor': a, fill: gi, 'font-size': 12.5, 'font-weight': 600, 'font-family': body, 'pointer-events': 'none' }, svg); tt.textContent = t;
+    });
+    const xl = sv('text', { x: (R.x0 + R.x1) / 2, y: R.y1 + 30, 'text-anchor': 'middle', fill: ink, 'font-size': 13, 'font-family': body }, svg); xl.textContent = 'Likelihood of deployment  →  higher';
+    const yl = sv('text', { x: 24, y: (R.y0 + R.y1) / 2, 'text-anchor': 'middle', fill: ink, 'font-size': 13, 'font-family': body, transform: `rotate(-90 24 ${(R.y0 + R.y1) / 2})` }, svg); yl.textContent = 'Impact if deployed  →  higher';
+    const list = dotsInView().map(d => { const r = st.route[d.id] || {}; return Object.assign(d, { r, x: r.likely ?? 3, y: r.impact ?? 3, known: r.likely != null && r.impact != null }) });
+    const seen = {}, counts = {}; list.forEach(d => { const k = d.x + ',' + d.y; d.n = seen[k] = (seen[k] || 0) + 1 }); list.forEach(d => { const k = d.x + ',' + d.y; counts[k] = Math.max(counts[k] || 0, d.n) });
+    list.sort((a, b) => (a.id === st.sel) - (b.id === st.sel) || a.us - b.us).forEach(d => {
+      const k = counts[d.x + ',' + d.y], off = (d.n - (k + 1) / 2) * 24;
+      const cx = RX(d.x), cy = Math.max(R.y0 + 6, Math.min(R.y1 - 6, RY(d.y) + off));
+      const g = sv('g', { class: 'dot', 'data-id': d.id, tabindex: '0', role: 'button', 'aria-label': `${d.name}: impact ${d.r.impact ?? 'not rated'}, likelihood ${d.r.likely ?? 'not rated'}. Arrow keys move it.` }, svg);
+      sv('circle', { cx, cy, r: d.us ? 11 : 8, fill: d.known ? (d.us ? gold : ink) : paper, stroke: d.us ? gold : ink, 'stroke-width': d.id === st.sel ? 4 : 2, 'data-id': d.id }, g);
+      const lab = sv('text', { x: cx + 14, y: cy + 4, fill: ink, 'font-size': 12.5, 'font-weight': d.us || d.id === st.sel ? 700 : 500, 'font-family': body, 'data-id': d.id }, g); lab.textContent = d.label;
+    });
+    const box = $('dotWhy'); box.textContent = '';
+    const s = list.find(d => d.id === st.sel);
+    if (!s) { box.textContent = st.view === 'all' ? 'One dot per mission. Open a mission tab to compare it with its direct competitors.' : 'Click a dot to see why it sits there; drag it to change.'; return }
+    box.appendChild(mk('b', null, s.name + '. '));
+    const r = s.r, moved = r.by === 'group' && 'pimpact' in r && (r.pimpact !== r.impact || r.plikely !== r.likely);
+    box.appendChild(document.createTextNode(`Impact ${r.impact ?? '?'}, likelihood ${r.likely ?? '?'}. `));
+    if (s.us) box.appendChild(document.createTextNode([r.impactWhy && 'Impact: ' + r.impactWhy, r.likelyWhy && 'Likelihood: ' + r.likelyWhy].filter(Boolean).join(' ')));
+    else if (r.why) box.appendChild(document.createTextNode(r.why));
+    if (moved) box.appendChild(document.createTextNode(` Moved by the group; Claude started at impact ${r.pimpact ?? '?'}, likelihood ${r.plikely ?? '?'}.`));
+  }
+  const svgPt = e => { const svg = $('rmap'); const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()) };
+  $('rmap').addEventListener('pointerdown', e => {
+    const id = e.target.getAttribute && e.target.getAttribute('data-id'); if (!id) return;
+    st.sel = id; st.drag = { id, moved: false }; try { $('rmap').setPointerCapture(e.pointerId) } catch (err) {} e.preventDefault(); drawMap();
+  });
+  $('rmap').addEventListener('pointermove', e => {
+    if (!st.drag) return; const p = svgPt(e), x = fromRX(p.x), y = fromRY(p.y), r = st.route[st.drag.id] || {};
+    if (r.likely !== x || r.impact !== y) { st.route[st.drag.id] = Object.assign({}, r, { likely: x, impact: y, by: 'group' }); st.drag.moved = true; drawMap() }
+  });
+  const endDrag = () => { if (!st.drag) return; const { id, moved } = st.drag; st.drag = null; if (moved) { saveRoute(id); drawAssess() } else if (st.view === 'all' && id.startsWith('m-')) { st.view = id.slice(2); renderRoute() } };
+  $('rmap').addEventListener('pointerup', endDrag); $('rmap').addEventListener('pointercancel', endDrag); $('rmap').addEventListener('lostpointercapture', endDrag);
+  $('rmap').addEventListener('keydown', e => {
+    const id = e.target.getAttribute && e.target.getAttribute('data-id'); if (!id) return;
+    const mv = { ArrowLeft: [-0.5, 0], ArrowRight: [0.5, 0], ArrowUp: [0, 0.5], ArrowDown: [0, -0.5] }[e.key]; if (!mv) return;
+    e.preventDefault(); const r = Object.assign({}, st.route[id] || {}); r.likely = Math.max(1, Math.min(5, (r.likely ?? 3) + mv[0])); r.impact = Math.max(1, Math.min(5, (r.impact ?? 3) + mv[1])); r.by = 'group';
+    st.route[id] = r; st.sel = id; drawMap(); saveRoute(id); drawAssess();
+    const g = $('rmap').querySelector(`g[data-id="${id}"]`); if (g) g.focus();
+  });
+  function saveRoute(id) {
+    clearTimeout(st.timers['r-' + id]);
+    st.timers['r-' + id] = setTimeout(async () => { if (!st.be) { delete st.timers['r-' + id]; return } try { await st.be.set('route', id, st.route[id]) } catch (e) { status('Could not save. Try again.') } finally { delete st.timers['r-' + id] } }, 400);
+  }
+  const setRoute = (id, patch) => { st.route[id] = Object.assign({}, st.route[id] || {}, patch, { by: 'group' }); saveRoute(id) };
+
+  function seg(options, value, onPick, suggested) {
+    const w = mk('div', 'seg2');
+    options.forEach(([k, label]) => {
+      const b = mk('button', (suggested || []).includes(k) ? 'sugg-route' : null, label); b.setAttribute('aria-pressed', String(value === k));
+      if ((suggested || []).includes(k)) b.title = 'Suggested by Teece’s logic for this mission';
+      b.addEventListener('click', () => onPick(value === k ? null : k)); w.appendChild(b);
+    });
+    return w;
+  }
+  const field = (label, el) => { const l = mk('label', 'fld'); l.appendChild(mk('span', 'lbl', label)); l.appendChild(el); return l };
+  const area = (id, value, ph, onInput, rows) => { const t = document.createElement('textarea'); t.id = id; t.rows = rows || 2; t.value = value || ''; t.placeholder = ph || ''; t.addEventListener('input', () => onInput(t.value)); return t };
+
+  function drawAssess() {
+    const box = $('assess');
+    const fid = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : null;
+    box.textContent = '';
+    if (st.view === 'gloss') return;
+    if (st.view === 'all') {
+      box.appendChild(mk('h3', null, 'All four missions'));
+      const t = mk('table', 'mtable');
+      const hr = mk('tr'); ['Mission', 'Impact', 'Likely', 'Teece', 'Access'].forEach(h => hr.appendChild(mk('th', null, h))); t.appendChild(hr);
+      MISSIONS.forEach(m => {
+        const r = st.route['m-' + m.id] || {}, play = playOf(r);
+        const tr = mk('tr'); const td = mk('td'); const b = mk('button', 'link', `${m.code} ${m.name}`); b.addEventListener('click', () => { st.view = m.id; st.sel = 'm-' + m.id; renderRoute() }); td.appendChild(b); tr.appendChild(td);
+        tr.append(mk('td', 'num', r.impact ?? '?'), mk('td', 'num', r.likely ?? '?'), mk('td', null, play ? play[0] : '?'));
+        const ac = mk('td'); if (r.access) ac.appendChild(mk('span', 'odot ' + r.access)); ac.appendChild(document.createTextNode(r.access ? r.access === 'access' ? 'privileged' : r.access === 'own' ? 'owns' : 'depends' : '?')); tr.appendChild(ac);
+        t.appendChild(tr);
+      });
+      box.appendChild(t);
+      box.appendChild(mk('p', 'hint', 'Click a mission or its dot to compare it with its direct competitors.'));
+      return;
+    }
+    const m = missionById(st.view), id = 'm-' + m.id, r = st.route[id] || {}, play = playOf(r);
+    box.appendChild(mk('div', 'eyebrow', 'BRIGHT ' + m.code)); box.appendChild(mk('h3', null, m.name));
+    const comp = peersFor(m.id);
+    const cp = mk('div', 'comp'); cp.appendChild(mk('span', 'lbl', 'Direct competitors'));
+    if (!comp.length) cp.appendChild(mk('span', 'hint', ' None tagged yet. Tag peers in step 2, or add a peer.'));
+    comp.forEach(p => { const b = mk('button', 'pchip2', shortName(p)); b.title = p.name; b.addEventListener('click', () => { st.sel = `${p.id}__${m.id}`; drawMap(); drawAssess() }); cp.appendChild(b) });
+    box.appendChild(cp);
+    const sel = st.sel && st.sel !== id ? st.sel : null;
+    if (sel && sel.endsWith('__' + m.id)) {
+      const p = st.peers.find(x => x.id === sel.split('__')[0]); const pr = st.route[sel] || {};
+      if (p) box.appendChild(field(`Why ${shortName(p)} sits there`, area('why-' + sel, pr.why, 'Evidence for its impact and likelihood', v => setRoute(sel, { why: v }))));
+    }
+    const ig = mk('div', 'agroup'); ig.appendChild(mk('div', 'agh', 'Impact if deployed · ' + (r.impact ?? '?') + ' of 5'));
+    ig.appendChild(mk('div', 'hint', 'The vision, if it works at scale: judged on what the work could deliver, not on what the organisation claims. It depends on what the work does, not on who holds the IP or the assets; each actor’s own work (its product, feedstock, process) gets its own score. Three questions: how big is the part of the problem this work addresses (volume, emissions, area, people)? How much better per unit than what it replaces (from LCA)? How much of it could this work realistically take (cost against the incumbent, regulation that forces change)?'));
+    const sc = mk('details', 'impactguide'); sc.appendChild(mk('summary', null, 'The 1–5 scale'));
+    [['5', 'A global commodity, or a shift across a whole sector'], ['4', 'A large market, or a whole region'], ['3', 'A significant segment, or a substitution regulation demands'], ['2', 'A specialty niche'], ['1', 'Marginal, or mostly a research result']].forEach(([n, t]) => { const d = mk('div', 'scl'); d.append(mk('b', null, n), mk('span', null, t)); sc.appendChild(d) });
+    sc.appendChild(mk('div', 'hint', 'BRIGHT’s Sustainable Innovation Office (LCA, TEA) can put numbers on the second and third questions.'));
+    ig.appendChild(sc);
+    ig.appendChild(field('Why this impact', area('iw-' + m.id, r.impactWhy, 'Size of the problem, gain per unit, share this work could take', v => setRoute(id, { impactWhy: v }))));
+    box.appendChild(ig);
+    const lg = mk('div', 'agroup'); lg.appendChild(mk('div', 'agh', 'Likelihood of deployment · ' + (r.likely ?? '?') + ' of 5'));
+    lg.appendChild(mk('div', 'hint', 'The feasibility of getting there: how likely BRIGHT’s work reaches use at scale, by BRIGHT or through partners. These three drive it:'));
+    const fx = mk('div', 'factors');
+    fx.appendChild(field('1 · IP protection: can others copy it once it is visible?', seg([['strong', 'Strong'], ['weak', 'Weak']], r.ip, v => { setRoute(id, { ip: v }); drawAssess() })));
+    fx.appendChild(field('2 · Complementary assets: what scaling needs beyond the lab', seg([['generic', 'Generic'], ['critical', 'Critical']], r.assets, v => { setRoute(id, { assets: v }); drawAssess() })));
+    fx.appendChild(field('3 · BRIGHT’s access to those assets', seg([['own', 'Owns'], ['access', 'Privileged'], ['depends', 'Depends']], r.access, v => { setRoute(id, { access: v }); drawAssess() })));
+    lg.appendChild(fx);
+    lg.appendChild(mk('div', 'teece', play ? `The play to raise likelihood: ${play[0].charAt(0).toLowerCase() + play[0].slice(1)}${r.access ? '. BRIGHT ' + ACCESS[r.access] + '.' : '.'}` : 'Set IP protection and complementary assets to see the play that would raise likelihood.'));
+    lg.appendChild(field('Why this likelihood', area('lw-' + m.id, r.likelyWhy, 'The three factors above, then cost, regulation and demand', v => setRoute(id, { likelyWhy: v }))));
+    box.appendChild(lg);
+    box.appendChild(field('What helps BRIGHT here', area('hp-' + m.id, r.helps, 'Strengths and openings', v => setRoute(id, { helps: v }))));
+    box.appendChild(field('What blocks BRIGHT here', area('bl-' + m.id, r.blocks, 'Weaknesses and threats', v => setRoute(id, { blocks: v }))));
+    const row = mk('div', 'row'); const ai = mk('button', 'gold', 'Reassess with AI'); ai.id = 'aiAssess'; const out = mk('span', 'status'); out.id = 'aiAssessOut';
+    ai.addEventListener('click', () => assessWithAI(m)); row.append(ai, out); box.appendChild(row);
+    const sg = st.aiSugg[m.id];
+    if (sg) {
+      const sbox = mk('div', 'sugg-box');
+      sbox.appendChild(mk('strong', null, 'AI reassessment'));
+      const b = sg.bright || {};
+      sbox.appendChild(mk('div', 'hint', `BRIGHT ${m.code}: impact ${b.impact ?? '?'}, likelihood ${b.likelihood ?? '?'}; IP ${b.ip || '?'}, assets ${b.assets || '?'}, access ${b.access || '?'}. ${b.impact_why || ''} ${b.likelihood_why || ''}`));
+      (sg.competitors || []).forEach(c => sbox.appendChild(mk('div', 'hint', `${c.name}: impact ${c.impact ?? '?'}, likelihood ${c.likelihood ?? '?'}. ${c.why || ''}`)));
+      const r2 = mk('div', 'row'); const ap = mk('button', 'primary small', 'Apply'); const dis = mk('button', 'link', 'Discard');
+      ap.addEventListener('click', () => applyAI(m)); dis.addEventListener('click', () => { delete st.aiSugg[m.id]; drawAssess() });
+      r2.append(ap, dis); sbox.appendChild(r2); box.appendChild(sbox);
+    }
+    if (fid && $(fid)) { const el = $(fid); el.focus(); if (el.setSelectionRange && typeof el.value === 'string') el.setSelectionRange(el.value.length, el.value.length) }
+  }
+  async function assessWithAI(m) {
+    const out = $('aiAssessOut');
+    if (!st.be || !st.be.canAI) { out.textContent = 'AI is not available here.'; return }
+    const comp = peersFor(m.id).map(p => ({ name: p.name, country: p.country, goal_framing: p.goal_framing, scale: p.scale, funding_model: p.funding_model, assets: p.flagship_assets, overlap_with_bright: p.overlap_with_bright, signal_to_watch: p.next || null, confidence: p.conf || null }));
+    const r = st.route['m-' + m.id] || {};
+    const prompt = `You assess a research institute's route to impact for one mission, against its direct competitors, using Teece's profiting-from-innovation logic.
+
+${BRIGHT}
+Mission ${m.code}: ${m.name}.
+Current team view: ${JSON.stringify({ impact: r.impact, likelihood: r.likely, ip: r.ip, assets: r.assets, access: r.access, helps: r.helps, blocks: r.blocks })}
+Direct competitors (public profiles): ${JSON.stringify(comp)}
+What the team wants to borrow from peers: ${JSON.stringify(borrowList())}
+
+Rate on 1-5 (half points allowed): impact if deployed (size of the change at scale) and likelihood of deployment (how likely each actor's own work reaches use at scale, directly or through partners; for BRIGHT driven by its IP protection, how critical the complementary assets are, and BRIGHT's access to them, then cost, regulation, demand). Impact is the vision if it works at scale, judged on what the work could deliver rather than on stated ambitions; likelihood is the feasibility of getting there. Impact does not depend on IP or assets, but it does differ between actors because their work differs: judge each actor's own work from the size of the problem it addresses, the gain per unit over what it replaces, and the share this work could realistically take. Impact scale: 5 a global commodity or a sector-wide shift; 4 a large market or a whole region; 3 a significant segment or a regulated substitution; 2 a specialty niche; 1 marginal. Classify BRIGHT's IP protection for this mission (strong or weak), complementary assets (generic or critical) and access (own, access, depends). Rate each competitor's own work in this area on the same two scales. Use only facts given here or widely known; write "unclear" when unsure. Plain English.
+Return JSON only: {"bright":{"impact":3,"likelihood":3,"impact_why":"","likelihood_why":"","ip":"strong|weak","assets":"generic|critical","access":"own|access|depends","helps":"","blocks":""},"competitors":[{"name":"","impact":3,"likelihood":3,"why":""}]}. Each text under 30 words.`;
+    $('aiAssess').disabled = true; out.textContent = 'Thinking…';
+    try { const res = await st.be.ai(prompt); if (!res || !res.bright) throw {}; st.aiSugg[m.id] = res; drawAssess() }
+    catch (e) { const o = $('aiAssessOut'); if (o) o.textContent = aiError(e) }
+    finally { const b = $('aiAssess'); if (b) b.disabled = false }
+  }
+  function applyAI(m) {
+    const sg = st.aiSugg[m.id]; if (!sg) return; const b = sg.bright || {}, num = v => (typeof v === 'number' && v >= 1 && v <= 5) ? Math.round(v * 2) / 2 : undefined;
+    const patch = {}; if (num(b.impact)) patch.impact = num(b.impact); if (num(b.likelihood)) patch.likely = num(b.likelihood);
+    if (['strong', 'weak'].includes(b.ip)) patch.ip = b.ip; if (['generic', 'critical'].includes(b.assets)) patch.assets = b.assets; if (['own', 'access', 'depends'].includes(b.access)) patch.access = b.access;
+    ['impact_why:impactWhy', 'likelihood_why:likelyWhy', 'helps:helps', 'blocks:blocks'].forEach(x => { const [a, k] = x.split(':'); if (b[a]) patch[k] = String(b[a]).slice(0, 400) });
+    setRoute('m-' + m.id, patch);
+    (sg.competitors || []).forEach(c => {
+      const p = peersFor(m.id).find(x => x.name === c.name || shortName(x) === c.name || (c.name || '').includes(shortName(x))); if (!p) return;
+      const cp = {}; if (num(c.impact)) cp.impact = num(c.impact); if (num(c.likelihood)) cp.likely = num(c.likelihood); if (c.why) cp.why = String(c.why).slice(0, 400);
+      setRoute(`${p.id}__${m.id}`, cp);
+    });
+    delete st.aiSugg[m.id]; drawMap(); drawAssess();
+  }
+  function renderRoute() { drawTabs(); drawMap(); drawAssess() }
+
+  // ---------- shared: five questions, objectives with assumptions and odds, debrief ----------
+  Shared.fiveQ($('fiveq'), ['q1', 'q2', 'q5']);
+  const objs = Shared.objectives({
+    box: $('objBox'), lens: 'benchmarking', otherLabel: 'the positioning group’s objectives', getBe: () => st.be, status,
+    aiPrompt: current => {
+      const board = st.peers.map(p => ({ name: p.name, country: p.country, missions: p.missions || [], signal_to_watch: p.next || null, confidence: p.conf || null }));
+      const routes = MISSIONS.map(m => { const r = st.route['m-' + m.id] || {}, play = playOf(r); return { mission: `${m.code} ${m.name}`, impact: r.impact, likelihood: r.likely, teece: play ? play[0] : null, access_to_assets: r.access || null, helps: r.helps || '', blocks: r.blocks || '', competitors: peersFor(m.id).map(p => { const c = st.route[`${p.id}__${m.id}`] || {}; return { name: shortName(p), impact: c.impact, likelihood: c.likely } }) } });
+      return `You help the leadership team of a research institute draft strategic objectives from its benchmarking work.
+
+${BRIGHT}
+Who is on the board: ${JSON.stringify(board)}
+Signals the team will watch for, one per mission: ${JSON.stringify(st.notes.filter(n => n.kind === 'signal').map(n => ({ mission: n.mission, player: (st.peers.find(p => p.id === n.who) || {}).name || null, signal: n.signal || null, confidence: n.conf || null })))}
+Route to impact per mission, against direct competitors (1-5 scales; Teece's logic and BRIGHT's access to complementary assets): ${JSON.stringify(routes)}
+What the team wants to borrow from peers: ${JSON.stringify(borrowList())}
+Objectives already drafted (do not repeat): ${JSON.stringify(current.map(d => d.text))}
+
+The five questions: 1 what it takes beyond the science, and who holds it; 2 who else is on the board and what will they do next; 3 what stops others from copying us; 4 what we choose not to do; 5 what we are assuming, and what are the odds it holds.
+Propose 3 objectives for BRIGHT as a whole (not one per mission), built on the route-to-impact gaps and the competitors' likely moves. For each: one sentence with a time horizon, the assumption behind it (what has to be true, outside BRIGHT's control), honest odds in percent that the assumption holds, and which of questions 1-5 it answers. Plain English, no hype.
+Return JSON only: {"objectives":[{"text":"","assumption":"","odds":60,"questions":[1,2]}]}. "text" and "assumption" under 30 words each.`;
+    },
+  });
+  const deb = Shared.debrief({ box: $('debrief'), lens: 'benchmarking', getBe: () => st.be });
+
+  function renderAll() { drawPeers(); renderRoute(); objs.draw() }
+  renderAll();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawMap);
+  new MutationObserver(drawMap).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  const typing = box => document.activeElement && $(box).contains(document.activeElement) && /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName);
+  function start(be) {
+    st.be = be;
+    if (be.mode === 'artifact' || be.mode === 'api') {
+      $('objLink').hidden = false;
+      $('objSend').addEventListener('click', () => {
+        const rows = objs.list().filter(d => d.text && String(d.text).trim()).map(d => ({ id: d.id, text: String(d.text), q: Array.isArray(d.q) ? d.q : [], bet: String(d.bet || ''), odds1: d.odds1 == null ? null : d.odds1, odds2: d.odds2 == null ? null : d.odds2, createdAt: d.createdAt || 0 }));
+        const msg = $('objSendMsg'), ta = $('objSendTxt');
+        if (!rows.length) { msg.textContent = 'No objectives with text yet.'; return }
+        const txt = 'BRIGHT-OBJECTIVES v1\n' + JSON.stringify({ lens: 'benchmarking', objectives: rows });
+        const manual = () => { ta.hidden = false; ta.value = txt; ta.focus(); ta.select(); msg.textContent = 'Select all and copy, then paste into the board.' };
+        try { navigator.clipboard.writeText(txt).then(() => { ta.hidden = true; msg.textContent = 'Copied ' + rows.length + (rows.length === 1 ? ' objective. ' : ' objectives. ') + 'Open the board and paste.' }, manual) } catch (e) { manual() }
+      });
+    }
+    const fail = () => status('Could not load the shared canvas. Try reloading the page.');
+    be.watch('peers', docs => {
+      const editingNow = document.activeElement && document.activeElement.id && /^(pe-|take-|next-)/.test(document.activeElement.id);
+      st.peers = docs; status(`Shared canvas${be.label ? ' · ' + be.label : ''} · ${docs.length} peers`);
+      if (!editingNow) drawPeers(); else drawBorrow();
+      if (!st.drag) { drawMap(); if (!typing('assess')) drawAssess() }
+    }, fail);
+    be.watch('notes', docs => { st.notes = docs; drawBorrow(); drawSignals() }, fail);
+    be.watch('route', docs => {
+      const m = {}; docs.forEach(d => { const { id, ...r } = d; m[id] = r });
+      Object.keys(st.timers).filter(k => k.startsWith('r-')).forEach(k => { const id = k.slice(2); if (st.route[id]) m[id] = st.route[id] });
+      if (st.drag && st.route[st.drag.id]) m[st.drag.id] = st.route[st.drag.id];
+      st.route = m; if (!st.drag) drawMap(); if (!typing('assess')) drawAssess(); drawSignals();
+    }, fail);
+    objs.watch(be); deb.watch(be);
+  }
+  const timer = setTimeout(() => { if (!st.be) status('The shared canvas did not answer. Changes stay on this screen.') }, 10000);
+  Backend.connect('benchmark').then(res => {
+    clearTimeout(timer);
+    if (res.backend) return start(res.backend);
+    if (res.error === 'nocode' || res.error === 'badcode') { status('Enter the access code to join the shared canvas.'); return Backend.codeGate($('gate'), 'benchmark', start) }
+    status(res.error === 'signin' ? 'Sign in to see and save the shared canvas.' : 'The shared canvas is not reachable right now.');
+  });
+})();
+
+  // ---------- top tabs: the work, or the glossary ----------
+  (() => {
+    const wrap = document.querySelector('.wrap');
+    const show = () => {
+      const g = location.hash === '#glossary';
+      [...wrap.children].forEach(el => { if (el.tagName === 'HEADER' || el.classList.contains('toptabs') || el.id === 'gate') return; el.hidden = g !== (el.id === 'glossary') });
+      wrap.querySelectorAll('nav.toptabs button').forEach(b => { if ((b.dataset.tab === 'glossary') === g) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current') });
+    };
+    wrap.querySelectorAll('nav.toptabs button').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.tab === 'glossary' ? 'glossary' : 'work'; show(); window.scrollTo(0, 0) }));
+    window.addEventListener('hashchange', show); show();
+  })();
+</script>
+
+</body></html>

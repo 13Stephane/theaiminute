@@ -7,3 +7,10 @@ README.md
 .gitignore
 .assetsignore
 games
+
+# Server-side code for Cloudflare Pages Functions: not served as static assets.
+# (functions/ is excluded by Pages automatically; lib/ is bundled into the
+# functions at build time, so it never needs to be published.)
+functions
+lib
+.dev.vars

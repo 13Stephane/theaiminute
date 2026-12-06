@@ -3,3 +3,6 @@
 supabase/.temp/
 
 .env.six-moves
+
+# Cloudflare Pages Functions local secrets (wrangler pages dev)
+.dev.vars
