@@ -7,7 +7,7 @@
 import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
 import { STEPS } from "../supabase/functions/prepared-plant/engine.ts";
 import { leadFor } from "../supabase/functions/prepared-plant/game.ts";
-import { roomCode, teamCode } from "../supabase/functions/prepared-plant/handler.ts";
+import { roomCode, RULES, teamCode } from "../supabase/functions/prepared-plant/handler.ts";
 import { cardsOf, GOLDEN, liveScripts, PEPPER, playGolden, type Script, setup, SIZE, tableAll } from "./prepared_plant_play.ts";
 
 const near = (a: number, b: number, what: string) => assert(Math.abs(a - b) <= 1e-6 + 1e-12, `${what}: ${a} vs ${b}`);
@@ -237,14 +237,16 @@ Deno.test("wall sentences: a market start is counted, not named; the event names
   assertEquals((await send("POST", "/api/round/open", { room })).status, 200);
   const water = (s: { needs: { id: string; pool: number; grown: boolean }[] }) => s.needs.find((n) => n.id === "water")!;
   const w1 = water((await send("GET", "/api/state", undefined, { code })).json);
-  assertEquals([w1.pool, w1.grown], [12, false]);
+  // sized from the rules in force, never from a literal
+  const D = RULES.needs.water.D, grownD = D * (1 + RULES.params.mm_pool_growth);
+  assertEquals([w1.pool, w1.grown], [D, false]);
   await send("POST", "/api/round/table", { round: 2, seat: "market", cards: ["Market"] }, north);
   assertEquals((await send("POST", "/api/round/submit", { round: 2, seat: leadFor(4, 2), cards: [{ seat: "market", card: "Market", target: "water" }] }, north)).status, 200);
   await send("POST", "/api/round/lock", { room, round: 2 });
   for (let k = 0; k < STEPS.length; k++) await send("POST", "/api/console/step", { room, expect: `2.${k}` });
   const wall2 = (await send("GET", "/api/state", undefined, { code })).json;
-  assert(wall2.moves.includes("North makes the water market. Its pool grows from 12 to 18"), JSON.stringify(wall2.moves));
-  assertEquals([water(wall2).pool, water(wall2).grown], [18, true]);
+  assert(wall2.moves.includes(`North makes the water market. Its pool grows from ${D} to ${grownD}`), JSON.stringify(wall2.moves));
+  assertEquals([water(wall2).pool, water(wall2).grown], [grownD, true]);
 });
 
 Deno.test("the hand: every card, with its owner seat and the reason it is off", async () => {

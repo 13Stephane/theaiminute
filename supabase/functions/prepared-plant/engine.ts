@@ -64,6 +64,7 @@ export type Params = {
   contract_weight: number;
   band: number;
   carry_idle: number;
+  carry_warm: number;
   crowd_threshold: number;
   crowd_cost: number;
   food_spike: number;
@@ -752,6 +753,7 @@ export class World {
       if (t.comp.S === "own" && t.s_loc !== null) {
         if (t.s_state === "idle") t.tokens -= P.carry_idle;
         else if (t.s_state === "dayjob") t.tokens += this.rules.pathways[t.path].dayjob;
+        else if (t.s_state === "warm") t.tokens -= P.carry_warm; // v0.2: a warm plant earns no day job and carries its cost
       }
       for (const n of Object.keys(t.contract)) {
         if (!(n in this.landed) || this.landed[n] > r) t.tokens += P.contract_fee;

@@ -431,6 +431,9 @@ class World:
                     t.tokens -= P['carry_idle']
                 elif t.s_state == 'dayjob':
                     t.tokens += PATHWAYS[t.path]['dayjob']
+                elif t.s_state == 'warm':
+                    # v0.2: a warm plant earns no day job and carries its cost
+                    t.tokens -= P['carry_warm']
             for n, rr in t.contract.items():
                 if n not in self.landed or self.landed[n] > r:
                     t.tokens += P['contract_fee']
