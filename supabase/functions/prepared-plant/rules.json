@@ -7,7 +7,7 @@
     2,
     3
    ],
-   "D": 18,
+   "D": 23,
    "mandate": false
   },
   "nitrogen": {
@@ -17,7 +17,7 @@
     2,
     2
    ],
-   "D": 22,
+   "D": 29,
    "mandate": false
   },
   "pandemic": {
@@ -27,7 +27,7 @@
     1,
     2
    ],
-   "D": 11,
+   "D": 14,
    "mandate": true
   },
   "medicines": {
@@ -37,7 +37,7 @@
     2,
     3
    ],
-   "D": 9,
+   "D": 12,
    "mandate": true
   },
   "aviation": {
@@ -47,7 +47,7 @@
     2,
     3
    ],
-   "D": 8,
+   "D": 10,
    "mandate": true
   },
   "water": {
@@ -57,7 +57,7 @@
     2,
     3
    ],
-   "D": 12,
+   "D": 16,
    "mandate": false
   }
  },
@@ -311,8 +311,9 @@
   "mm_pool_growth": 0.5,
   "contract_fee": 2,
   "contract_weight": 3,
-  "band": 1,
+  "band": 2,
   "carry_idle": 2,
+  "carry_warm": 1,
   "crowd_threshold": 4,
   "crowd_cost": 1,
   "food_spike": 1,
@@ -327,7 +328,7 @@
   "ip_weight": 2.0,
   "multi_factor": 0.5,
   "dis_c_discount": 1,
-  "late_share": 0.75,
+  "late_share": 0.35,
   "final_share": 0.4,
   "market_income": 2,
   "market_income_needs_service": true,

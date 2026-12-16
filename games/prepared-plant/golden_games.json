@@ -34,8 +34,9 @@
   "mm_pool_growth": 0.5,
   "contract_fee": 2,
   "contract_weight": 3,
-  "band": 1,
+  "band": 2,
   "carry_idle": 2,
+  "carry_warm": 1,
   "crowd_threshold": 4,
   "crowd_cost": 1,
   "food_spike": 1,
@@ -50,7 +51,7 @@
   "ip_weight": 2.0,
   "multi_factor": 0.5,
   "dis_c_discount": 1,
-  "late_share": 0.75,
+  "late_share": 0.35,
   "final_share": 0.4,
   "market_income": 2,
   "market_income_needs_service": true,
@@ -233,14 +234,11 @@
        [
         "Build",
         "C"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -332,9 +330,9 @@
      "pandemic": 2,
      "water": 2,
      "medicines": 3,
-     "aviation": 3,
      "food": 4,
-     "nitrogen": 4
+     "nitrogen": 4,
+     "aviation": 4
     },
     "events": [
      "window",
@@ -344,7 +342,7 @@
     "teams": [
      {
       "company": "Halvoy",
-      "tokens": 7.16,
+      "tokens": 9.12,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -364,11 +362,11 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 8.5,
+      "tokens": 2.4,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "surge"
+       "aviation": "final"
       },
       "log": [
        [
@@ -388,7 +386,7 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 9.0,
+      "tokens": 11.0,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -410,7 +408,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 17.175,
+      "tokens": 17.84,
       "charge": 10.5,
       "failed": false,
       "served": {
@@ -430,14 +428,13 @@
        ],
        [
         "Ally(A)",
-        "Build(C)",
-        "Ready"
+        "Build(C)"
        ]
       ]
      },
      {
       "company": "Methanor",
-      "tokens": 10.98,
+      "tokens": 11.53,
       "charge": 12.5,
       "failed": false,
       "served": {
@@ -460,7 +457,7 @@
      },
      {
       "company": "Nodula",
-      "tokens": 10.6,
+      "tokens": 11.6,
       "charge": 7.0,
       "failed": false,
       "served": {
@@ -483,27 +480,27 @@
     ],
     "results": [
      {
-      "value": -1.84,
+      "value": 0.12,
       "ok": false
      },
      {
-      "value": -0.5,
+      "value": -6.6,
       "ok": false
      },
      {
-      "value": 0.0,
+      "value": 2.0,
+      "ok": true
+     },
+     {
+      "value": 0.34,
       "ok": false
      },
      {
-      "value": -0.325,
+      "value": -7.97,
       "ok": false
      },
      {
-      "value": -8.52,
-      "ok": false
-     },
-     {
-      "value": -3.4,
+      "value": -2.4,
       "ok": false
      }
     ]
@@ -617,15 +614,17 @@
        [
         "Build",
         "S"
-       ],
-       [
-        "Scout"
        ]
       ],
-      "3": []
+      "3": [
+       [
+        "Build",
+        "A"
+       ]
+      ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -765,8 +764,8 @@
    ],
    "expected": {
     "landed": {
+     "food": 1,
      "aviation": 1,
-     "food": 2,
      "nitrogen": 2,
      "pandemic": 4,
      "medicines": 4,
@@ -799,7 +798,7 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 5.7,
+      "tokens": 6.6,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -824,7 +823,7 @@
      },
      {
       "company": "Fjordmark",
-      "tokens": -7,
+      "tokens": -4,
       "charge": 0.0,
       "failed": false,
       "served": {},
@@ -836,15 +835,16 @@
         "MarketMade"
        ],
        [
-        "Build(S)",
-        "Scout"
+        "Build(S)"
        ],
-       []
+       [
+        "Build(A)"
+       ]
       ]
      },
      {
       "company": "Nodula",
-      "tokens": 19.5,
+      "tokens": 13.15,
       "charge": 2.0,
       "failed": false,
       "served": {
@@ -865,11 +865,11 @@
      },
      {
       "company": "Methanor",
-      "tokens": 31.65,
+      "tokens": 17.47125,
       "charge": 6.0,
       "failed": false,
       "served": {
-       "food": "surge"
+       "food": "late"
       },
       "log": [
        [
@@ -889,7 +889,7 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 13.1225,
+      "tokens": 14.27,
       "charge": 8.0,
       "failed": false,
       "served": {
@@ -922,23 +922,23 @@
       "ok": false
      },
      {
-      "value": -3.3,
+      "value": -2.4,
       "ok": false
      },
      {
-      "value": -16.0,
+      "value": -13.0,
       "ok": false
      },
      {
-      "value": 10.5,
+      "value": 4.15,
       "ok": true
      },
      {
-      "value": 18.65,
+      "value": 4.47125,
       "ok": true
      },
      {
-      "value": -1.8775,
+      "value": -0.73,
       "ok": false
      }
     ]
@@ -1019,7 +1019,12 @@
         "S"
        ]
       ],
-      "3": []
+      "3": [
+       [
+        "Build",
+        "A"
+       ]
+      ]
      },
      "plant_states": [
       "idle"
@@ -1102,6 +1107,11 @@
        [
         "Rent",
         "C"
+       ],
+       [
+        "Bid",
+        "food",
+        3
        ]
       ]
      },
@@ -1196,9 +1206,9 @@
    ],
    "expected": {
     "landed": {
-     "food": 2,
      "medicines": 2,
-     "water": 3,
+     "water": 2,
+     "food": 4,
      "nitrogen": 4,
      "pandemic": 4,
      "aviation": 4
@@ -1211,7 +1221,7 @@
     "teams": [
      {
       "company": "Aldersund",
-      "tokens": 5.22,
+      "tokens": 6.28,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -1236,10 +1246,12 @@
      },
      {
       "company": "Halvoy",
-      "tokens": -3,
+      "tokens": -2.028571,
       "charge": 0.0,
       "failed": false,
-      "served": {},
+      "served": {
+       "food": "final"
+      },
       "log": [
        [
         "Position(retire)",
@@ -1249,16 +1261,18 @@
        [
         "Build(S)"
        ],
-       []
+       [
+        "Build(A)"
+       ]
       ]
      },
      {
       "company": "Fjordmark",
-      "tokens": 10.678571,
+      "tokens": 12.914286,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "food": "late"
+       "food": "final"
       },
       "log": [
        [
@@ -1278,12 +1292,10 @@
      },
      {
       "company": "Nodula",
-      "tokens": 8.892857,
+      "tokens": 7,
       "charge": 8.5,
       "failed": false,
-      "served": {
-       "food": "late"
-      },
+      "served": {},
       "log": [
        [
         "Position(found)",
@@ -1295,17 +1307,19 @@
        ],
        [
         "Position(vc)",
-        "Rent(C)"
+        "Rent(C)",
+        "Bid(food)",
+        "WonBid"
        ]
       ]
      },
      {
       "company": "Methanor",
-      "tokens": 17.076786,
+      "tokens": 17.027143,
       "charge": 9.0,
       "failed": false,
       "served": {
-       "food": "late"
+       "food": "final"
       },
       "log": [
        [
@@ -1346,23 +1360,23 @@
     ],
     "results": [
      {
-      "value": -3.78,
+      "value": -2.72,
       "ok": false
      },
      {
-      "value": -12.0,
+      "value": -11.028571,
       "ok": false
      },
      {
-      "value": 1.678571,
+      "value": 3.914286,
       "ok": true
      },
      {
-      "value": -6.607143,
+      "value": -8.5,
       "ok": false
      },
      {
-      "value": 1.076786,
+      "value": 1.027143,
       "ok": true
      },
      {
@@ -1506,7 +1520,7 @@
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -1604,7 +1618,7 @@
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -1653,9 +1667,9 @@
    ],
    "expected": {
     "landed": {
-     "nitrogen": 2,
      "water": 2,
      "food": 3,
+     "nitrogen": 4,
      "pandemic": 4,
      "medicines": 4,
      "aviation": 4
@@ -1668,7 +1682,7 @@
     "teams": [
      {
       "company": "Aldersund",
-      "tokens": 8.06,
+      "tokens": 9.08,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -1713,7 +1727,7 @@
      },
      {
       "company": "Halvoy",
-      "tokens": 24.65,
+      "tokens": 33.025,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -1739,11 +1753,11 @@
      },
      {
       "company": "Nodula",
-      "tokens": 22.725,
+      "tokens": 16.86,
       "charge": 8.0,
       "failed": false,
       "served": {
-       "nitrogen": "late"
+       "nitrogen": "final"
       },
       "log": [
        [
@@ -1762,7 +1776,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 3,
+      "tokens": 9,
       "charge": 8.0,
       "failed": false,
       "served": {},
@@ -1787,7 +1801,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 11.0,
+      "tokens": 7.6,
       "charge": 9.5,
       "failed": false,
       "served": {
@@ -1811,7 +1825,7 @@
     ],
     "results": [
      {
-      "value": -0.94,
+      "value": 0.08,
       "ok": false
      },
      {
@@ -1819,19 +1833,19 @@
       "ok": false
      },
      {
-      "value": 15.65,
+      "value": 24.025,
       "ok": true
      },
      {
-      "value": 7.725,
+      "value": 1.86,
       "ok": true
      },
      {
-      "value": -12.0,
+      "value": -6.0,
       "ok": false
      },
      {
-      "value": -5.5,
+      "value": -8.9,
       "ok": false
      }
     ]
@@ -2077,12 +2091,13 @@
       ],
       "3": [
        [
-        "Ready"
+        "Build",
+        "C"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     }
@@ -2092,7 +2107,7 @@
      "nitrogen": 1,
      "aviation": 1,
      "water": 2,
-     "food": 3,
+     "food": 4,
      "pandemic": 4,
      "medicines": 4
     },
@@ -2104,7 +2119,7 @@
     "teams": [
      {
       "company": "Kaldvik",
-      "tokens": 8.0,
+      "tokens": 6.5,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -2127,7 +2142,7 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 6.1,
+      "tokens": 7.0,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -2153,11 +2168,11 @@
      },
      {
       "company": "Fjordmark",
-      "tokens": 16.0,
+      "tokens": 7.44,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "food": "surge"
+       "food": "final"
       },
       "log": [
        [
@@ -2175,7 +2190,7 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 8.17,
+      "tokens": 8.8,
       "charge": 5.0,
       "failed": false,
       "served": {
@@ -2198,7 +2213,7 @@
      },
      {
       "company": "Nodula",
-      "tokens": -2,
+      "tokens": -1,
       "charge": 3.0,
       "failed": false,
       "served": {},
@@ -2215,10 +2230,12 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 3,
+      "tokens": 12.46,
       "charge": 5.0,
       "failed": false,
-      "served": {},
+      "served": {
+       "water": "late"
+      },
       "log": [
        [
         "Position(found)",
@@ -2231,34 +2248,34 @@
         "Scout"
        ],
        [
-        "Ready"
+        "Build(C)"
        ]
       ]
      }
     ],
     "results": [
      {
-      "value": -1.0,
+      "value": -2.5,
       "ok": false
      },
      {
-      "value": -2.9,
+      "value": -2.0,
       "ok": false
      },
      {
-      "value": 7.0,
-      "ok": true
-     },
-     {
-      "value": -3.83,
+      "value": -1.56,
       "ok": false
      },
      {
-      "value": -12.0,
+      "value": -3.2,
       "ok": false
      },
      {
-      "value": -9.0,
+      "value": -11.0,
+      "ok": false
+     },
+     {
+      "value": 0.46,
       "ok": false
      }
     ]
@@ -2567,7 +2584,7 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 6.6,
+      "tokens": 7.8,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -2592,7 +2609,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 13.175,
+      "tokens": 8.5425,
       "charge": 2.0,
       "failed": false,
       "served": {
@@ -2634,7 +2651,7 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 17.2,
+      "tokens": 20.6,
       "charge": 5.0,
       "failed": false,
       "served": {
@@ -2664,19 +2681,19 @@
       "ok": false
      },
      {
-      "value": -2.4,
+      "value": -1.2,
       "ok": false
      },
      {
-      "value": 4.175,
-      "ok": true
+      "value": -0.4575,
+      "ok": false
      },
      {
       "value": -10.0,
       "ok": false
      },
      {
-      "value": 5.2,
+      "value": 8.6,
       "ok": true
      }
     ]
@@ -2833,12 +2850,13 @@
         "grant"
        ],
        [
-        "Ready"
+        "Build",
+        "C"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -2941,9 +2959,9 @@
     "landed": {
      "food": 2,
      "water": 2,
-     "medicines": 3,
      "nitrogen": 4,
      "pandemic": 4,
+     "medicines": 4,
      "aviation": 4
     },
     "events": [
@@ -2954,12 +2972,12 @@
     "teams": [
      {
       "company": "Aldersund",
-      "tokens": 14.22,
+      "tokens": 9.8,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "medicines": "surge",
-       "pandemic": "final"
+       "pandemic": "final",
+       "medicines": "final"
       },
       "log": [
        [
@@ -2978,7 +2996,7 @@
      },
      {
       "company": "Fjordmark",
-      "tokens": 5.35,
+      "tokens": 7.475,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -3000,7 +3018,7 @@
      },
      {
       "company": "Halvoy",
-      "tokens": 5.65,
+      "tokens": 7.775,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -3025,10 +3043,12 @@
      },
      {
       "company": "Nodula",
-      "tokens": 2,
+      "tokens": 10.12125,
       "charge": 6.0,
       "failed": false,
-      "served": {},
+      "served": {
+       "food": "late"
+      },
       "log": [
        [
         "Test",
@@ -3040,13 +3060,13 @@
        ],
        [
         "Position(grant)",
-        "Ready"
+        "Build(C)"
        ]
       ]
      },
      {
       "company": "Grundstof",
-      "tokens": 9.9,
+      "tokens": 13.3,
       "charge": 4.0,
       "failed": false,
       "served": {
@@ -3069,7 +3089,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 16.85,
+      "tokens": 9.2175,
       "charge": 8.0,
       "failed": false,
       "served": {
@@ -3097,28 +3117,28 @@
     ],
     "results": [
      {
-      "value": 5.22,
+      "value": 0.8,
+      "ok": false
+     },
+     {
+      "value": -1.525,
+      "ok": false
+     },
+     {
+      "value": -1.225,
+      "ok": false
+     },
+     {
+      "value": -2.87875,
+      "ok": false
+     },
+     {
+      "value": 2.3,
       "ok": true
      },
      {
-      "value": -3.65,
+      "value": -5.7825,
       "ok": false
-     },
-     {
-      "value": -3.35,
-      "ok": false
-     },
-     {
-      "value": -11.0,
-      "ok": false
-     },
-     {
-      "value": -1.1,
-      "ok": false
-     },
-     {
-      "value": 1.85,
-      "ok": true
      }
     ]
    }
@@ -3386,8 +3406,8 @@
      "food": 2,
      "nitrogen": 2,
      "medicines": 2,
-     "water": 3,
-     "pandemic": 4
+     "pandemic": 4,
+     "water": 4
     },
     "events": [
      "abroad",
@@ -3417,7 +3437,7 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 10.95,
+      "tokens": 8.0,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -3441,7 +3461,7 @@
      },
      {
       "company": "Halvoy",
-      "tokens": 12.1875,
+      "tokens": 6.05625,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -3483,7 +3503,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 11.003125,
+      "tokens": 8.265937,
       "charge": 6.0,
       "failed": false,
       "served": {
@@ -3510,7 +3530,7 @@
      },
      {
       "company": "Nodula",
-      "tokens": 23.95,
+      "tokens": 30.325,
       "charge": 5.0,
       "failed": false,
       "served": {
@@ -3539,23 +3559,23 @@
       "ok": false
      },
      {
-      "value": 1.95,
-      "ok": true
+      "value": -1.0,
+      "ok": false
      },
      {
-      "value": 3.1875,
-      "ok": true
+      "value": -2.94375,
+      "ok": false
      },
      {
       "value": -14.0,
       "ok": false
      },
      {
-      "value": -1.996875,
+      "value": -4.734063,
       "ok": false
      },
      {
-      "value": 11.95,
+      "value": 18.325,
       "ok": true
      }
     ]
@@ -3811,11 +3831,11 @@
    "expected": {
     "landed": {
      "water": 1,
-     "food": 4,
+     "food": 3,
+     "aviation": 3,
      "nitrogen": 4,
      "pandemic": 4,
-     "medicines": 4,
-     "aviation": 4
+     "medicines": 4
     },
     "events": [
      "us",
@@ -3825,11 +3845,11 @@
     "teams": [
      {
       "company": "Halvoy",
-      "tokens": 3.04,
+      "tokens": 8.216667,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "food": "final"
+       "food": "surge"
       },
       "log": [
        [
@@ -3848,11 +3868,11 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 8.2,
+      "tokens": 8.5,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "final"
+       "aviation": "late"
       },
       "log": [
        [
@@ -3893,11 +3913,11 @@
      },
      {
       "company": "Nodula",
-      "tokens": 7.28,
+      "tokens": 14.183333,
       "charge": 3.0,
       "failed": false,
       "served": {
-       "food": "final"
+       "food": "surge"
       },
       "log": [
        [
@@ -3916,11 +3936,11 @@
      },
      {
       "company": "Methanor",
-      "tokens": 15.4,
+      "tokens": 20.666667,
       "charge": 19.5,
       "failed": false,
       "served": {
-       "food": "final"
+       "food": "surge"
       },
       "log": [
        [
@@ -3962,11 +3982,11 @@
     ],
     "results": [
      {
-      "value": -5.96,
+      "value": -0.783333,
       "ok": false
      },
      {
-      "value": -0.8,
+      "value": -0.5,
       "ok": false
      },
      {
@@ -3974,11 +3994,11 @@
       "ok": false
      },
      {
-      "value": -2.72,
-      "ok": false
+      "value": 4.183333,
+      "ok": true
      },
      {
-      "value": -11.1,
+      "value": -5.833333,
       "ok": false
      },
      {
@@ -4020,10 +4040,15 @@
         "Scout"
        ]
       ],
-      "3": []
+      "3": [
+       [
+        "Build",
+        "A"
+       ]
+      ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -4138,14 +4163,11 @@
        [
         "Build",
         "C"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -4229,22 +4251,19 @@
        [
         "Build",
         "A"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     }
    ],
    "expected": {
     "landed": {
+     "medicines": 1,
      "food": 2,
-     "medicines": 2,
      "aviation": 2,
      "nitrogen": 4,
      "pandemic": 4,
@@ -4258,10 +4277,12 @@
     "teams": [
      {
       "company": "Fjordmark",
-      "tokens": -7,
+      "tokens": 5.0375,
       "charge": 0.0,
       "failed": false,
-      "served": {},
+      "served": {
+       "food": "late"
+      },
       "log": [
        [
         "Position(retire)",
@@ -4272,12 +4293,14 @@
         "Build(S)",
         "Scout"
        ],
-       []
+       [
+        "Build(A)"
+       ]
       ]
      },
      {
       "company": "Halvoy",
-      "tokens": 18.9125,
+      "tokens": 6.831875,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -4317,11 +4340,10 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 12.95,
+      "tokens": 12.6,
       "charge": 8.5,
       "failed": false,
       "served": {
-       "medicines": "late",
        "pandemic": "final"
       },
       "log": [
@@ -4337,7 +4359,6 @@
        [
         "Bid(pandemic)",
         "Build(C)",
-        "Ready",
         "WonBid"
        ]
       ]
@@ -4364,7 +4385,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 8,
+      "tokens": 13,
       "charge": 15.0,
       "failed": false,
       "served": {},
@@ -4382,27 +4403,26 @@
        ],
        [
         "Position(found)",
-        "Build(A)",
-        "Ready"
+        "Build(A)"
        ]
       ]
      }
     ],
     "results": [
      {
-      "value": -16.0,
+      "value": -3.9625,
       "ok": false
      },
      {
-      "value": 9.9125,
-      "ok": true
+      "value": -2.168125,
+      "ok": false
      },
      {
       "value": -8.0,
       "ok": false
      },
      {
-      "value": -2.55,
+      "value": -2.9,
       "ok": false
      },
      {
@@ -4410,7 +4430,7 @@
       "ok": false
      },
      {
-      "value": -14.0,
+      "value": -9.0,
       "ok": false
      }
     ]
@@ -4672,8 +4692,8 @@
      "pandemic": 1,
      "aviation": 1,
      "food": 3,
-     "nitrogen": 3,
-     "medicines": 3,
+     "nitrogen": 4,
+     "medicines": 4,
      "water": 4
     },
     "events": [
@@ -4684,7 +4704,7 @@
     "teams": [
      {
       "company": "Halvoy",
-      "tokens": 9.003125,
+      "tokens": 7.265938,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -4707,7 +4727,7 @@
      },
      {
       "company": "Fjordmark",
-      "tokens": 19.03125,
+      "tokens": 14.739375,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -4731,12 +4751,10 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 11.0,
+      "tokens": 4,
       "charge": 0.0,
       "failed": false,
-      "served": {
-       "medicines": "surge"
-      },
+      "served": {},
       "log": [
        [
         "Position(retire)",
@@ -4754,7 +4772,7 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 7.08,
+      "tokens": 8.44,
       "charge": 13.0,
       "failed": false,
       "served": {
@@ -4796,12 +4814,10 @@
      },
      {
       "company": "Nodula",
-      "tokens": 31.4,
+      "tokens": 7,
       "charge": 6.0,
       "failed": false,
-      "served": {
-       "nitrogen": "surge"
-      },
+      "served": {},
       "log": [
        [
         "Position(corp)",
@@ -4823,19 +4839,19 @@
     ],
     "results": [
      {
-      "value": 0.003125,
+      "value": -1.734062,
       "ok": false
      },
      {
-      "value": 10.03125,
+      "value": 5.739375,
       "ok": true
      },
      {
-      "value": 2.0,
-      "ok": true
+      "value": -5.0,
+      "ok": false
      },
      {
-      "value": -12.92,
+      "value": -11.56,
       "ok": false
      },
      {
@@ -4843,8 +4859,8 @@
       "ok": false
      },
      {
-      "value": 18.4,
-      "ok": true
+      "value": -6.0,
+      "ok": false
      }
     ]
    }
@@ -4882,9 +4898,6 @@
        [
         "Position",
         "retire"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
@@ -4958,10 +4971,15 @@
         "Scout"
        ]
       ],
-      "3": []
+      "3": [
+       [
+        "Build",
+        "C"
+       ]
+      ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -5058,14 +5076,11 @@
        [
         "Build",
         "C"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -5107,9 +5122,6 @@
        [
         "Position",
         "grant"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
@@ -5123,10 +5135,10 @@
     "landed": {
      "food": 1,
      "nitrogen": 1,
+     "medicines": 1,
      "aviation": 1,
-     "water": 3,
      "pandemic": 4,
-     "medicines": 4
+     "water": 4
     },
     "events": [
      "abroad",
@@ -5136,7 +5148,7 @@
     "teams": [
      {
       "company": "Halvoy",
-      "tokens": 14.725,
+      "tokens": 10.3275,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -5152,14 +5164,13 @@
         "Build(A)"
        ],
        [
-        "Position(retire)",
-        "Ready"
+        "Position(retire)"
        ]
       ]
      },
      {
       "company": "Kaldvik",
-      "tokens": 5.6,
+      "tokens": 3.85,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -5180,10 +5191,12 @@
      },
      {
       "company": "Aldersund",
-      "tokens": -3,
+      "tokens": 6.6,
       "charge": 0.0,
       "failed": false,
-      "served": {},
+      "served": {
+       "pandemic": "final"
+      },
       "log": [
        [
         "Position(retire)",
@@ -5195,17 +5208,17 @@
         "Build(S)",
         "Scout"
        ],
-       []
+       [
+        "Build(C)"
+       ]
       ]
      },
      {
       "company": "Grundstof",
-      "tokens": 21.0,
+      "tokens": 5,
       "charge": 6.0,
       "failed": false,
-      "served": {
-       "water": "surge"
-      },
+      "served": {},
       "log": [
        [
         "Position(grant)",
@@ -5227,7 +5240,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 8,
+      "tokens": 13,
       "charge": 16.0,
       "failed": false,
       "served": {},
@@ -5244,14 +5257,13 @@
        ],
        [
         "Position(grant)",
-        "Build(C)",
-        "Ready"
+        "Build(C)"
        ]
       ]
      },
      {
       "company": "Nodula",
-      "tokens": 16.4,
+      "tokens": 11.04,
       "charge": 12.5,
       "failed": false,
       "served": {
@@ -5270,35 +5282,34 @@
         "Ally(C)"
        ],
        [
-        "Position(grant)",
-        "Ready"
+        "Position(grant)"
        ]
       ]
      }
     ],
     "results": [
      {
-      "value": 5.725,
+      "value": 1.3275,
       "ok": true
      },
      {
-      "value": -3.4,
+      "value": -5.15,
       "ok": false
      },
      {
-      "value": -12.0,
+      "value": -2.4,
       "ok": false
      },
      {
-      "value": 8.0,
-      "ok": true
-     },
-     {
-      "value": -15.0,
+      "value": -8.0,
       "ok": false
      },
      {
-      "value": -3.1,
+      "value": -10.0,
+      "ok": false
+     },
+     {
+      "value": -8.46,
       "ok": false
      }
     ]
@@ -5348,7 +5359,7 @@
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -5515,14 +5526,11 @@
        [
         "Position",
         "found"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -5572,10 +5580,10 @@
    ],
    "expected": {
     "landed": {
-     "water": 2,
-     "nitrogen": 3,
-     "pandemic": 3,
+     "nitrogen": 1,
+     "water": 3,
      "food": 4,
+     "pandemic": 4,
      "medicines": 4,
      "aviation": 4
     },
@@ -5587,11 +5595,11 @@
     "teams": [
      {
       "company": "Aldersund",
-      "tokens": 7.36,
+      "tokens": 6.6,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "pandemic": "surge",
+       "pandemic": "final",
        "medicines": "final"
       },
       "log": [
@@ -5613,7 +5621,7 @@
      },
      {
       "company": "Halvoy",
-      "tokens": 5.7,
+      "tokens": 6.45,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -5635,12 +5643,10 @@
      },
      {
       "company": "Fjordmark",
-      "tokens": 12.0,
+      "tokens": -1,
       "charge": 0.0,
       "failed": false,
-      "served": {
-       "nitrogen": "surge"
-      },
+      "served": {},
       "log": [
        [
         "Position(retire)",
@@ -5656,7 +5662,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 17.1,
+      "tokens": 19.35,
       "charge": 13.0,
       "failed": false,
       "served": {
@@ -5683,11 +5689,11 @@
      },
      {
       "company": "Nodula",
-      "tokens": 13.35,
+      "tokens": 17.6275,
       "charge": 9.0,
       "failed": false,
       "served": {
-       "nitrogen": "surge"
+       "nitrogen": "late"
       },
       "log": [
        [
@@ -5701,18 +5707,17 @@
         "Rent(C)"
        ],
        [
-        "Position(found)",
-        "Ready"
+        "Position(found)"
        ]
       ]
      },
      {
       "company": "Switchyard",
-      "tokens": 13.65,
+      "tokens": 19.6,
       "charge": 6.0,
       "failed": false,
       "served": {
-       "water": "late"
+       "water": "surge"
       },
       "log": [
        [
@@ -5733,28 +5738,28 @@
     ],
     "results": [
      {
-      "value": -1.64,
+      "value": -2.4,
       "ok": false
      },
      {
-      "value": -3.3,
+      "value": -2.55,
       "ok": false
      },
      {
-      "value": 3.0,
+      "value": -10.0,
+      "ok": false
+     },
+     {
+      "value": -0.65,
+      "ok": false
+     },
+     {
+      "value": 1.6275,
       "ok": true
      },
      {
-      "value": -2.9,
-      "ok": false
-     },
-     {
-      "value": -2.65,
-      "ok": false
-     },
-     {
-      "value": 0.65,
-      "ok": false
+      "value": 6.6,
+      "ok": true
      }
     ]
    }
@@ -5860,12 +5865,13 @@
       ],
       "3": [
        [
-        "Ready"
+        "Build",
+        "A"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -5943,11 +5949,7 @@
         "C"
        ]
       ],
-      "3": [
-       [
-        "Ready"
-       ]
-      ]
+      "3": []
      },
      "plant_states": [
       "dayjob"
@@ -6000,8 +6002,8 @@
     "landed": {
      "medicines": 1,
      "food": 2,
-     "nitrogen": 2,
      "water": 2,
+     "nitrogen": 4,
      "pandemic": 4,
      "aviation": 4
     },
@@ -6013,7 +6015,7 @@
     "teams": [
      {
       "company": "Aldersund",
-      "tokens": 8.35,
+      "tokens": 8.9,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -6032,7 +6034,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 6.24,
+      "tokens": 4.8,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -6055,10 +6057,12 @@
      },
      {
       "company": "Fjordmark",
-      "tokens": -3,
+      "tokens": 10.05,
       "charge": 0.0,
       "failed": false,
-      "served": {},
+      "served": {
+       "food": "late"
+      },
       "log": [
        [
         "Position(retire)",
@@ -6069,13 +6073,13 @@
         "Build(S)"
        ],
        [
-        "Ready"
+        "Build(A)"
        ]
       ]
      },
      {
       "company": "Methanor",
-      "tokens": 10.0,
+      "tokens": 12.5,
       "charge": 2.0,
       "failed": false,
       "served": {
@@ -6098,7 +6102,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 15.0,
+      "tokens": 13.6,
       "charge": 6.0,
       "failed": false,
       "served": {
@@ -6115,14 +6119,12 @@
         "Build(A)",
         "Rent(C)"
        ],
-       [
-        "Ready"
-       ]
+       []
       ]
      },
      {
       "company": "Nodula",
-      "tokens": 17.9,
+      "tokens": 17.15,
       "charge": 8.5,
       "failed": false,
       "served": {
@@ -6147,27 +6149,27 @@
     ],
     "results": [
      {
-      "value": -0.65,
+      "value": -0.1,
       "ok": false
      },
      {
-      "value": -2.76,
+      "value": -4.2,
       "ok": false
      },
      {
-      "value": -12.0,
-      "ok": false
-     },
-     {
-      "value": 1.0,
+      "value": 1.05,
       "ok": true
      },
      {
-      "value": 2.0,
+      "value": 3.5,
       "ok": true
      },
      {
-      "value": 2.4,
+      "value": 0.6,
+      "ok": false
+     },
+     {
+      "value": 1.65,
       "ok": true
      }
     ]
@@ -6245,14 +6247,11 @@
        [
         "Build",
         "A"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -6420,9 +6419,9 @@
    ],
    "expected": {
     "landed": {
+     "pandemic": 1,
      "aviation": 1,
      "food": 2,
-     "pandemic": 3,
      "nitrogen": 4,
      "medicines": 4,
      "water": 4
@@ -6435,7 +6434,7 @@
     "teams": [
      {
       "company": "Fjordmark",
-      "tokens": 15.609375,
+      "tokens": 10.397812,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -6458,7 +6457,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": -4,
+      "tokens": 1,
       "charge": 0.0,
       "failed": false,
       "served": {},
@@ -6472,14 +6471,13 @@
         "Build(S)"
        ],
        [
-        "Build(A)",
-        "Ready"
+        "Build(A)"
        ]
       ]
      },
      {
       "company": "Aldersund",
-      "tokens": 1.06,
+      "tokens": 2.08,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -6542,7 +6540,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 6.0625,
+      "tokens": 4.01875,
       "charge": 4.0,
       "failed": false,
       "served": {
@@ -6566,15 +6564,15 @@
     ],
     "results": [
      {
-      "value": 6.609375,
+      "value": 1.397812,
       "ok": true
      },
      {
-      "value": -13.0,
+      "value": -8.0,
       "ok": false
      },
      {
-      "value": -7.94,
+      "value": -6.92,
       "ok": false
      },
      {
@@ -6586,7 +6584,7 @@
       "ok": false
      },
      {
-      "value": -4.9375,
+      "value": -6.98125,
       "ok": false
      }
     ]
@@ -6708,14 +6706,11 @@
        [
         "Build",
         "C"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -6861,11 +6856,11 @@
    "expected": {
     "landed": {
      "pandemic": 1,
-     "food": 3,
-     "water": 3,
-     "nitrogen": 4,
+     "nitrogen": 2,
+     "food": 4,
      "medicines": 4,
-     "aviation": 4
+     "aviation": 4,
+     "water": 4
     },
     "events": [
      "carbon",
@@ -6875,11 +6870,11 @@
     "teams": [
      {
       "company": "Fjordmark",
-      "tokens": 16.175,
+      "tokens": 9.91,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "food": "late"
+       "food": "final"
       },
       "log": [
        [
@@ -6896,7 +6891,7 @@
      },
      {
       "company": "Halvoy",
-      "tokens": 2,
+      "tokens": 3,
       "charge": 0.0,
       "failed": false,
       "served": {},
@@ -6917,7 +6912,7 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 1.6,
+      "tokens": 8.8,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -6934,18 +6929,17 @@
        ],
        [
         "Position(retire)",
-        "Build(C)",
-        "Ready"
+        "Build(C)"
        ]
       ]
      },
      {
       "company": "Methanor",
-      "tokens": 20.0,
+      "tokens": 6.91,
       "charge": 3.0,
       "failed": false,
       "served": {
-       "food": "surge"
+       "food": "final"
       },
       "log": [
        [
@@ -6964,11 +6958,11 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 15.25,
+      "tokens": 11.8,
       "charge": 7.0,
       "failed": false,
       "served": {
-       "water": "late"
+       "water": "final"
       },
       "log": [
        [
@@ -6989,11 +6983,11 @@
      },
      {
       "company": "Nodula",
-      "tokens": 17.26,
+      "tokens": 16.47375,
       "charge": 11.5,
       "failed": false,
       "served": {
-       "nitrogen": "final"
+       "nitrogen": "late"
       },
       "log": [
        [
@@ -7016,27 +7010,27 @@
     ],
     "results": [
      {
-      "value": 7.175,
-      "ok": true
-     },
-     {
-      "value": -7.0,
+      "value": 0.91,
       "ok": false
      },
      {
-      "value": -7.4,
+      "value": -6.0,
       "ok": false
      },
      {
-      "value": 10.0,
-      "ok": true
+      "value": -0.2,
+      "ok": false
      },
      {
-      "value": 1.25,
-      "ok": true
+      "value": -3.09,
+      "ok": false
      },
      {
-      "value": -1.24,
+      "value": -2.2,
+      "ok": false
+     },
+     {
+      "value": -2.02625,
       "ok": false
      }
     ]
@@ -7309,12 +7303,12 @@
    ],
    "expected": {
     "landed": {
-     "water": 2,
      "food": 3,
      "medicines": 3,
      "nitrogen": 4,
      "pandemic": 4,
-     "aviation": 4
+     "aviation": 4,
+     "water": 4
     },
     "events": [
      "gas",
@@ -7324,7 +7318,7 @@
     "teams": [
      {
       "company": "Kaldvik",
-      "tokens": 4.2,
+      "tokens": 5.0,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -7347,7 +7341,7 @@
      },
      {
       "company": "Halvoy",
-      "tokens": 16.575,
+      "tokens": 10.8525,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -7373,7 +7367,7 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 9.50375,
+      "tokens": 8.675,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -7396,7 +7390,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 25.3,
+      "tokens": 28.55,
       "charge": 4.0,
       "failed": false,
       "served": {
@@ -7420,7 +7414,7 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 11.50375,
+      "tokens": 10.675,
       "charge": 6.5,
       "failed": false,
       "served": {
@@ -7442,7 +7436,7 @@
      },
      {
       "company": "Nodula",
-      "tokens": 17.48,
+      "tokens": 19.86,
       "charge": 12.5,
       "failed": false,
       "served": {
@@ -7468,27 +7462,27 @@
     ],
     "results": [
      {
-      "value": -4.8,
+      "value": -4.0,
       "ok": false
      },
      {
-      "value": 7.575,
+      "value": 1.8525,
       "ok": true
      },
      {
-      "value": 0.50375,
+      "value": -0.325,
       "ok": false
      },
      {
-      "value": 14.3,
+      "value": 17.55,
       "ok": true
      },
      {
-      "value": -1.99625,
+      "value": -2.825,
       "ok": false
      },
      {
-      "value": -2.02,
+      "value": 0.36,
       "ok": false
      }
     ]
@@ -7564,11 +7558,7 @@
         "S"
        ]
       ],
-      "2": [
-       [
-        "Ready"
-       ]
-      ],
+      "2": [],
       "3": []
      },
      "plant_states": [],
@@ -7604,22 +7594,13 @@
         "S"
        ],
        [
-        "Market",
-        "food"
+        "Scout"
        ]
       ],
-      "3": [
-       [
-        "Build",
-        "A"
-       ],
-       [
-        "Ready"
-       ]
-      ]
+      "3": []
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -7643,16 +7624,7 @@
         "A"
        ]
       ],
-      "2": [
-       [
-        "Position",
-        "vc"
-       ],
-       [
-        "Build",
-        "C"
-       ]
-      ],
+      "2": [],
       "3": []
      },
      "plant_states": [
@@ -7747,8 +7719,8 @@
    ],
    "expected": {
     "landed": {
+     "food": 1,
      "medicines": 1,
-     "food": 3,
      "water": 3,
      "nitrogen": 4,
      "pandemic": 4,
@@ -7762,7 +7734,7 @@
     "teams": [
      {
       "company": "Kaldvik",
-      "tokens": 7.2,
+      "tokens": 7.0,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -7787,7 +7759,7 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 12.4375,
+      "tokens": 11.27,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -7799,20 +7771,16 @@
         "Build(P)",
         "Ally(S)"
        ],
-       [
-        "Ready"
-       ],
+       [],
        []
       ]
      },
      {
       "company": "Fjordmark",
-      "tokens": 21.25,
+      "tokens": 1,
       "charge": 0.0,
       "failed": false,
-      "served": {
-       "food": "surge"
-      },
+      "served": {},
       "log": [
        [
         "Position(retire)",
@@ -7822,43 +7790,34 @@
        [
         "Position(retire)",
         "Build(S)",
-        "Market(food)",
-        "MarketMade"
+        "Scout"
        ],
-       [
-        "Build(A)",
-        "Ready"
-       ]
+       []
       ]
      },
      {
       "company": "Nodula",
-      "tokens": 5.48,
-      "charge": 6.5,
+      "tokens": -7,
+      "charge": 0.0,
       "failed": false,
-      "served": {
-       "nitrogen": "final"
-      },
+      "served": {},
       "log": [
        [
         "Test",
         "Build(S)",
         "Ally(A)"
        ],
-       [
-        "Position(vc)",
-        "Build(C)"
-       ],
+       [],
        []
       ]
      },
      {
       "company": "Methanor",
-      "tokens": 18.7375,
+      "tokens": 19.8425,
       "charge": 12.5,
       "failed": false,
       "served": {
-       "food": "surge"
+       "food": "late"
       },
       "log": [
        [
@@ -7878,7 +7837,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 15.3,
+      "tokens": 19.1,
       "charge": 2.0,
       "failed": false,
       "served": {
@@ -7902,27 +7861,27 @@
     ],
     "results": [
      {
-      "value": -1.8,
+      "value": -2.0,
       "ok": false
      },
      {
-      "value": 3.4375,
+      "value": 2.27,
       "ok": true
      },
      {
-      "value": 12.25,
-      "ok": true
-     },
-     {
-      "value": -8.02,
+      "value": -8.0,
       "ok": false
      },
      {
-      "value": -0.7625,
+      "value": -14.0,
       "ok": false
      },
      {
-      "value": 6.3,
+      "value": 0.3425,
+      "ok": false
+     },
+     {
+      "value": 10.1,
       "ok": true
      }
     ]
@@ -8045,14 +8004,11 @@
        [
         "Build",
         "A"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -8090,12 +8046,7 @@
         "C"
        ]
       ],
-      "3": [
-       [
-        "Market",
-        "food"
-       ]
-      ]
+      "3": []
      },
      "plant_states": [],
      "ally_answers": []
@@ -8191,8 +8142,8 @@
     "landed": {
      "nitrogen": 1,
      "pandemic": 1,
+     "food": 2,
      "water": 2,
-     "food": 3,
      "aviation": 3,
      "medicines": 4
     },
@@ -8204,7 +8155,7 @@
     "teams": [
      {
       "company": "Kaldvik",
-      "tokens": 7.0,
+      "tokens": 5.5,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -8221,14 +8172,13 @@
        [
         "Position(retire)",
         "Build(A)",
-        "Bid(aviation)",
-        "WonBid"
+        "Bid(aviation)"
        ]
       ]
      },
      {
       "company": "Halvoy",
-      "tokens": -0.45,
+      "tokens": -1.233333,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -8250,12 +8200,10 @@
      },
      {
       "company": "Fjordmark",
-      "tokens": -1.5,
+      "tokens": -3,
       "charge": 0.0,
       "failed": false,
-      "served": {
-       "food": "surge"
-      },
+      "served": {},
       "log": [
        [
         "Test",
@@ -8266,14 +8214,13 @@
        ],
        [
         "Position(retire)",
-        "Build(A)",
-        "Ready"
+        "Build(A)"
        ]
       ]
      },
      {
       "company": "Nodula",
-      "tokens": 11.55,
+      "tokens": 17.566667,
       "charge": 5.0,
       "failed": false,
       "served": {
@@ -8290,14 +8237,12 @@
         "Rent(S)",
         "Ally(C)"
        ],
-       [
-        "Market(food)"
-       ]
+       []
       ]
      },
      {
       "company": "Grundstof",
-      "tokens": 14.2,
+      "tokens": 12.02,
       "charge": 12.5,
       "failed": false,
       "served": {
@@ -8321,7 +8266,7 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 4.06,
+      "tokens": 5.08,
       "charge": 6.0,
       "failed": false,
       "served": {
@@ -8344,27 +8289,27 @@
     ],
     "results": [
      {
-      "value": -2.0,
+      "value": -3.5,
       "ok": false
      },
      {
-      "value": -9.45,
+      "value": -10.233333,
       "ok": false
      },
      {
-      "value": -10.5,
+      "value": -12.0,
       "ok": false
      },
      {
-      "value": -0.45,
+      "value": 5.566667,
+      "ok": true
+     },
+     {
+      "value": -7.48,
       "ok": false
      },
      {
-      "value": -5.3,
-      "ok": false
-     },
-     {
-      "value": -8.94,
+      "value": -7.92,
       "ok": false
      }
     ]
@@ -8399,16 +8344,13 @@
         "A"
        ],
        [
-        "Ready"
-       ],
-       [
         "Scout"
        ]
       ],
       "3": []
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": [
       true
@@ -8448,14 +8390,11 @@
        [
         "Build",
         "A"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -8642,11 +8581,11 @@
    "expected": {
     "landed": {
      "food": 1,
+     "nitrogen": 1,
      "pandemic": 1,
+     "medicines": 1,
      "aviation": 1,
-     "medicines": 3,
-     "water": 3,
-     "nitrogen": 4
+     "water": 2
     },
     "events": [
      "us",
@@ -8656,7 +8595,7 @@
     "teams": [
      {
       "company": "Fjordmark",
-      "tokens": 12.175,
+      "tokens": 10.5425,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -8671,7 +8610,6 @@
        [
         "Event:foreignS",
         "Ally(A)",
-        "Ready",
         "Scout"
        ],
        [
@@ -8681,7 +8619,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 0,
+      "tokens": 5,
       "charge": 0.0,
       "failed": false,
       "served": {},
@@ -8696,19 +8634,18 @@
        ],
        [
         "Position(retire)",
-        "Build(A)",
-        "Ready"
+        "Build(A)"
        ]
       ]
      },
      {
       "company": "Aldersund",
-      "tokens": 12.8375,
+      "tokens": 7.95,
       "charge": 0.0,
       "failed": false,
       "served": {
        "pandemic": "late",
-       "medicines": "surge"
+       "medicines": "late"
       },
       "log": [
        [
@@ -8752,7 +8689,7 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 27.0,
+      "tokens": 29.0,
       "charge": 9.5,
       "failed": false,
       "served": {
@@ -8800,23 +8737,23 @@
     ],
     "results": [
      {
-      "value": 3.175,
+      "value": 1.5425,
       "ok": true
      },
      {
-      "value": -9.0,
+      "value": -4.0,
       "ok": false
      },
      {
-      "value": 3.8375,
-      "ok": true
+      "value": -1.05,
+      "ok": false
      },
      {
       "value": -11.5,
       "ok": false
      },
      {
-      "value": 10.5,
+      "value": 12.5,
       "ok": true
      },
      {
@@ -9077,11 +9014,11 @@
    "expected": {
     "landed": {
      "nitrogen": 1,
+     "pandemic": 2,
      "medicines": 2,
-     "pandemic": 3,
      "aviation": 3,
-     "food": 4,
-     "water": 4
+     "water": 3,
+     "food": 4
     },
     "events": [
      "regdelay",
@@ -9091,7 +9028,7 @@
     "teams": [
      {
       "company": "Fjordmark",
-      "tokens": 18.025,
+      "tokens": 12.6275,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -9113,7 +9050,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 10.0,
+      "tokens": 12.0,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -9137,7 +9074,7 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 11.75,
+      "tokens": 9.2,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -9181,7 +9118,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 18.1,
+      "tokens": 20.35,
       "charge": 9.0,
       "failed": false,
       "served": {
@@ -9225,23 +9162,23 @@
     ],
     "results": [
      {
-      "value": 9.025,
+      "value": 3.6275,
       "ok": true
      },
      {
-      "value": 1.0,
+      "value": 3.0,
       "ok": true
      },
      {
-      "value": 2.75,
-      "ok": true
+      "value": 0.2,
+      "ok": false
      },
      {
       "value": -6.0,
       "ok": false
      },
      {
-      "value": 2.1,
+      "value": 4.35,
       "ok": true
      },
      {
@@ -9395,9 +9332,6 @@
        [
         "Build",
         "A"
-       ],
-       [
-        "Ready"
        ]
       ],
       "3": [
@@ -9541,7 +9475,7 @@
      },
      {
       "company": "Halvoy",
-      "tokens": 6.75,
+      "tokens": 4.025,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -9583,7 +9517,7 @@
      },
      {
       "company": "Nodula",
-      "tokens": 6,
+      "tokens": 9,
       "charge": 9.0,
       "failed": false,
       "served": {},
@@ -9595,8 +9529,7 @@
        ],
        [
         "Position(corp)",
-        "Build(A)",
-        "Ready"
+        "Build(A)"
        ],
        [
         "Position(grant)",
@@ -9606,7 +9539,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 8.7375,
+      "tokens": 6.42125,
       "charge": 5.0,
       "failed": false,
       "served": {
@@ -9630,7 +9563,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 21.0,
+      "tokens": 26.0,
       "charge": 6.5,
       "failed": false,
       "served": {
@@ -9659,7 +9592,7 @@
       "ok": false
      },
      {
-      "value": -2.25,
+      "value": -4.975,
       "ok": false
      },
      {
@@ -9667,15 +9600,15 @@
       "ok": false
      },
      {
-      "value": -10.0,
+      "value": -7.0,
       "ok": false
      },
      {
-      "value": -3.2625,
+      "value": -5.57875,
       "ok": false
      },
      {
-      "value": 7.5,
+      "value": 12.5,
       "ok": true
      }
     ]
@@ -9803,14 +9736,10 @@
         "A"
        ]
       ],
-      "3": [
-       [
-        "Ready"
-       ]
-      ]
+      "3": []
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -9947,9 +9876,9 @@
    "expected": {
     "landed": {
      "nitrogen": 1,
+     "water": 1,
      "food": 2,
      "aviation": 2,
-     "water": 3,
      "pandemic": 4,
      "medicines": 4
     },
@@ -9961,7 +9890,7 @@
     "teams": [
      {
       "company": "Halvoy",
-      "tokens": 7.75,
+      "tokens": 5.025,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -9983,7 +9912,7 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 10.2,
+      "tokens": 12.0,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -10010,11 +9939,11 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 4.5,
+      "tokens": 5.675,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "surge"
+       "aviation": "late"
       },
       "log": [
        [
@@ -10026,14 +9955,12 @@
         "Build(S)",
         "Ally(A)"
        ],
-       [
-        "Ready"
-       ]
+       []
       ]
      },
      {
       "company": "Nodula",
-      "tokens": 16.55,
+      "tokens": 18.925,
       "charge": 10.5,
       "failed": false,
       "served": {
@@ -10055,7 +9982,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 7.75,
+      "tokens": 5.025,
       "charge": 2.0,
       "failed": false,
       "served": {
@@ -10080,7 +10007,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 15.55,
+      "tokens": 17.925,
       "charge": 8.5,
       "failed": false,
       "served": {
@@ -10105,28 +10032,28 @@
     ],
     "results": [
      {
-      "value": -1.25,
+      "value": -3.975,
       "ok": false
      },
      {
-      "value": 1.2,
+      "value": 3.0,
       "ok": true
      },
      {
-      "value": -4.5,
+      "value": -3.325,
       "ok": false
      },
      {
-      "value": -0.95,
+      "value": 1.425,
+      "ok": true
+     },
+     {
+      "value": -3.975,
       "ok": false
      },
      {
-      "value": -1.25,
-      "ok": false
-     },
-     {
-      "value": 0.05,
-      "ok": false
+      "value": 2.425,
+      "ok": true
      }
     ]
    }
@@ -10171,9 +10098,6 @@
        [
         "Position",
         "retire"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
@@ -10402,12 +10326,12 @@
    ],
    "expected": {
     "landed": {
+     "medicines": 2,
+     "aviation": 2,
      "food": 3,
-     "nitrogen": 3,
-     "pandemic": 3,
-     "aviation": 3,
-     "water": 3,
-     "medicines": 4
+     "nitrogen": 4,
+     "pandemic": 4,
+     "water": 4
     },
     "events": [
      "window",
@@ -10417,11 +10341,11 @@
     "teams": [
      {
       "company": "Kaldvik",
-      "tokens": 9.5,
+      "tokens": 6.675,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "surge"
+       "aviation": "late"
       },
       "log": [
        [
@@ -10435,18 +10359,17 @@
         "Build(A)"
        ],
        [
-        "Position(retire)",
-        "Ready"
+        "Position(retire)"
        ]
       ]
      },
      {
       "company": "Halvoy",
-      "tokens": 12.1875,
+      "tokens": 8.35,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "nitrogen": "late"
+       "nitrogen": "final"
       },
       "log": [
        [
@@ -10465,11 +10388,11 @@
      },
      {
       "company": "Fjordmark",
-      "tokens": 17.478125,
+      "tokens": 13.0925,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "nitrogen": "late"
+       "nitrogen": "final"
       },
       "log": [
        [
@@ -10491,7 +10414,7 @@
      },
      {
       "company": "Nodula",
-      "tokens": 22.1875,
+      "tokens": 16.05625,
       "charge": 8.5,
       "failed": false,
       "served": {
@@ -10517,11 +10440,11 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 17.0,
+      "tokens": 10.16,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "water": "surge"
+       "water": "final"
       },
       "log": [
        [
@@ -10541,7 +10464,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 13.35625,
+      "tokens": 11.516875,
       "charge": 4.0,
       "failed": false,
       "served": {
@@ -10563,28 +10486,28 @@
     ],
     "results": [
      {
-      "value": 0.5,
+      "value": -2.325,
       "ok": false
      },
      {
-      "value": 3.1875,
+      "value": -0.65,
+      "ok": false
+     },
+     {
+      "value": 4.0925,
       "ok": true
      },
      {
-      "value": 8.478125,
+      "value": 0.55625,
+      "ok": false
+     },
+     {
+      "value": 3.16,
       "ok": true
      },
      {
-      "value": 6.6875,
-      "ok": true
-     },
-     {
-      "value": 10.0,
-      "ok": true
-     },
-     {
-      "value": 2.35625,
-      "ok": true
+      "value": 0.516875,
+      "ok": false
      }
     ]
    }
@@ -10858,7 +10781,7 @@
     "teams": [
      {
       "company": "Aldersund",
-      "tokens": 1.06,
+      "tokens": 2.08,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -10877,7 +10800,7 @@
      },
      {
       "company": "Fjordmark",
-      "tokens": 4.836,
+      "tokens": 5.346,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -10899,7 +10822,7 @@
      },
      {
       "company": "Halvoy",
-      "tokens": 11.508,
+      "tokens": 13.038,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -10922,7 +10845,7 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 22.6,
+      "tokens": 26.8,
       "charge": 8.5,
       "failed": false,
       "served": {
@@ -10948,7 +10871,7 @@
      },
      {
       "company": "Nodula",
-      "tokens": 20.88,
+      "tokens": 24.66,
       "charge": 4.0,
       "failed": false,
       "served": {
@@ -10973,7 +10896,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 3.836,
+      "tokens": 4.346,
       "charge": 5.0,
       "failed": false,
       "served": {
@@ -10998,27 +10921,27 @@
     ],
     "results": [
      {
-      "value": -7.94,
+      "value": -6.92,
       "ok": false
      },
      {
-      "value": -4.164,
+      "value": -3.654,
       "ok": false
      },
      {
-      "value": 2.508,
+      "value": 4.038,
       "ok": true
      },
      {
-      "value": 7.1,
+      "value": 11.3,
       "ok": true
      },
      {
-      "value": 9.88,
+      "value": 13.66,
       "ok": true
      },
      {
-      "value": -8.164,
+      "value": -7.654,
       "ok": false
      }
     ]
@@ -11067,7 +10990,7 @@
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -11298,11 +11221,11 @@
    "expected": {
     "landed": {
      "nitrogen": 2,
-     "medicines": 2,
      "aviation": 2,
-     "water": 3,
+     "medicines": 3,
      "food": 4,
-     "pandemic": 4
+     "pandemic": 4,
+     "water": 4
     },
     "events": [
      "drought",
@@ -11312,10 +11235,13 @@
     "teams": [
      {
       "company": "Aldersund",
-      "tokens": -4,
+      "tokens": 8.8,
       "charge": 0.0,
       "failed": false,
-      "served": {},
+      "served": {
+       "medicines": "surge",
+       "pandemic": "final"
+      },
       "log": [
        [
         "Test",
@@ -11358,7 +11284,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 14.8,
+      "tokens": 12.675,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -11379,11 +11305,11 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 20.9,
+      "tokens": 16.76,
       "charge": 12.5,
       "failed": false,
       "served": {
-       "water": "late"
+       "water": "final"
       },
       "log": [
        [
@@ -11405,7 +11331,7 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 15.0,
+      "tokens": 12.0,
       "charge": 7.0,
       "failed": false,
       "served": {
@@ -11429,7 +11355,7 @@
      },
      {
       "company": "Nodula",
-      "tokens": 20.18,
+      "tokens": 22.73,
       "charge": 7.0,
       "failed": false,
       "served": {
@@ -11453,7 +11379,7 @@
     ],
     "results": [
      {
-      "value": -13.0,
+      "value": -0.2,
       "ok": false
      },
      {
@@ -11461,19 +11387,19 @@
       "ok": false
      },
      {
-      "value": 5.8,
+      "value": 3.675,
       "ok": true
      },
      {
-      "value": 1.4,
-      "ok": true
+      "value": -2.74,
+      "ok": false
      },
      {
-      "value": 1.0,
-      "ok": true
+      "value": -2.0,
+      "ok": false
      },
      {
-      "value": 6.18,
+      "value": 8.73,
       "ok": true
      }
     ]
@@ -11753,10 +11679,10 @@
     "landed": {
      "nitrogen": 1,
      "medicines": 1,
-     "food": 2,
-     "aviation": 3,
+     "pandemic": 3,
      "water": 3,
-     "pandemic": 4
+     "food": 4,
+     "aviation": 4
     },
     "events": [
      "abroad",
@@ -11766,11 +11692,11 @@
     "teams": [
      {
       "company": "Fjordmark",
-      "tokens": 14.1875,
+      "tokens": 14.35,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "food": "late"
+       "food": "final"
       },
       "log": [
        [
@@ -11791,11 +11717,11 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 1.3,
+      "tokens": 7.5,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "pandemic": "final"
+       "pandemic": "surge"
       },
       "log": [
        [
@@ -11815,11 +11741,11 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 12.0,
+      "tokens": 10.0,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "late"
+       "aviation": "final"
       },
       "log": [
        [
@@ -11841,7 +11767,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 22.35,
+      "tokens": 19.46,
       "charge": 9.0,
       "failed": false,
       "served": {
@@ -11866,12 +11792,12 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 13.905,
+      "tokens": 12.7575,
       "charge": 12.5,
       "failed": false,
       "served": {
        "medicines": "late",
-       "pandemic": "final"
+       "pandemic": "surge"
       },
       "log": [
        [
@@ -11891,11 +11817,11 @@
      },
      {
       "company": "Nodula",
-      "tokens": 18.0625,
+      "tokens": 16.45,
       "charge": 7.0,
       "failed": false,
       "served": {
-       "food": "late"
+       "food": "final"
       },
       "log": [
        [
@@ -11917,27 +11843,27 @@
     ],
     "results": [
      {
-      "value": 5.1875,
+      "value": 5.35,
       "ok": true
      },
      {
-      "value": -7.7,
+      "value": -1.5,
       "ok": false
      },
      {
-      "value": 3.0,
+      "value": 1.0,
       "ok": true
      },
      {
-      "value": 6.35,
+      "value": 3.46,
       "ok": true
      },
      {
-      "value": -5.595,
+      "value": -6.7425,
       "ok": false
      },
      {
-      "value": 4.0625,
+      "value": 2.45,
       "ok": true
      }
     ]
@@ -12083,10 +12009,15 @@
         "S"
        ]
       ],
-      "3": []
+      "3": [
+       [
+        "Position",
+        "grant"
+       ]
+      ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -12178,9 +12109,9 @@
      "food": 1,
      "nitrogen": 1,
      "pandemic": 2,
-     "medicines": 2,
+     "medicines": 3,
      "aviation": 3,
-     "water": 3
+     "water": 4
     },
     "events": [
      "regdelay",
@@ -12190,7 +12121,7 @@
     "teams": [
      {
       "company": "Fjordmark",
-      "tokens": 0.5,
+      "tokens": -1.316667,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -12211,7 +12142,7 @@
      },
      {
       "company": "Halvoy",
-      "tokens": 7.525,
+      "tokens": 5.980833,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -12234,7 +12165,7 @@
      },
      {
       "company": "Aldersund",
-      "tokens": 10.75,
+      "tokens": 8.2,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -12256,8 +12187,8 @@
      },
      {
       "company": "Nodula",
-      "tokens": -6,
-      "charge": 0.0,
+      "tokens": 3,
+      "charge": 3.0,
       "failed": false,
       "served": {},
       "log": [
@@ -12269,16 +12200,18 @@
        [
         "Build(S)"
        ],
-       []
+       [
+        "Position(grant)"
+       ]
       ]
      },
      {
       "company": "Grundstof",
-      "tokens": 16.8,
+      "tokens": 11.48,
       "charge": 9.5,
       "failed": false,
       "served": {
-       "water": "surge"
+       "water": "final"
       },
       "log": [
        [
@@ -12296,7 +12229,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 10.2,
+      "tokens": 8.383333,
       "charge": 5.0,
       "failed": false,
       "served": {
@@ -12320,27 +12253,27 @@
     ],
     "results": [
      {
-      "value": -8.5,
+      "value": -10.316667,
       "ok": false
      },
      {
-      "value": -1.475,
+      "value": -3.019167,
       "ok": false
      },
      {
-      "value": 1.75,
-      "ok": true
-     },
-     {
-      "value": -13.0,
+      "value": -0.8,
       "ok": false
      },
      {
-      "value": 0.3,
+      "value": -7.0,
       "ok": false
      },
      {
-      "value": -1.8,
+      "value": -5.02,
+      "ok": false
+     },
+     {
+      "value": -3.616667,
       "ok": false
      }
     ]
@@ -12381,13 +12314,18 @@
       ],
       "3": [
        [
+        "Bid",
+        "pandemic",
+        3
+       ],
+       [
         "Build",
         "C"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -12496,14 +12434,11 @@
        [
         "Build",
         "C"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -12589,14 +12524,11 @@
        [
         "Build",
         "C"
-       ],
-       [
-        "Ready"
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": [
       false
@@ -12607,10 +12539,10 @@
     "landed": {
      "nitrogen": 1,
      "food": 2,
-     "pandemic": 3,
+     "water": 2,
      "medicines": 3,
-     "aviation": 3,
-     "water": 3
+     "pandemic": 4,
+     "aviation": 4
     },
     "events": [
      "regdelay",
@@ -12620,12 +12552,12 @@
     "teams": [
      {
       "company": "Aldersund",
-      "tokens": 15.5,
+      "tokens": 12.0,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "pandemic": "surge",
-       "medicines": "surge"
+       "medicines": "late",
+       "pandemic": "final"
       },
       "log": [
        [
@@ -12638,17 +12570,19 @@
         "Build(S)"
        ],
        [
-        "Build(C)"
+        "Bid(pandemic)",
+        "Build(C)",
+        "WonBid"
        ]
       ]
      },
      {
       "company": "Kaldvik",
-      "tokens": 9.8,
+      "tokens": 6.4,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "late"
+       "aviation": "final"
       },
       "log": [
        [
@@ -12663,7 +12597,7 @@
      },
      {
       "company": "Fjordmark",
-      "tokens": 3.525,
+      "tokens": 1.980833,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -12684,7 +12618,7 @@
      },
      {
       "company": "Methanor",
-      "tokens": 13.525,
+      "tokens": 16.980833,
       "charge": 16.0,
       "failed": false,
       "served": {
@@ -12703,18 +12637,17 @@
        ],
        [
         "Position(corp)",
-        "Build(C)",
-        "Ready"
+        "Build(C)"
        ]
       ]
      },
      {
       "company": "Switchyard",
-      "tokens": 18.0,
+      "tokens": 11.6,
       "charge": 6.5,
       "failed": false,
       "served": {
-       "water": "surge"
+       "water": "late"
       },
       "log": [
        [
@@ -12733,7 +12666,7 @@
      },
      {
       "company": "Nodula",
-      "tokens": 10.5,
+      "tokens": 13.683333,
       "charge": 12.5,
       "failed": false,
       "served": {
@@ -12752,35 +12685,34 @@
        ],
        [
         "Position(grant)",
-        "Build(C)",
-        "Ready"
+        "Build(C)"
        ]
       ]
      }
     ],
     "results": [
      {
-      "value": 6.5,
+      "value": 3.0,
       "ok": true
      },
      {
-      "value": 0.8,
+      "value": -2.6,
       "ok": false
      },
      {
-      "value": -5.475,
+      "value": -7.019167,
       "ok": false
      },
      {
-      "value": -9.475,
+      "value": -6.019167,
       "ok": false
      },
      {
-      "value": 4.5,
-      "ok": true
+      "value": -1.9,
+      "ok": false
      },
      {
-      "value": -9.0,
+      "value": -5.816667,
       "ok": false
      }
     ]
@@ -12829,7 +12761,7 @@
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -12910,11 +12842,16 @@
        ],
        [
         "Ready"
+       ],
+       [
+        "Bid",
+        "aviation",
+        3
        ]
       ]
      },
      "plant_states": [
-      "idle"
+      "dayjob"
      ],
      "ally_answers": []
     },
@@ -13072,7 +13009,7 @@
     "teams": [
      {
       "company": "Fjordmark",
-      "tokens": 10.5,
+      "tokens": 16.25,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -13116,7 +13053,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 7.5,
+      "tokens": 8.2,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -13135,13 +13072,15 @@
        ],
        [
         "Build(A)",
-        "Ready"
+        "Ready",
+        "Bid(aviation)",
+        "WonBid"
        ]
       ]
      },
      {
       "company": "Nodula",
-      "tokens": 12.85,
+      "tokens": 14.475,
       "charge": 6.0,
       "failed": false,
       "served": {
@@ -13167,7 +13106,7 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 18.35,
+      "tokens": 15.46,
       "charge": 9.5,
       "failed": false,
       "served": {
@@ -13190,7 +13129,7 @@
      },
      {
       "company": "Switchyard",
-      "tokens": 9.7125,
+      "tokens": 6.865,
       "charge": 3.0,
       "failed": false,
       "served": {
@@ -13214,7 +13153,7 @@
     ],
     "results": [
      {
-      "value": 1.5,
+      "value": 7.25,
       "ok": true
      },
      {
@@ -13222,19 +13161,19 @@
       "ok": false
      },
      {
-      "value": -1.5,
+      "value": -0.8,
       "ok": false
      },
      {
-      "value": -0.15,
-      "ok": false
-     },
-     {
-      "value": 1.85,
+      "value": 1.475,
       "ok": true
      },
      {
-      "value": -0.2875,
+      "value": -1.04,
+      "ok": false
+     },
+     {
+      "value": -3.135,
       "ok": false
      }
     ]

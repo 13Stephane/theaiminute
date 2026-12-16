@@ -1,14 +1,14 @@
-"""The Prepared Plant: rules v0.1 as data. Every number here is a calibration parameter."""
+"""The Prepared Plant: rules v0.2 as data (v0.1: warm plant free, band 1, late share 0.75, pools 18/22/11/9/8/12). Every number here is a calibration parameter."""
 
 # Needs: odds in sixths per round (R1=2029, R2=2033, R3=2037); D = surge pool in tokens.
 # A need whose market a team made pays D * (1 + mm_pool_growth) to everyone it serves.
 NEEDS = {
-    'food':      dict(name='Maize breadbasket failure', odds=[0, 2, 3], D=18, mandate=False),
-    'nitrogen':  dict(name='Gas price shock', odds=[1, 2, 2], D=22, mandate=False),
-    'pandemic':  dict(name='Pandemic surge', odds=[0, 1, 2], D=11, mandate=True),
-    'medicines': dict(name='Critical medicines shortage', odds=[1, 2, 3], D=9, mandate=True),
-    'aviation':  dict(name='Aviation fuel mandate step', odds=[1, 2, 3], D=8, mandate=True),
-    'water':     dict(name='Drought and pollutant limits', odds=[0, 2, 3], D=12, mandate=False),
+    'food':      dict(name='Maize breadbasket failure', odds=[0, 2, 3], D=23, mandate=False),
+    'nitrogen':  dict(name='Gas price shock', odds=[1, 2, 2], D=29, mandate=False),
+    'pandemic':  dict(name='Pandemic surge', odds=[0, 1, 2], D=14, mandate=True),
+    'medicines': dict(name='Critical medicines shortage', odds=[1, 2, 3], D=12, mandate=True),
+    'aviation':  dict(name='Aviation fuel mandate step', odds=[1, 2, 3], D=10, mandate=True),
+    'water':     dict(name='Drought and pollutant limits', odds=[0, 2, 3], D=16, mandate=False),
 }
 
 PATHWAYS = {
@@ -48,11 +48,11 @@ DEFAULT = dict(
     cost_build=dict(P=2, S=4, A=2, C=2),
     rent_cost=2, rent_slots_S=3, rent_slots_C=2,
     test_cost_inc=0, test_cost_spin=0, scout_cost=1, ready_cost=1, pivot_cost=2,
-    mm_cost=1, mm_pool_growth=0.5, contract_fee=2, contract_weight=3, band=1,
-    carry_idle=2, crowd_threshold=4, crowd_cost=1, food_spike=1, drought_hit=1,
+    mm_cost=1, mm_pool_growth=0.5, contract_fee=2, contract_weight=3, band=2,
+    carry_idle=2, carry_warm=1, crowd_threshold=4, crowd_cost=1, food_spike=1, drought_hit=1,
     ally_cut=0.15, ally_cut_ip=0.05, ally_board_cost=1, corp_cut=0.15, cap_floor=0.2,
     arch_capture=1.0, arch_std_penalty=2, ip_weight=2.0, multi_factor=0.5, dis_c_discount=1,
-    late_share=0.75, final_share=0.4, market_income=2, market_income_needs_service=True, platform_landing=0.5,
+    late_share=0.35, final_share=0.4, market_income=2, market_income_needs_service=True, platform_landing=0.5,
     pull_open_factor=1.0,
     raise_amt=dict(vc=5, corp=3, grant=3, found=2), raise_charge=dict(vc=1.3, corp=1.0, grant=1.0, found=1.0),
     funding_window_bonus=1, us_offer=2, foreign_cost=1,

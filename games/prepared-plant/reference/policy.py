@@ -29,13 +29,21 @@ class Policy:
     def scale_state(self, w, t):
         s = self.sign(w, t)
         if s:
-            return 'idle' if s > 0 else 'dayjob'
+            # informed: start on the day job; warm() decides when to warm it,
+            # which costs less than idling
+            return 'dayjob'
         return self.g['sstate']
 
-    def warm(self, w, t):
-        s = self.sign(w, t)
-        if s:
-            return s > 0
+    def odds_now(self, w, t, r):
+        """With the band known: the best sixths any of the team's needs has this round."""
+        from rules import NEEDS
+        return max((NEEDS[n]['odds'][r - 1] + w.band[n] for n in t.needs if n not in w.landed), default=0)
+
+    def warm(self, w, t, r=1):
+        if t.band_known and t.needs:
+            # informed: be warm in a round only when the need's known odds
+            # that round make a landing likely enough to pay for readiness
+            return self.odds_now(w, t, r) >= 2
         return self.g['warm']
 
     def accept_ally(self, w, me, other):
@@ -113,7 +121,7 @@ class Policy:
                 add(('Rent', k), P['rent_cost'])
             else:
                 add(('Ally', k), P['ally_board_cost'])
-        if self.warm(w, t) and ((t.comp['S'] == 'own' and t.s_state != 'warm' and t.s_loc is not None)
+        if self.warm(w, t, r) and ((t.comp['S'] == 'own' and t.s_state != 'warm' and t.s_loc is not None)
                           or (t.comp['S'] == 'ally' and not t.ally_s_warm)):
             add(('Ready',), 0 if (t.cfg.get('ready_free') and t.comp['S'] == 'own') else P['ready_cost'])
         if not g['dealfirst']:

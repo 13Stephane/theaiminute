@@ -553,7 +553,9 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
   const readyCost = co.ready_free ? 0 : P.ready_cost;
   add({
     id: "Ready", card: "Ready", label: "Ready", cost: String(readyCost), pick: null, targets: [],
-    note: "A warm plant is ready to serve the day a need lands",
+    note: P.carry_warm
+      ? `A warm plant is ready to serve the day a need lands. It gives up its day job and costs ${P.carry_warm} a year to keep warm`
+      : "A warm plant is ready to serve the day a need lands",
     off: t.comp.S === "rent" ? "A rented plant is already ready" : t.comp.S === "own" && t.s_state === "warm" ? "Your plant is already warm"
       : t.comp.S === "ally" && t.ally_s_warm ? "Your partner's plant is already warm" : t.comp.S === null && !builds.some((x) => x.id === "S") ? "No plant to ready" : poor(readyCost) ? "Not enough tokens" : null,
   });
