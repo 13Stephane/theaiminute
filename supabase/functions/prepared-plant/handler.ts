@@ -5,7 +5,8 @@
 // GET  /api/rooms                      facilitator: every room, with its codes
 // GET  /api/state[?room=<id>]          role-filtered: wall, team or console
 // GET  /api/debrief?room=<id>[&runs=n] facilitator, after the reckoning
-// POST /api/room/create                facilitator {name, seed?, plan_minutes?, teams:[{id,name,company,size}]}
+// POST /api/room/create                facilitator {name, seed?, plan_minutes?, teams:[{id,name,company,size,bot?}]}
+//                                      bot: "novice" | "solid" | "strong" makes a bot table: it seals at once and plays itself
 // POST /api/room/join                  team {seat, device}
 // POST /api/team/seal                  team {path, stance}, in setup only
 // POST /api/round/open                 facilitator {room}: the next round's Plan starts
@@ -53,7 +54,9 @@ import {
   toActions,
   type TeamRow,
   wallView,
+  withBots,
 } from "./game.ts";
+import { genesFor, type Level, LEVELS } from "./bots.ts";
 import RULES_JSON from "./rules.json" with { type: "json" };
 import { dealTeam } from "./memos.ts";
 import { debrief, RUNS } from "./debrief.ts";
@@ -61,7 +64,7 @@ import { debrief, RUNS } from "./debrief.ts";
 export const RULES = RULES_JSON as unknown as Rules;
 
 // Shown by /api/health and on the console, to tell what is live. Raise it on every deploy.
-export const BUILD = "pp-0.4";
+export const BUILD = "pp-0.5";
 
 export type Table = "rooms" | "teams" | "seats" | "rounds" | "submissions" | "estimates" | "memo_deals" | "decision_taps" | "tabled" | "events_log";
 export type Row = Record<string, unknown>;
@@ -239,13 +242,14 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     }
     if (route === "POST /api/room/create") {
       onlyF();
-      const teams = body.teams as { id: string; name: string; company: string; size: number }[];
+      const teams = body.teams as { id: string; name: string; company: string; size: number; bot?: string | null }[];
       if (!Array.isArray(teams) || teams.length < 1 || teams.length > Object.keys(RULES.companies).length) fail(400, "A room needs one to eight teams.");
       const ids = new Set<string>(), cos = new Set<string>();
       for (const t of teams) {
         if (!t || !ID_RE.test(String(t.id)) || ids.has(t.id)) fail(400, "Each team needs its own id: lowercase letters, digits and dashes.");
         if (!(t.company in RULES.companies) || cos.has(t.company)) fail(400, "Each team needs its own company from the rules.");
         if (t.size !== 3 && t.size !== 4) fail(400, "A team has three or four players.");
+        if (t.bot != null && !(LEVELS as readonly string[]).includes(t.bot)) fail(400, "A bot is novice, solid or strong.");
         ids.add(t.id);
         cos.add(t.company);
       }
@@ -258,7 +262,12 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       };
       await db.insert("rooms", room);
       for (const [ord, t] of teams.entries()) {
-        await db.insert("teams", { room_id: id, id: t.id, name: String(t.name ?? t.id).slice(0, 40), company: t.company, size: t.size, ord, path: null, stance: null, sealed_at: null });
+        const row: TeamRow = { room_id: id, id: t.id, name: String(t.name ?? t.id).slice(0, 40), company: t.company, size: t.size, ord, path: null, stance: null, sealed_at: null };
+        if (t.bot) {
+          const g = genesFor(RULES, t.company, t.bot as Level, seed, ord);
+          Object.assign(row, { bot: t.bot, path: g.path, stance: g.stance, sealed_at: now });
+        }
+        await db.insert("teams", row);
       }
       await log(db, id, now, "facilitator", "create", { seed, teams: teams.map((t) => t.id) });
       const b = await bundle(db, id);
@@ -271,7 +280,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
     // ---- the views
     if (route === "GET /api/state") {
-      if (isF) return reply({ role: "facilitator", ...consoleView(RULES, b, await codesOf(deps.pepper, b)) });
+      if (isF) return reply({ role: "facilitator", ...consoleView(RULES, withBots(RULES, b), await codesOf(deps.pepper, b)) });
       if (who.role === "wall") return reply({ role: "wall", ...wallView(RULES, b) });
       return reply({ role: "team", ...teamView(RULES, b, who.team) });
     }
@@ -279,18 +288,16 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       onlyF();
       if (room.phase !== "done") fail(409, "The debrief opens after the 2040 reckoning.");
       const runs = Math.max(0, Math.min(RUNS, Number(url.searchParams.get("runs") ?? RUNS) || 0));
-      return reply(debrief(RULES, b, runs));
+      return reply(debrief(RULES, withBots(RULES, b), runs));
     }
 
     // ---- teams
     const myTeam = () => {
-      if (who.role === "team") return b.teams.find((t) => t.id === who.team)!;
-      if (isF) {
-        const t = b.teams.find((t) => t.id === body.team);
-        if (!t) fail(404, "No such team.");
-        return t!;
-      }
-      return fail(403, "The wall cannot do this.");
+      const t = who.role === "team" ? b.teams.find((t) => t.id === who.team) : isF ? b.teams.find((t) => t.id === body.team) : undefined;
+      if (!isF && who.role !== "team") return fail(403, "The wall cannot do this.");
+      if (!t) return fail(404, "No such team.");
+      if (t.bot) fail(409, "A bot plays this table.");
+      return t;
     };
     const seatOf = (t: TeamRow) => {
       const s = String(body.seat ?? "");
@@ -398,7 +405,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       await db.upsert("rounds", { room_id: room.id, round: next, opened_at: now, deadline, locked_at: null, steps: [] });
       // deal each seat its memo for the round, from the state the round starts in
       const { world: w } = replay(RULES, b, { round: next, applied: 0, reckoned: false });
-      const dealt = w ? b.teams.flatMap((t, i) => dealTeam(RULES, w, i, t, next)) : [];
+      const dealt = w ? b.teams.flatMap((t, i) => t.bot ? [] : dealTeam(RULES, w, i, t, next)) : [];
       for (const m of dealt) await db.upsert("memo_deals", m);
       await log(db, room.id, now, "facilitator", "open", { round: next, memos: dealt.map((m) => `${m.team_id}:${m.memo_key}`) });
       return reply({ ok: true, round: next, deadline });

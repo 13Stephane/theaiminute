@@ -48,6 +48,8 @@ const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-
 const qs = new URLSearchParams(location.search);
 let codes = store.get("console.codes"), roomId = qs.get("room") || store.get("console.room"), D = null, err = "", part = 0;
 const PARTS = ["Odds and outcome", "Calibration", "What reached the lead", "How each lead ran it"];
+const BOT = { novice: "bot, novice", solid: "bot, solid", strong: "bot, strong" };
+const label = (t) => t.name + (t.bot ? " (" + BOT[t.bot] + ")" : "");
 const QUAD = {
   earned: "Good odds, won", unlucky: "Good odds, lost", lucky: "Long odds, won", expected: "Long odds, lost",
 };
@@ -57,6 +59,9 @@ async function load() {
   if (!codes || !roomId) return render();
   try {
     D = await api(codes, "GET", "/api/debrief?room=" + encodeURIComponent(roomId));
+    // bot tables give no estimates, read no memos and answer no taps: parts 2 to 4 are about people
+    const bots = new Set(D.quality.filter((q) => q.bot).map((q) => q.id));
+    for (const k of ["calibration", "facts", "taps"]) D[k] = D[k].filter((t) => !bots.has(t.id));
     err = "";
   } catch (e) {
     err = e.status === 409 ? "The debrief opens after the 2040 reckoning. Apply it on the console first." : e.message;
@@ -87,12 +92,12 @@ function oddsChart(q, high) {
   const ticks = [0, .25, .5, .75, 1];
   const dot = (t) => {
     const cx = x(t.odds), cy = pos.get(t.id);
-    const tip = `${t.name}: odds ${pct(t.odds)} over ${D.runs} replays, mean value ${tok(t.meanValue)}. ${t.won ? "Succeeded" : "Did not succeed"}, value ${tok(t.value)}.`;
+    const tip = `${label(t)}: odds ${pct(t.odds)} over ${D.runs} replays, mean value ${tok(t.meanValue)}. ${t.won ? "Succeeded" : "Did not succeed"}, value ${tok(t.value)}.`;
     const right = cx < W - 260;
     return `<g class="mark" data-tip="${esc(tip)}">
       <circle cx="${cx}" cy="${cy}" r="18" fill="transparent"/>
       <circle cx="${cx}" cy="${cy}" r="9" fill="${t.won ? "var(--ink)" : "var(--card)"}" stroke="var(--ink)" stroke-width="2.5"/>
-      <text x="${right ? cx + 16 : cx - 16}" y="${cy + 6}" text-anchor="${right ? "start" : "end"}" style="font-size:18px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">${esc(t.name)}</text></g>`;
+      <text x="${right ? cx + 16 : cx - 16}" y="${cy + 6}" text-anchor="${right ? "start" : "end"}" style="font-size:18px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">${esc(label(t))}</text></g>`;
   };
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Each team's odds before the dice against whether it succeeded">
     <rect x="${x(high)}" y="${T}" width="${x(1) - x(high)}" height="${mid - T}" fill="var(--off)"/>
@@ -113,11 +118,11 @@ function oddsChart(q, high) {
 function partOdds() {
   const q = D.quality;
   return `<h1>Was it the decision or the dice?</h1>
-    <p class="lede">We replayed the game ${D.runs} times with fresh dice, every team sending exactly what it sent. A team's odds are the share of those games it succeeds in. Right of the line, the choices gave better than even odds.</p>
+    <p class="lede">We replayed the game ${D.runs} times with fresh dice, every team sending exactly what it sent${D.quality.some((t) => t.bot) ? " and every bot playing its strategy against the dice it meets" : ""}. A team's odds are the share of those games it succeeds in. Right of the line, the choices gave better than even odds.</p>
     <section class="panel">${oddsChart(q, D.high)}
       <div class="legend"><span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="var(--ink)"/></svg>Succeeded</span><span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#fff" stroke="var(--ink)" stroke-width="2.5"/></svg>Did not</span></div></section>
     <section class="panel" style="margin-top:20px"><table><thead><tr><th>Team</th><th class="n">Odds before the dice</th><th class="n">Mean value</th><th class="n">Value created</th><th>Result</th><th>Quadrant</th></tr></thead><tbody>
-    ${q.map((t) => `<tr><td>${esc(t.name)}</td><td class="n">${pct(t.odds)}</td><td class="n">${tok(t.meanValue)}</td><td class="n">${tok(t.value)}</td><td>${t.won ? '<span class="ok">Succeeded</span>' : "Did not succeed" + (t.why ? " (" + esc(t.why) + ")" : "")}</td><td>${QUAD[t.quadrant]}</td></tr>`).join("")}
+    ${q.map((t) => `<tr><td>${esc(label(t))}</td><td class="n">${pct(t.odds)}</td><td class="n">${tok(t.meanValue)}</td><td class="n">${tok(t.value)}</td><td>${t.won ? '<span class="ok">Succeeded</span>' : "Did not succeed" + (t.why ? " (" + esc(t.why) + ")" : "")}</td><td>${QUAD[t.quadrant]}</td></tr>`).join("")}
     </tbody></table></section>`;
 }
 

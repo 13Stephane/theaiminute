@@ -37,6 +37,7 @@ th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .codes{font-family:var(--serif);font-size:28px;font-weight:700;letter-spacing:.08em}
 .form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .wrap{max-width:1100px;margin:0 auto;padding:28px}
+.botTag{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:var(--learn-soft);color:var(--learn-ink);font-weight:600}
 .sent{color:var(--deal);font-weight:600} .part{color:var(--build-ink);font-weight:600} .not{color:var(--pivot);font-weight:600}
 </style>
 </head>
@@ -49,6 +50,9 @@ const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-
 <script>
 let codes = store.get("console.codes"), roomId = store.get("console.room"), S = null, rooms = null, err = "", msg = "", busy = false, shown = "";
 let setup = { name: "The Prepared Plant", seed: "", plan: 8, teams: [] };
+// Who plays a table: people on phones, or a bot (supabase/functions/prepared-plant/bots.ts)
+const BOT_CHOICES = [["", "People"], ["novice", "Bot, novice"], ["solid", "Bot, solid"], ["strong", "Bot, strong"]];
+const botName = (lvl) => (BOT_CHOICES.find(([v]) => v === lvl) || [, "Bot"])[1];
 const STEP_TEXT = {
   events: "The event's effects and offers", choose: "The actions each team sent, checked against its stance",
   pivots: "Pivots and position moves", builds: "Builds, board alliances, readying, then rentals", alliances: "Team alliances",
@@ -92,7 +96,7 @@ const act = {
   count(n) {
     act.keep();
     n = Math.max(1, Math.min(8, Number(n) || 1));
-    while (setup.teams.length < n) setup.teams.push({ name: "Table " + (setup.teams.length + 1), company: "", size: 4 });
+    while (setup.teams.length < n) setup.teams.push({ name: "Table " + (setup.teams.length + 1), company: "", size: 4, bot: "" });
     setup.teams.length = n;
     render();
   },
@@ -103,12 +107,12 @@ const act = {
     const sh = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
     const n = setup.teams.length || 6;
     const pool = [...sh(inc).slice(0, Math.ceil(n / 2)), ...sh(spin).slice(0, Math.floor(n / 2))];
-    setup.teams = pool.map((co, i) => ({ name: (setup.teams[i] && setup.teams[i].name) || "Table " + (i + 1), company: co, size: (setup.teams[i] && setup.teams[i].size) || 4 }));
+    setup.teams = pool.map((co, i) => ({ name: (setup.teams[i] && setup.teams[i].name) || "Table " + (i + 1), company: co, size: (setup.teams[i] && setup.teams[i].size) || 4, bot: (setup.teams[i] && setup.teams[i].bot) || "" }));
     render();
   },
   set(i, k, v) { setup.teams[i][k] = k === "size" ? Number(v) : v; },
   create() {
-    const teams = setup.teams.map((t, i) => ({ id: "t" + (i + 1), name: t.name || "Table " + (i + 1), company: t.company, size: t.size }));
+    const teams = setup.teams.map((t, i) => ({ id: "t" + (i + 1), name: t.name || "Table " + (i + 1), company: t.company, size: t.size, ...(t.bot ? { bot: t.bot } : {}) }));
     if (teams.some((t) => !t.company)) { toast("Each table needs a company.", true); return; }
     const body = { name: $("#rn").value, plan_minutes: Number($("#rp").value) || 8, teams };
     const seed = $("#rs").value.trim();
@@ -149,7 +153,7 @@ function codeView() {
 }
 
 function roomsView() {
-  if (!setup.teams.length) for (let i = 0; i < 6; i++) setup.teams.push({ name: "Table " + (i + 1), company: "", size: 4 });
+  if (!setup.teams.length) for (let i = 0; i < 6; i++) setup.teams.push({ name: "Table " + (i + 1), company: "", size: 4, bot: "" });
   const cos = ["Halvoy", "Kaldvik", "Aldersund", "Fjordmark", "Nodula", "Grundstof", "Methanor", "Switchyard"];
   return `<div class="wrap" style="display:flex;flex-direction:column;gap:20px">
     <h1 class="serif" style="font-size:30px">Rooms</h1>
@@ -161,9 +165,10 @@ function roomsView() {
         <label class="field"><span>Seed (blank: random)</span><input id="rs" inputmode="numeric" value="${esc(setup.seed)}"></label>
         <label class="field"><span>Plan minutes</span><input id="rp" inputmode="numeric" value="${esc(setup.plan)}"></label>
         <label class="field"><span>Tables</span><select id="rt" onchange="act.count(this.value)">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<option${n === setup.teams.length ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
-      <table><thead><tr><th>Table</th><th>Company, dealt</th><th>Players</th><th></th></tr></thead><tbody>
+      <table><thead><tr><th>Table</th><th>Company, dealt</th><th>Played by</th><th>Players</th><th></th></tr></thead><tbody>
         ${setup.teams.map((t, i) => `<tr><td><input aria-label="Table name" value="${esc(t.name)}" oninput="act.set(${i},'name',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px;padding:0 10px"></td>
           <td><select aria-label="Company" onchange="act.set(${i},'company',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px"><option value="">Pick</option>${cos.map((c) => `<option${c === t.company ? " selected" : ""}>${c}</option>`).join("")}</select></td>
+          <td><select aria-label="Played by" onchange="act.set(${i},'bot',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px">${BOT_CHOICES.map(([v, l]) => `<option value="${v}"${(t.bot || "") === v ? " selected" : ""}>${l}</option>`).join("")}</select></td>
           <td><select aria-label="Players" onchange="act.set(${i},'size',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px"><option${t.size === 4 ? " selected" : ""}>4</option><option${t.size === 3 ? " selected" : ""}>3</option></select></td>
           <td>${setup.teams.length > 1 ? `<button class="btn" style="min-height:40px" onclick="act.drop(${i})" aria-label="Remove ${esc(t.name || "this table")}">Remove</button>` : ""}</td></tr>`).join("")}
       </tbody></table>
@@ -194,10 +199,11 @@ function roomView() {
   const teamRows = teams.map((t, i) => {
     const sub = subs.find((s) => s.team_id === t.id);
     const wt = w ? w.teams[i] : null;
-    const status = r.phase === "setup" ? (t.sealed_at ? '<span class="sent">Sealed</span>' : '<span class="not">Not sealed</span>')
+    const status = t.bot ? (r.phase === "setup" ? '<span class="sent">Sealed by the bot</span>' : sub ? '<span class="sent">Sent by the bot</span>' : '<span class="part">The bot decides at step 2</span>')
+      : r.phase === "setup" ? (t.sealed_at ? '<span class="sent">Sealed</span>' : '<span class="not">Not sealed</span>')
       : sub ? (sub.cards.length >= 3 ? '<span class="sent">Sent</span>' : `<span class="part">${sub.cards.length} of 3</span>`)
       : `<span class="not">Not sent${lockLeft ? " · " + lockLeft : ""}</span>`;
-    return `<tr><td><b>${esc(t.name)}</b><div class="small muted">${esc((S.teams.find((x) => x.id === t.id) || {}).companyName || t.company)} · code ${esc(S.codes.teams[t.id])} · <a href="${esc(joinLink(t.id))}" target="_blank" rel="noopener">join link</a></div><div class="small muted">Seats: ${t.joined.map((j) => SEAT_NAMES[j.seat]).join(", ") || "none yet"} · lead ${SEAT_NAMES[t.lead]}</div>${t.memos && t.memos.length ? `<div class="small muted">Memos: ${esc(t.memos.join(", "))}</div>` : ""}</td>
+    return `<tr><td><b>${esc(t.name)}</b><div class="small muted">${esc((S.teams.find((x) => x.id === t.id) || {}).companyName || t.company)}${t.bot ? "" : ` · code ${esc(S.codes.teams[t.id])} · <a href="${esc(joinLink(t.id))}" target="_blank" rel="noopener">join link</a>`}</div>${t.bot ? `<div class="small"><span class="botTag">${esc(botName(t.bot))}</span></div>` : `<div class="small muted">Seats: ${t.joined.map((j) => SEAT_NAMES[j.seat]).join(", ") || "none yet"} · lead ${SEAT_NAMES[t.lead]}</div>`}${t.memos && t.memos.length ? `<div class="small muted">Memos: ${esc(t.memos.join(", "))}</div>` : ""}</td>
       <td>${t.path ? esc(S.names.pathways[wt ? wt.path : t.path]) + " · " + esc(S.names.stances[t.stance]) : "—"}</td>
       <td>${wt ? tok(wt.tokens) : "—"}</td>
       <td>${sub ? esc(sub.cards.map(cardText).join(" · ")) || "—" : "—"}${sub && sub.by === "facilitator" ? ' <span class="small muted">(sent by you)</span>' : ""}</td>

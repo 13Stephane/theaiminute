@@ -219,7 +219,7 @@ export function setPath(t: Team, path: string, rules: Rules, rng: Mulberry32, ke
   t.band_known = false;
 }
 
-function req(t: Team): readonly Key[] {
+export function req(t: Team): readonly Key[] {
   return t.platform ? REQ_PLATFORM : REQ;
 }
 

@@ -3,6 +3,8 @@
 //   1. quality   each team's odds before the dice: the whole game replayed
 //                with fresh seeds, every team's submissions as sent, and the
 //                share of replays the team succeeds in; against what happened.
+//                A bot table decides again inside each replay, from the dice it
+//                meets, so its odds are its strategy's, not one set of actions'.
 //   2. calibration  per team and round: each seat's estimate, the lead's team
 //                estimate, the informed odds (with the hidden band and the
 //                event deck), and whether the need landed by 2037.
@@ -65,6 +67,7 @@ export function debrief(rules: Rules, b: Bundle, runs = RUNS) {
       id: t.id,
       name: t.name,
       company: t.company,
+      bot: t.bot ?? null,
       odds: num(odds),
       meanValue: num(runs ? sums[i] / runs : 0),
       won: results[i].ok,

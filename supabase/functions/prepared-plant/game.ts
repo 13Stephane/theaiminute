@@ -6,6 +6,7 @@
 // come out the same.
 
 import { type Action, eventOddsMod, type Key, type Policy, type RoundCtx, type Rules, STEPS, type Team, World } from "./engine.ts";
+import { Bot, genesFor, type Level } from "./bots.ts";
 import { Mulberry32 } from "./prng.ts";
 
 export const YEARS = [2029, 2033, 2037, 2040]; // R1, R2, R3, the reckoning
@@ -114,6 +115,7 @@ export type TeamRow = {
   path: string | null;
   stance: string | null;
   sealed_at: string | null;
+  bot?: Level | null; // a bot table: it seals at create and plays inside the replay
 };
 export type SeatRow = { room_id: string; team_id: string; seat: string; device: string; joined_at: string };
 export type RoundRow = {
@@ -282,7 +284,7 @@ export function replay(rules: Rules, b: Bundle, upto: Progress, keep = true): Re
       const a = toActions(rules, teams, t, s.cards);
       acts[s.round] = Array.isArray(a) ? a : [];
     }
-    return new LivePolicy(t.path!, t.stance!, acts, subs, ids);
+    return t.bot ? new Bot(t.company, genesFor(rules, t.company, t.bot, b.room.seed, t.ord), "bot-" + t.bot) : new LivePolicy(t.path!, t.stance!, acts, subs, ids);
   });
   const w = new World(teams.map((t, i) => [t.company, pols[i]]), rules, new Mulberry32(b.room.seed));
   const adjust = (round: number, after: number) => {
@@ -296,7 +298,9 @@ export function replay(rules: Rules, b: Bundle, upto: Progress, keep = true): Re
   let ctx: RoundCtx | null = null, snapshots: Snapshot[] = [];
   for (let r = 1; r <= Math.min(3, upto.round); r++) {
     w.round = r;
-    pols.forEach((p) => p.round = r);
+    pols.forEach((p) => {
+      if (p instanceof LivePolicy) p.round = r;
+    });
     ctx = w.beginRound(r);
     snapshots = [];
     const n = r < upto.round ? STEPS.length : upto.applied;
@@ -312,6 +316,34 @@ export function replay(rules: Rules, b: Bundle, upto: Progress, keep = true): Re
     snapshots = keep ? [snapshot(w)] : [];
   }
   return { world: w, ctx, snapshots };
+}
+
+// What the bot tables sent, as submission rows (by "bot"), from a world
+// replayed past their choose steps. Ally targets come back as team ids.
+export function botSubmissions(b: Bundle, w: World | null): SubmissionRow[] {
+  if (!w) return [];
+  const teams = [...b.teams].sort((x, y) => x.ord - y.ord);
+  const out: SubmissionRow[] = [];
+  teams.forEach((t, i) => {
+    const p = w.pols[i];
+    if (!t.bot || !(p instanceof Bot)) return;
+    for (const [r, acts] of Object.entries(p.sent)) {
+      const cards = acts.map((a) => {
+        const [card, x, y] = a;
+        const target = card === "Ally" && typeof x === "number" ? teams[x].id : x === undefined ? undefined : String(x);
+        return { card, seat: cardOwner(t.size, card), ...(target !== undefined ? { target } : {}), ...(card === "Bid" ? { amount: y as number } : {}) } as Card;
+      });
+      out.push({ room_id: b.room.id, team_id: t.id, round: Number(r), cards, plant_state: "idle", foreign: p.accept_foreign, us: p.accept_us, allies: [], by: "bot", at: "" });
+    }
+  });
+  return out;
+}
+
+// The bundle with the bot tables' actions in it, for the console and the debrief.
+export function withBots(rules: Rules, b: Bundle): Bundle {
+  if (!b.teams.some((t) => t.bot)) return b;
+  const { world } = replay(rules, b, progressOf(b.room), false);
+  return { ...b, submissions: [...b.submissions.filter((s) => !b.teams.find((t) => t.id === s.team_id)?.bot), ...botSubmissions(b, world)] };
 }
 
 export type Snapshot = ReturnType<typeof snapshot>;
@@ -447,7 +479,8 @@ export function wallView(rules: Rules, b: Bundle) {
       companyName: COMPANY_NAMES[t.company] ?? t.company,
       kind: rules.companies[t.company].kind,
       sealed: !!t.sealed_at,
-      submitted: b.submissions.some((s) => s.team_id === t.id && s.round === b.room.round),
+      submitted: !!t.bot || b.submissions.some((s) => s.team_id === t.id && s.round === b.room.round),
+      bot: t.bot ?? null,
     })),
     moves,
     movesYear,
