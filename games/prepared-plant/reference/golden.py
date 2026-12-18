@@ -19,7 +19,8 @@ class Script:
 
 def summary(w):
     return dict(landed=w.landed, events=w.events, teams=[dict(company=t.co, tokens=round(t.tokens, 6), charge=t.charge, failed=t.failed,
-               served={k: v for k, v in t.ready_at_landing.items()}, log=t.log) for t in w.teams], results=[dict(value=round(r['value'], 6), ok=r['ok']) for r in w.results()])
+               served={k: v for k, v in t.ready_at_landing.items()}, log=t.log,
+               ledger=[[e[0], e[1], e[2], round(e[3], 6)] for e in t.ledger]) for t in w.teams], results=[dict(value=round(r['value'], 6), ok=r['ok']) for r in w.results()])
 
 games = []
 for g in range(30):

@@ -291,7 +291,7 @@ export function replay(rules: Rules, b: Bundle, upto: Progress, keep = true): Re
     for (const o of overrides) {
       if (o.round === round && o.after === after) {
         const i = ids.indexOf(o.team);
-        if (i >= 0) w.teams[i].tokens += o.tokens;
+        if (i >= 0) w.book(w.teams[i], o.tokens, "adjustment", "correction");
       }
     }
   };

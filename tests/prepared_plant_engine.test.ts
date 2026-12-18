@@ -80,9 +80,16 @@ function check(w: World, exp: GoldenExpected, g: number) {
     assertEquals(t.failed, e.failed, at + " failed");
     assertEquals(JSON.stringify(t.ready_at_landing), JSON.stringify(e.served), at + " served");
     assertEquals(t.log, e.log, at + " log");
+    // the ledger: the same movements, in the same order, by the same amounts
+    assertEquals(t.ledger.length, e.ledger.length, at + " ledger length");
+    t.ledger.forEach((x, k) => {
+      assertEquals(x.slice(0, 3), e.ledger[k].slice(0, 3), `${at} ledger ${k}`);
+      near(x[3], e.ledger[k][3] as number, `${at} ledger ${k} amount`);
+    });
   });
   w.results().forEach((r, i) => {
     near(r.value, exp.results[i].value, `game ${g} result ${i} value`);
+    near(r.ledger.reduce((sum, x) => sum + x[3], 0), r.value, `game ${g} result ${i} ledger sums to value`);
     assertEquals(r.ok, exp.results[i].ok, `game ${g} result ${i} ok`);
   });
 }
@@ -90,7 +97,7 @@ function check(w: World, exp: GoldenExpected, g: number) {
 type GoldenExpected = {
   landed: Record<string, number>;
   events: string[];
-  teams: { company: string; tokens: number; charge: number; failed: boolean; served: Record<string, string>; log: string[][] }[];
+  teams: { company: string; tokens: number; charge: number; failed: boolean; served: Record<string, string>; log: string[][]; ledger: [number, string, string, number][] }[];
   results: { value: number; ok: boolean }[];
 };
 

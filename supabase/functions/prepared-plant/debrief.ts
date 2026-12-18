@@ -11,6 +11,9 @@
 //   3. facts     the memo facts the lead ticked at lock against those dealt,
 //                and the ones nobody used.
 //   4. taps      the three taps per seat, by round, and so by lead.
+//   5. money     each team's ledger (every token it moved: capex, opex,
+//                revenue, financing), for the page to show in euros and
+//                discount to a net present value.
 
 import { eventOddsMod, type Rules, STEPS, type World } from "./engine.ts";
 import { type Bundle, leadFor, num, replay, SEAT_NAMES, seatsFor, YEARS } from "./game.ts";
@@ -145,7 +148,20 @@ export function debrief(rules: Rules, b: Bundle, runs = RUNS) {
     }),
   }));
 
-  return { room: { id: b.room.id, name: b.room.name }, runs, high: HIGH, quality, calibration, facts, taps };
+  // 5. money: every token each team moved, from the engine's ledger, by year and category
+  const money = teams.map((t, i) => ({
+    id: t.id,
+    name: t.name,
+    company: t.company,
+    bot: t.bot ?? null,
+    value: num(results[i].value),
+    ledger: results[i].ledger.map(([r, cat, item, amt]) => ({ year: YEARS[r - 1], cat, item, amt: num(amt) })),
+  }));
+
+  return {
+    room: { id: b.room.id, name: b.room.name }, runs, high: HIGH, quality, calibration, facts, taps, money,
+    euro: { perToken: rules.params.eur_per_token, discountRate: rules.params.discount_rate, years: YEARS },
+  };
 }
 
 export type Debrief = ReturnType<typeof debrief>;

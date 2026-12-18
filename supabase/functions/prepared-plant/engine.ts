@@ -41,6 +41,9 @@ export type Company = {
   feed_exempt?: boolean;
 };
 export type Params = {
+  /** The ledger in euros: millions per token, and the rate for its net present value. No effect on play. */
+  eur_per_token: number;
+  discount_rate: number;
   start_inc: number;
   start_spin: number;
   legacy_units: number;
@@ -139,6 +142,8 @@ export class Team {
   tokens: number;
   start: number;
   charge = 0.0;
+  /** Every token that moves: [round (4 = the 2040 reckoning), category, item, amount]. */
+  ledger: [number, string, string, number][] = [];
   failed = false;
   why = "";
   comp: Record<Key, Comp> = { P: null, S: null, A: null, C: null };
@@ -303,6 +308,7 @@ export class World {
   standard: Record<string, number> = {}; // pathway -> team index that set the standard (architectural)
   public_path: Record<string, string> = {};
   round = 0;
+  reckoned = false;
   landing_log: [string, number, number][] = [];
 
   constructor(specs: [string, Policy][], rules: Rules, rng: Mulberry32) {
@@ -376,8 +382,14 @@ export class World {
     return true;
   }
 
-  pay(t: Team, amt: number): void {
-    t.tokens -= amt;
+  /** Every token movement goes through here. cat is capex, opex, revenue, financing or adjustment. */
+  book(t: Team, amt: number, cat: string, item: string): void {
+    t.tokens += amt;
+    if (amt) t.ledger.push([this.reckoned ? 4 : this.round, cat, item, amt]);
+  }
+
+  pay(t: Team, amt: number, cat: string, item: string): void {
+    this.book(t, -amt, cat, item);
   }
 
   // ---------------------------------------------------------------- game
@@ -423,9 +435,9 @@ export class World {
     if (ev === "abroad") {
       for (const t of alive) {
         const c = cfg(this.rules, t);
-        if ((c.legacy_exp ?? []).includes("abroad")) t.tokens -= P.legacy_event_hit * t.legacy;
+        if ((c.legacy_exp ?? []).includes("abroad")) this.book(t, -P.legacy_event_hit * t.legacy, "opex", "event:" + ev);
         if (t.comp.S === null && this.pols[t.i].accept_foreign && !t.raises.includes("grant") && t.tokens >= P.foreign_cost) {
-          t.tokens -= P.foreign_cost;
+          this.pay(t, P.foreign_cost, "capex", "foreign_plant");
           t.comp.S = "own";
           t.s_loc = "foreign";
           t.s_state = this.pols[t.i].scale_state(this, t);
@@ -443,19 +455,19 @@ export class World {
       }
     } else if (ev === "gas" || ev === "carbon") {
       for (const t of alive) {
-        if ((cfg(this.rules, t).legacy_exp ?? []).includes(ev)) t.tokens -= P.legacy_event_hit * t.legacy;
+        if ((cfg(this.rules, t).legacy_exp ?? []).includes(ev)) this.book(t, -P.legacy_event_hit * t.legacy, "opex", "event:" + ev);
       }
       if (ev === "gas") ctx.odds_mod = eventOddsMod(ev);
     } else if (ev === "drought") {
       for (const t of alive) {
-        if (t.crop && this.has_S(t, r) && !cfg(this.rules, t).feed_exempt) t.tokens -= P.drought_hit;
+        if (t.crop && this.has_S(t, r) && !cfg(this.rules, t).feed_exempt) this.pay(t, P.drought_hit, "opex", "event:drought");
       }
       ctx.odds_mod = eventOddsMod(ev);
     } else if (ev === "us") {
       for (const t of alive) {
         if (t.comp.S === "own" && t.s_loc === "eu" && this.pols[t.i].accept_us && !t.raises.includes("grant")) {
           t.s_loc = "us";
-          t.tokens += P.us_offer;
+          this.book(t, P.us_offer, "financing", "us_offer");
           t.contract = {};
           t.log[r - 1].push("Event:movedUS");
         }
@@ -488,7 +500,7 @@ export class World {
     for (const t of this.alive(ctx)) {
       for (const a of ctx.choices[t.i]) {
         if (a[0] === "Pivot" && !t.pivoted && !t.found && t.tokens >= P.pivot_cost) {
-          this.pay(t, P.pivot_cost);
+          this.pay(t, P.pivot_cost, "capex", "pivot");
           t.pivoted = true;
           if (t.ally !== null) {
             this.teams[t.ally].ally = null;
@@ -498,7 +510,7 @@ export class World {
           setPath(t, a[1] as string, this.rules, rng);
         } else if (a[0] === "Position") {
           if (t.kind === "inc" && t.legacy > 0 && t.tokens >= P.retire_cost[r - 1]) {
-            this.pay(t, P.retire_cost[r - 1]);
+            this.pay(t, P.retire_cost[r - 1], "opex", "retire");
             t.legacy -= 1;
             t.retired_units += 1;
             t.brownfield += 1;
@@ -512,13 +524,13 @@ export class World {
             t.acted_public = true;
             if (src === "vc") {
               t.vc = true;
-              t.tokens += amt;
+              this.book(t, amt, "financing", "raise:vc");
             } else if (src === "corp") {
               t.corp = true;
-              t.tokens += amt;
+              this.book(t, amt, "financing", "raise:corp");
             } else if (src === "found") {
               t.found = true;
-              t.tokens += amt;
+              this.book(t, amt, "financing", "raise:found");
             } else if (src === "grant") {
               t.grant_pending += amt;
             }
@@ -540,7 +552,7 @@ export class World {
           const k = a[1] as Key;
           const cost = this.build_cost(t, k);
           if (t.comp[k] === null && t.tokens >= cost) {
-            this.pay(t, cost);
+            this.pay(t, cost, "capex", "build:" + k);
             t.comp[k] = "own";
             t.acted_public = t.acted_public || k === "S" || k === "A";
             if (k === "S") {
@@ -561,7 +573,7 @@ export class World {
         } else if (kind === "Ally" && typeof a[1] === "string" && ["P", "S", "A", "C"].includes(a[1])) {
           const k = a[1] as Key;
           if (t.comp[k] === null && t.tokens >= P.ally_board_cost) {
-            this.pay(t, P.ally_board_cost);
+            this.pay(t, P.ally_board_cost, "capex", "partner:" + k);
             t.comp[k] = "ally";
             t.n_ally_cut += 1;
             if (k === "A") t.a_ready = r;
@@ -569,10 +581,10 @@ export class World {
         } else if (kind === "Ready") {
           const cost = cfg(this.rules, t).ready_free ? 0 : P.ready_cost;
           if (t.comp.S === "own" && t.s_loc !== null && t.tokens >= cost) {
-            this.pay(t, cost);
+            this.pay(t, cost, "opex", "ready");
             t.s_state = "warm";
           } else if (t.comp.S === "ally" && t.tokens >= P.ready_cost) {
-            this.pay(t, P.ready_cost);
+            this.pay(t, P.ready_cost, "opex", "ready");
             t.ally_s_warm = true;
           }
         }
@@ -585,13 +597,13 @@ export class World {
       const reqs = rent_req[k].filter((x) => !active(x));
       const renew = rent_req[k].filter((x) => !reqs.includes(x));
       for (const x of renew) { // renewing an active rental keeps the slot
-        this.pay(x, P.rent_cost);
+        this.pay(x, P.rent_cost, "opex", "rent:" + k);
         x.rent_exp[k] = r + 1;
       }
       rng.shuffle(reqs);
       for (const x of reqs) {
         if (free > 0 && (x.comp[k] === null || x.comp[k] === "rent")) {
-          this.pay(x, P.rent_cost);
+          this.pay(x, P.rent_cost, "opex", "rent:" + k);
           x.comp[k] = "rent";
           x.rent_exp[k] = r + 1;
           free -= 1;
@@ -643,7 +655,7 @@ export class World {
     for (const [n, lst] of Object.entries(bids)) {
       lst.sort((x, y) => (y[0] - x[0]) || (x[1] - y[1]));
       const [amt, , w] = lst[0];
-      this.pay(w, amt);
+      this.pay(w, amt, "opex", "bid");
       w.contract[n] = r;
       w.acted_public = true;
       w.log[r - 1].push("WonBid");
@@ -659,7 +671,7 @@ export class World {
         if (a[0] === "Market") {
           const n = a[1] as string;
           if (this.holders.includes(n) || n in this.landed || t.tokens < P.mm_cost) continue;
-          this.pay(t, P.mm_cost);
+          this.pay(t, P.mm_cost, "opex", "market");
           t.acted_public = true;
           const one = (cfg(this.rules, t).mm_one ?? []).includes(n);
           if (one || t.mm_start[n] === r - 1) {
@@ -684,12 +696,12 @@ export class World {
         if (a[0] === "Test") {
           const cost = t.kind === "spin" ? P.test_cost_spin : P.test_cost_inc;
           if (t.tokens >= cost) {
-            this.pay(t, cost);
+            this.pay(t, cost, "opex", "test");
             t.tested = true;
             t.band_known = true;
           }
         } else if (a[0] === "Scout" && t.tokens >= P.scout_cost) {
-          this.pay(t, P.scout_cost);
+          this.pay(t, P.scout_cost, "opex", "scout");
           t.scouted = true;
           for (const o of this.teams) {
             if (o.i !== t.i && (o.path === t.path || overlaps(o.needs, t.needs))) addOnce(t.known, o.i);
@@ -735,7 +747,7 @@ export class World {
         if (t.platform && this.complete(t, r) && customers) {
           const amt = P.platform_landing * customers * capture(t, P);
           t.income += amt;
-          t.tokens += amt;
+          this.book(t, amt, "revenue", "platform");
           t.ready_at_landing.platform = "served";
         }
       }
@@ -751,21 +763,21 @@ export class World {
     const crowd = crop_users.length >= P.crowd_threshold;
     for (const t of alive) {
       if (t.comp.S === "own" && t.s_loc !== null) {
-        if (t.s_state === "idle") t.tokens -= P.carry_idle;
-        else if (t.s_state === "dayjob") t.tokens += this.rules.pathways[t.path].dayjob;
-        else if (t.s_state === "warm") t.tokens -= P.carry_warm; // v0.2: a warm plant earns no day job and carries its cost
+        if (t.s_state === "idle") this.pay(t, P.carry_idle, "opex", "carry_idle");
+        else if (t.s_state === "dayjob") this.book(t, this.rules.pathways[t.path].dayjob, "revenue", "dayjob");
+        else if (t.s_state === "warm") this.pay(t, P.carry_warm, "opex", "carry_warm"); // v0.2: a warm plant earns no day job and carries its cost
       }
       for (const n of Object.keys(t.contract)) {
-        if (!(n in this.landed) || this.landed[n] > r) t.tokens += P.contract_fee;
+        if (!(n in this.landed) || this.landed[n] > r) this.book(t, P.contract_fee, "revenue", "contract_fee");
       }
       if (crop_users.includes(t)) {
-        if (crowd) t.tokens -= P.crowd_cost;
-        if ("food" in this.landed && this.landed.food <= r) t.tokens -= P.food_spike;
+        if (crowd) this.pay(t, P.crowd_cost, "opex", "crowd");
+        if ("food" in this.landed && this.landed.food <= r) this.pay(t, P.food_spike, "opex", "food_spike");
       }
       if (t.kind === "inc") {
-        t.tokens += P.legacy_income[r - 1] * t.legacy;
+        this.book(t, P.legacy_income[r - 1] * t.legacy, "revenue", "legacy");
         if ((cfg(this.rules, t).legacy_exp ?? []).includes("foodland") && ctx.newly.includes("food")) {
-          t.tokens -= P.soy_hit * t.legacy;
+          this.pay(t, P.soy_hit * t.legacy, "opex", "event:soy");
         }
       }
     }
@@ -776,7 +788,7 @@ export class World {
     const r = ctx.r;
     for (const t of this.alive(ctx)) {
       if (t.grant_pending && t.raises.includes("grant") && !t.log[r - 1].includes("Position(grant)")) {
-        t.tokens += t.grant_pending;
+        this.book(t, t.grant_pending, "financing", "raise:grant");
         t.grant_pending = 0;
       }
     }
@@ -859,7 +871,7 @@ export class World {
         let s = share / members.length * capture(m, P);
         if (m.n_served > 0 && m.needs.length > 1) s *= P.multi_factor;
         if (this.rules.pathways[m.path].pull_only && !(n in m.contract)) s *= P.pull_open_factor;
-        m.tokens += s;
+        this.book(m, s, "revenue", "payout:" + n + ":" + tag);
         m.income += s;
         m.ready_at_landing[n] = tag;
         m.n_served += 1;
@@ -887,10 +899,11 @@ export class World {
   reckoning(): void {
     const P = this.P;
     const r = 4;
+    this.reckoned = true;
     const alive = this.teams.filter((t) => !t.failed);
     for (const t of alive) {
       if (t.grant_pending) {
-        t.tokens += t.grant_pending;
+        this.book(t, t.grant_pending, "financing", "raise:grant");
         t.grant_pending = 0;
       }
     }
@@ -909,10 +922,14 @@ export class World {
       const served_early = Object.values(t.ready_at_landing).some((v) => v === "surge" || v === "late" || v === "served");
       if (this.complete(t, r) && (served_early || !P.market_income_needs_service)) {
         const inc = P.market_income * capture(t, P);
-        t.tokens += inc;
+        this.book(t, inc, "revenue", "market_income");
         t.income += inc;
       }
-      t.tokens -= P.strand * t.legacy;
+      this.pay(t, P.strand * t.legacy, "opex", "strand");
+    }
+    for (const t of this.teams) {
+      // owed to investors: no token moves during play, but it is a 2040 outflow, so the ledger sums to the value
+      if (t.charge) t.ledger.push([4, "financing", "repay", -t.charge]);
     }
   }
 
@@ -932,6 +949,7 @@ export class World {
         log: t.log,
         ready: { ...t.ready_at_landing },
         pol: this.pols[t.i].key,
+        ledger: t.ledger,
       };
     });
   }

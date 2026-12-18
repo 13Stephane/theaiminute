@@ -57,6 +57,7 @@ DEFAULT = dict(
     raise_amt=dict(vc=5, corp=3, grant=3, found=2), raise_charge=dict(vc=1.3, corp=1.0, grant=1.0, found=1.0),
     funding_window_bonus=1, us_offer=2, foreign_cost=1,
     success_T=1, vc_control_cut=0.3, hard_fail=False, one_contract=True,
+    eur_per_token=25, discount_rate=0.08,  # the ledger in euros (millions per token) and its NPV; no effect on play
 )
 
 STANCES = ['IP', 'VCH', 'DIS', 'ARC']  # intellectual property, value chain, disruption, architectural

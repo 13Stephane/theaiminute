@@ -75,7 +75,9 @@
   "success_T": 1,
   "vc_control_cut": 0.3,
   "hard_fail": false,
-  "one_contract": true
+  "one_contract": true,
+  "eur_per_token": 25,
+  "discount_rate": 0.08
  },
  "games": [
   {
@@ -358,6 +360,56 @@
        [
         "Build(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:nitrogen:final",
+        8.12
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -382,6 +434,80 @@
         "Position(retire)",
         "Ready"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:final",
+        3.4
+       ]
       ]
      },
      {
@@ -403,6 +529,74 @@
         "Ready",
         "Bid(medicines)",
         "WonBid"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:medicines:surge",
+        12.0
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
        ]
       ]
      },
@@ -430,6 +624,80 @@
         "Ally(A)",
         "Build(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        4
+       ],
+       [
+        3,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:water:late",
+        7.14
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -10.5
+       ]
       ]
      },
      {
@@ -453,6 +721,62 @@
         "Position(corp)",
         "Build(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        2.53
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -12.5
+       ]
       ]
      },
      {
@@ -474,6 +798,56 @@
        [
         "Position(grant)",
         "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        4
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        4.6
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -7.0
        ]
       ]
      }
@@ -794,6 +1168,74 @@
        [
         "Build(A)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -819,6 +1261,68 @@
         "Bid(medicines)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        3.6
+       ]
       ]
      },
      {
@@ -840,6 +1344,80 @@
        [
         "Build(A)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        1,
+        "opex",
+        "event:soy",
+        -4
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -860,6 +1438,62 @@
        ],
        [
         "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "revenue",
+        "payout:nitrogen:late",
+        10.15
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -2.0
        ]
       ]
      },
@@ -884,6 +1518,56 @@
        ],
        [
         "Rent(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:late",
+        11.47125
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        4
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
        ]
       ]
      },
@@ -912,6 +1596,92 @@
         "Bid(pandemic)",
         "Build(C)",
         "WonBid"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        4.76
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        0.51
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -8.0
        ]
       ]
      }
@@ -1242,6 +2012,110 @@
         "Position(retire)",
         "Rent(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:medicines:surge",
+        10.2
+       ],
+       [
+        2,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "event:abroad",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        2.38
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -1263,6 +2137,68 @@
        ],
        [
         "Build(A)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -3
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        1.971429
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
        ]
       ]
      },
@@ -1288,6 +2224,86 @@
        [
         "Build(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        5.914286
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -1310,6 +2326,56 @@
         "Rent(C)",
         "Bid(food)",
         "WonBid"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -8.5
        ]
       ]
      },
@@ -1337,6 +2403,86 @@
         "Position(grant)",
         "Build(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "bid",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        6
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        5.027143
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.0
+       ]
       ]
      },
      {
@@ -1355,6 +2501,44 @@
         "Build(S)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        6
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
+       ]
       ]
      }
     ],
@@ -1700,6 +2884,50 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        4.08
+       ]
       ]
      },
      {
@@ -1722,6 +2950,62 @@
        [
         "Position(retire)",
         "Bid(food)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "pivot",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
        ]
       ]
      },
@@ -1749,6 +3033,104 @@
         "Build(A)",
         "Ready"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:surge",
+        29.325
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -1771,6 +3153,68 @@
        [
         "Position(found)",
         "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:nitrogen:final",
+        9.86
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -8.0
        ]
       ]
      },
@@ -1797,6 +3241,68 @@
         "Build(A)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -8.0
+       ]
       ]
      },
      {
@@ -1819,6 +3325,80 @@
        ],
        [
         "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:water:late",
+        5.6
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.5
        ]
       ]
      }
@@ -2138,6 +3718,56 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:aviation:late",
+        3.5
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "event:drought",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ]
       ]
      },
      {
@@ -2164,6 +3794,80 @@
         "Build(C)",
         "Bid(pandemic)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        2.8
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        1.2
+       ]
       ]
      },
      {
@@ -2186,6 +3890,74 @@
         "Ready"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "event:drought",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        6.44
+       ]
       ]
      },
      {
@@ -2209,6 +3981,74 @@
         "Scout"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        1.96
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        0.84
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -5.0
+       ]
       ]
      },
      {
@@ -2226,6 +4066,50 @@
         "Build(S)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "event:drought",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -3.0
+       ]
       ]
      },
      {
@@ -2249,6 +4133,74 @@
        ],
        [
         "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:water:late",
+        4.76
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -5.0
        ]
       ]
      }
@@ -2556,6 +4508,80 @@
         "Ally(A)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "event:gas",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -2579,6 +4605,104 @@
         "Position(retire)",
         "Market(nitrogen)",
         "MarketMade"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "event:soy",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
        ]
       ]
      },
@@ -2605,6 +4729,62 @@
         "Bid(medicines)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        4.8
+       ]
       ]
      },
      {
@@ -2628,6 +4808,86 @@
        [
         "Ally(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "event:drought",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        6.8425
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -2.0
+       ]
       ]
      },
      {
@@ -2647,6 +4907,56 @@
         "Build(C)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ]
       ]
      },
      {
@@ -2668,6 +4978,50 @@
         "Rent(S)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:water:surge",
+        13.6
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -5.0
+       ]
       ]
      }
     ],
@@ -2992,6 +5346,86 @@
        [
         "Rent(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "event:abroad",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "bid",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        4.76
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        2.04
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -3013,6 +5447,86 @@
        [
         "Position(retire)",
         "Rent(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        9.775
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "event:soy",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
        ]
       ]
      },
@@ -3039,6 +5553,86 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        9.775
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -3062,6 +5656,80 @@
         "Position(grant)",
         "Build(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        3.42125
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
+       ]
       ]
      },
      {
@@ -3084,6 +5752,74 @@
        [
         "Position(found)",
         "Rent(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "payout:water:surge",
+        13.6
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -4.0
        ]
       ]
      },
@@ -3111,6 +5847,98 @@
         "Position(found)",
         "Rent(C)",
         "Ready"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        2.8175
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.4
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -8.0
        ]
       ]
      }
@@ -3433,6 +6261,56 @@
         "Position(retire)",
         "Ally(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ]
       ]
      },
      {
@@ -3456,6 +6334,86 @@
         "Position(retire)",
         "Build(C)",
         "Ready"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "event:abroad",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:medicines:late",
+        4.2
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        2.8
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
        ]
       ]
      },
@@ -3481,6 +6439,98 @@
        [
         "Build(A)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        9.05625
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -3499,6 +6549,56 @@
         "Build(A)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -3.0
+       ]
       ]
      },
      {
@@ -3526,6 +6626,92 @@
         "Build(C)",
         "Ready"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "us_offer",
+        2
+       ],
+       [
+        3,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        2.565937
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
+       ]
       ]
      },
      {
@@ -3549,6 +6735,74 @@
        ],
        [
         "Rent(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        29.325
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -5.0
        ]
       ]
      }
@@ -3864,6 +7118,80 @@
        [
         "Rent(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "event:gas",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:surge",
+        6.516667
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -3885,6 +7213,74 @@
         "Build(A)",
         "Bid(aviation)",
         "WonBid"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:late",
+        3.5
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
        ]
       ]
      },
@@ -3909,6 +7305,56 @@
         "Bid(medicines)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ]
       ]
      },
      {
@@ -3931,6 +7377,50 @@
        ],
        [
         "Rent(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:surge",
+        7.283333
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.9
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -3.0
        ]
       ]
      },
@@ -3958,6 +7448,92 @@
         "Position(vc)",
         "Build(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:surge",
+        7.666667
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -19.5
+       ]
       ]
      },
      {
@@ -3976,6 +7552,44 @@
        ],
        [
         "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.5
        ]
       ]
      }
@@ -4296,6 +7910,104 @@
        [
         "Build(A)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "event:soy",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        6.0375
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -4315,6 +8027,92 @@
         "Ally(A)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        5.131875
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -4335,6 +8133,80 @@
        ],
        [
         "Build(A)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
        ]
       ]
      },
@@ -4361,6 +8233,74 @@
         "Build(C)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        5.6
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -8.5
+       ]
       ]
      },
      {
@@ -4381,6 +8321,68 @@
         "Scout"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        4
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -4.0
+       ]
       ]
      },
      {
@@ -4404,6 +8406,68 @@
        [
         "Position(found)",
         "Build(A)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -15.0
        ]
       ]
      }
@@ -4723,6 +8787,68 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:late",
+        2.565937
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ]
       ]
      },
      {
@@ -4747,6 +8873,86 @@
         "Position(retire)",
         "Ally(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:late",
+        6.339375
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.4
+       ]
       ]
      },
      {
@@ -4767,6 +8973,44 @@
        [
         "Bid(medicines)",
         "WonBid"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
        ]
       ]
      },
@@ -4792,6 +9036,74 @@
        [
         "Market(water)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:water:final",
+        5.44
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -13.0
+       ]
       ]
      },
      {
@@ -4810,6 +9122,50 @@
         "Position(grant)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -3.0
+       ]
       ]
      },
      {
@@ -4833,6 +9189,68 @@
         "Position(corp)",
         "Market(nitrogen)",
         "MarketMade"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        3,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
        ]
       ]
      }
@@ -5166,6 +9584,86 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "event:gas",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:nitrogen:late",
+        8.6275
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "event:drought",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -5187,6 +9685,68 @@
         "Ally(A)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:aviation:late",
+        2.45
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.4
+       ]
       ]
      },
      {
@@ -5210,6 +9770,68 @@
        ],
        [
         "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "event:abroad",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        5.6
        ]
       ]
      },
@@ -5236,6 +9858,68 @@
         "Market(water)",
         "MarketMade"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
+       ]
       ]
      },
      {
@@ -5258,6 +9942,68 @@
        [
         "Position(grant)",
         "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -16.0
        ]
       ]
      },
@@ -5283,6 +10029,110 @@
        ],
        [
         "Position(grant)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:late",
+        6.44
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "event:drought",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.6
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -12.5
        ]
       ]
      }
@@ -5617,6 +10467,92 @@
         "Bid(pandemic)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        3.92
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        1.68
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -5639,6 +10575,74 @@
         "Position(retire)",
         "Build(A)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        3.45
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -5657,6 +10661,56 @@
        ],
        [
         "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
        ]
       ]
      },
@@ -5685,6 +10739,80 @@
         "Market(food)",
         "MarketMade"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        10.35
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -13.0
+       ]
       ]
      },
      {
@@ -5709,6 +10837,74 @@
        [
         "Position(found)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:nitrogen:late",
+        8.6275
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        4
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.0
+       ]
       ]
      },
      {
@@ -5732,6 +10928,56 @@
        ],
        [
         "Rent(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:water:surge",
+        13.6
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
        ]
       ]
      }
@@ -6030,6 +11276,80 @@
         "Ready"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "event:abroad",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "revenue",
+        "payout:medicines:surge",
+        10.2
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -6053,6 +11373,104 @@
         "WonBid"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "bid",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "event:carbon",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:final",
+        2.8
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -6074,6 +11492,86 @@
        ],
        [
         "Build(A)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "event:soy",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        8.05
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
        ]
       ]
      },
@@ -6098,6 +11596,50 @@
        [
         "Rent(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        11.5
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -2.0
+       ]
       ]
      },
      {
@@ -6120,6 +11662,62 @@
         "Rent(C)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:water:late",
+        5.6
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        6
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
+       ]
       ]
      },
      {
@@ -6143,6 +11741,92 @@
        ],
        [
         "Position(found)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        10.35
+       ],
+       [
+        2,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.8
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -8.5
        ]
       ]
      }
@@ -6453,6 +12137,92 @@
        [
         "Build(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "event:soy",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        7.697812
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -6472,6 +12242,86 @@
        ],
        [
         "Build(A)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "event:carbon",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
        ]
       ]
      },
@@ -6493,6 +12343,68 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        4.08
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -6512,6 +12424,74 @@
         "Market(nitrogen)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -2.0
+       ]
       ]
      },
      {
@@ -6536,6 +12516,56 @@
         "Position(grant)",
         "Rent(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "bid",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -11.5
+       ]
       ]
      },
      {
@@ -6558,6 +12588,80 @@
        ],
        [
         "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        3.01875
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -4.0
        ]
       ]
      }
@@ -6887,6 +12991,68 @@
         "Ally(3)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        3.91
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -6907,6 +13073,56 @@
        ],
        [
         "Build(A)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
        ]
       ]
      },
@@ -6931,6 +13147,62 @@
         "Position(retire)",
         "Build(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        4.8
+       ]
       ]
      },
      {
@@ -6953,6 +13225,50 @@
        ],
        [
         "Rent(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        3.91
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -3.0
        ]
       ]
      },
@@ -6979,6 +13295,62 @@
         "Position(grant)",
         "Rent(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        4
+       ],
+       [
+        4,
+        "revenue",
+        "payout:water:final",
+        4.8
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -7.0
+       ]
       ]
      },
      {
@@ -7004,6 +13376,80 @@
        [
         "Position(vc)",
         "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "revenue",
+        "payout:nitrogen:late",
+        8.37375
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.1
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -11.5
        ]
       ]
      }
@@ -7337,6 +13783,86 @@
         "Bid(aviation)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "event:carbon",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:final",
+        4.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -7363,6 +13889,104 @@
         "Market(food)",
         "MarketMade"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "event:gas",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:late",
+        8.4525
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.4
+       ]
       ]
      },
      {
@@ -7385,6 +14009,74 @@
        [
         "Build(S)",
         "Ally(4)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:late",
+        1.785
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        1.19
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
        ]
       ]
      },
@@ -7410,6 +14102,80 @@
        [
         "Ally(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:surge",
+        24.15
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.4
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -4.0
+       ]
       ]
      },
      {
@@ -7432,6 +14198,74 @@
         "Build(S)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:late",
+        1.785
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        1.19
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.5
+       ]
       ]
      },
      {
@@ -7456,6 +14290,80 @@
        [
         "Position(grant)",
         "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "payout:nitrogen:final",
+        9.86
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -12.5
        ]
       ]
      }
@@ -7755,6 +14663,92 @@
         "Bid(aviation)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:final",
+        4.0
+       ]
       ]
      },
      {
@@ -7773,6 +14767,50 @@
        ],
        [],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:medicines:late",
+        3.57
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -7793,6 +14831,68 @@
         "Scout"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        1,
+        "opex",
+        "event:soy",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ]
       ]
      },
      {
@@ -7809,6 +14909,56 @@
        ],
        [],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ]
       ]
      },
      {
@@ -7833,6 +14983,56 @@
        [
         "Position(corp)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:late",
+        6.8425
+       ],
+       [
+        3,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -12.5
+       ]
       ]
      },
      {
@@ -7855,6 +15055,56 @@
        ],
        [
         "Rent(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:water:surge",
+        15.2
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.9
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -2.0
        ]
       ]
      }
@@ -8174,6 +15424,98 @@
         "Build(A)",
         "Bid(aviation)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "event:carbon",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:late",
+        3.5
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ]
       ]
      },
      {
@@ -8196,6 +15538,122 @@
         "Ready"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "event:drought",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        5.366667
+       ],
+       [
+        2,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "event:gas",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.4
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -8215,6 +15673,86 @@
        [
         "Position(retire)",
         "Build(A)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "event:soy",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
        ]
       ]
      },
@@ -8238,6 +15776,74 @@
         "Ally(C)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        14.566667
+       ],
+       [
+        2,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -5.0
+       ]
       ]
      },
      {
@@ -8262,6 +15868,86 @@
         "Build(S)",
         "Rent(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        3.22
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        0.8
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -12.5
+       ]
       ]
      },
      {
@@ -8283,6 +15969,62 @@
        [
         "Position(grant)",
         "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        4.08
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
        ]
       ]
      }
@@ -8615,6 +16357,92 @@
        [
         "AlliedWith"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        1,
+        "opex",
+        "event:soy",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:late",
+        6.8425
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -8635,6 +16463,68 @@
        [
         "Position(retire)",
         "Build(A)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "event:carbon",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
        ]
       ]
      },
@@ -8660,6 +16550,68 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "event:abroad",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:pandemic:late",
+        4.165
+       ],
+       [
+        2,
+        "revenue",
+        "payout:medicines:late",
+        1.785
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ]
       ]
      },
      {
@@ -8684,6 +16636,56 @@
         "Rent(C)",
         "Ally(0)",
         "Allied"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -19.5
        ]
       ]
      },
@@ -8711,6 +16713,80 @@
        [
         "Position(grant)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:water:surge",
+        24.0
+       ],
+       [
+        2,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.5
+       ]
       ]
      },
      {
@@ -8731,6 +16807,56 @@
         "Build(S)",
         "Rent(C)",
         "RentFailed"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
        ]
       ]
      }
@@ -9046,6 +17172,56 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:nitrogen:late",
+        8.6275
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ]
       ]
      },
      {
@@ -9070,6 +17246,50 @@
         "Bid(aviation)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:aviation:surge",
+        10.0
+       ]
       ]
      },
      {
@@ -9091,6 +17311,50 @@
         "Build(S)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "payout:medicines:late",
+        4.2
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ]
       ]
      },
      {
@@ -9113,6 +17377,62 @@
        ],
        [
         "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -7.0
        ]
       ]
      },
@@ -9140,6 +17460,62 @@
         "Rent(S)",
         "Ally(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        4
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        10.35
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.0
+       ]
       ]
      },
      {
@@ -9157,6 +17533,50 @@
         "Position(grant)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        4
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -4.0
+       ]
       ]
      }
     ],
@@ -9471,6 +17891,68 @@
         "Position(retire)",
         "Build(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "event:carbon",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ]
       ]
      },
      {
@@ -9491,6 +17973,80 @@
        [
         "Position(retire)",
         "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "event:gas",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        4.025
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
        ]
       ]
      },
@@ -9513,6 +18069,56 @@
         "Bid(medicines)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -9534,6 +18140,80 @@
        [
         "Position(grant)",
         "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.0
        ]
       ]
      },
@@ -9559,6 +18239,68 @@
         "Position(corp)",
         "Rent(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        3.42125
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -5.0
+       ]
       ]
      },
      {
@@ -9582,6 +18324,56 @@
        [
         "Position(vc)",
         "Rent(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        23.0
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.5
        ]
       ]
      }
@@ -9908,6 +18700,68 @@
        [
         "Build(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        4.025
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ]
       ]
      },
      {
@@ -9935,6 +18789,92 @@
         "Bid(pandemic)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        5.6
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        2.4
+       ]
       ]
      },
      {
@@ -9956,6 +18896,98 @@
         "Ally(A)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "event:carbon",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:aviation:late",
+        2.975
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -9978,6 +19010,68 @@
         "Ally(C)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        10.925
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        4
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -10.5
+       ]
       ]
      },
      {
@@ -10003,6 +19097,110 @@
         "Event:movedUS",
         "Rent(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "us_offer",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        4.025
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "crowd",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -2.0
+       ]
       ]
      },
      {
@@ -10026,6 +19224,56 @@
        [
         "Position(found)",
         "Rent(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        10.925
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -8.5
        ]
       ]
      }
@@ -10361,6 +19609,74 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "event:carbon",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:aviation:late",
+        2.975
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ]
       ]
      },
      {
@@ -10383,6 +19699,68 @@
        [
         "Position(retire)",
         "Build(A)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:nitrogen:final",
+        4.35
        ]
       ]
      },
@@ -10410,6 +19788,80 @@
         "Market(nitrogen)",
         "MarketMade"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:nitrogen:final",
+        11.0925
+       ]
       ]
      },
      {
@@ -10436,6 +19888,92 @@
         "Position(vc)",
         "Build(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:late",
+        9.05625
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -8.5
+       ]
       ]
      },
      {
@@ -10460,6 +19998,62 @@
        [
         "Rent(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:water:final",
+        8.16
+       ]
       ]
      },
      {
@@ -10481,6 +20075,56 @@
         "Ally(S)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:late",
+        2.716875
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.8
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -4.0
+       ]
       ]
      }
     ],
@@ -10796,6 +20440,68 @@
         "Position(retire)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:final",
+        4.08
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -10818,6 +20524,62 @@
         "Build(A)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        2.346
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -10841,6 +20603,86 @@
         "MarketMade"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        7.038
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -10867,6 +20709,68 @@
         "Position(found)",
         "Ally(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:water:surge",
+        16.8
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -8.5
+       ]
       ]
      },
      {
@@ -10892,6 +20796,74 @@
        [
         "Rent(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:nitrogen:final",
+        15.66
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -4.0
+       ]
       ]
      },
      {
@@ -10915,6 +20887,68 @@
         "Position(found)",
         "Build(S)",
         "Rent(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        2.346
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -5.0
        ]
       ]
      }
@@ -11256,6 +21290,98 @@
         "Build(C)",
         "Ready"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "event:abroad",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:medicines:surge",
+        6.0
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        2.8
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -11280,6 +21406,74 @@
         "Position(retire)",
         "Build(A)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ]
       ]
      },
      {
@@ -11301,6 +21495,68 @@
         "Build(A)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:aviation:late",
+        2.975
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ]
       ]
      },
      {
@@ -11327,6 +21583,68 @@
         "Ally(A)",
         "Rent(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "pivot",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        4
+       ],
+       [
+        4,
+        "revenue",
+        "payout:water:final",
+        5.76
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -12.5
+       ]
       ]
      },
      {
@@ -11351,6 +21669,62 @@
         "Position(found)",
         "Rent(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:medicines:surge",
+        6.0
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -7.0
+       ]
       ]
      },
      {
@@ -11373,6 +21747,44 @@
        [
         "Position(grant)",
         "Ally(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        3,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        7
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        11.73
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -7.0
        ]
       ]
      }
@@ -11713,6 +22125,110 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        10.35
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -11736,6 +22252,92 @@
         "Ready",
         "Bid(pandemic)",
         "WonBid"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "event:abroad",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:pandemic:surge",
+        10.5
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
        ]
       ]
      },
@@ -11763,6 +22365,86 @@
         "Build(A)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:final",
+        4.0
+       ]
       ]
      },
      {
@@ -11787,6 +22469,86 @@
        ],
        [
         "Position(corp)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:water:late",
+        4.76
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.0
        ]
       ]
      },
@@ -11813,6 +22575,92 @@
        [
         "Position(vc)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:medicines:late",
+        3.57
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "revenue",
+        "payout:pandemic:surge",
+        1.4875
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -12.5
+       ]
       ]
      },
      {
@@ -11837,6 +22685,74 @@
        [
         "Position(found)",
         "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        3.45
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -7.0
        ]
       ]
      }
@@ -12138,6 +23054,74 @@
         "Build(A)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        1,
+        "opex",
+        "event:soy",
+        -4
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:late",
+        2.683333
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -12161,6 +23145,80 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:late",
+        2.280833
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ]
       ]
      },
      {
@@ -12183,6 +23241,62 @@
        [
         "Position(retire)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:late",
+        4.2
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -12202,6 +23316,62 @@
        ],
        [
         "Position(grant)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -3.0
        ]
       ]
      },
@@ -12225,6 +23395,56 @@
         "Position(vc)",
         "Build(S)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:water:final",
+        4.48
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.5
+       ]
       ]
      },
      {
@@ -12247,6 +23467,74 @@
        [
         "Position(corp)",
         "Rent(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:late",
+        2.683333
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -5.0
        ]
       ]
      }
@@ -12574,6 +23862,80 @@
         "Build(C)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:medicines:late",
+        4.2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        2.8
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ]
       ]
      },
      {
@@ -12593,6 +23955,62 @@
         "Build(A)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:final",
+        3.4
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -12614,6 +24032,74 @@
         "Ally(5)"
        ],
        []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "event:soy",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        2.280833
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
       ]
      },
      {
@@ -12639,6 +24125,80 @@
         "Position(corp)",
         "Build(C)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        2.280833
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -16.0
+       ]
       ]
      },
      {
@@ -12661,6 +24221,44 @@
        ],
        [
         "Rent(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:water:late",
+        5.6
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.5
        ]
       ]
      },
@@ -12686,6 +24284,92 @@
        [
         "Position(grant)",
         "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        2.683333
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        4
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -12.5
        ]
       ]
      }
@@ -13030,6 +24714,110 @@
         "Build(A)",
         "Ready"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:surge",
+        17.25
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "event:soy",
+        -4
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
       ]
      },
      {
@@ -13048,6 +24836,50 @@
        [
         "Position(retire)",
         "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
        ]
       ]
      },
@@ -13076,6 +24908,92 @@
         "Bid(aviation)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "event:carbon",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "payout:aviation:surge",
+        8.5
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ]
       ]
      },
      {
@@ -13102,6 +25020,86 @@
         "Bid(food)",
         "WonBid"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:surge",
+        12.075
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.4
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
+       ]
       ]
      },
      {
@@ -13125,6 +25123,74 @@
        [
         "Position(grant)"
        ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "payout:water:late",
+        4.76
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.5
+       ]
       ]
      },
      {
@@ -13147,6 +25213,62 @@
         "Position(corp)",
         "Build(S)",
         "Rent(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:late",
+        4.165
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -3.0
        ]
       ]
      }
