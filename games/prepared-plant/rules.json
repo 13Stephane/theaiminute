@@ -350,6 +350,8 @@
   "us_offer": 2,
   "foreign_cost": 1,
   "success_T": 1,
+  "eur_per_token": 25,
+  "discount_rate": 0.08,
   "vc_control_cut": 0.3,
   "hard_fail": false,
   "one_contract": true

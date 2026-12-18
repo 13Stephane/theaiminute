@@ -1,6 +1,7 @@
 """The Prepared Plant: game engine v0.1 (multi-team world, three rounds plus the 2040 reckoning)."""
 import random
 from rules import NEEDS, PATHWAYS, COMPANIES, EVENTS
+from prng import Mulberry32
 
 REQ = ('P', 'S', 'A', 'C')
 REQ_PLATFORM = ('P', 'S', 'C')
@@ -11,7 +12,7 @@ class Team:
                  'charge', 'failed', 'why', 'comp', 'a_ready', 's_state', 's_loc', 'rent_exp', 'n_ally_cut', 'tested',
                  'band_known', 'route_slow', 'scouted', 'known', 'legacy', 'retired_units', 'brownfield', 'raises',
                  'vc', 'corp', 'found', 'grant_pending', 'contract', 'mm_start', 'ally', 'pivoted', 'log', 'paid',
-                 'ready_at_landing', 'income', 'acted_public', 'inventor', 'ally_s_warm', 'n_served')
+                 'ready_at_landing', 'income', 'acted_public', 'inventor', 'ally_s_warm', 'n_served', 'ledger')
 
     def __init__(self, i, co, pol, P, rng):
         self.i, self.co, self.pol = i, co, pol
@@ -20,6 +21,7 @@ class Team:
         self.tokens = P['start_inc'] if self.kind == 'inc' else P['start_spin']
         self.start = self.tokens
         self.charge = 0.0
+        self.ledger = []  # [round (4 = the 2040 reckoning), category, item, amount]: every token that moves
         self.failed, self.why = False, ''
         self.stance = pol.stance
         self.legacy = P['legacy_units'] if self.kind == 'inc' else 0
@@ -102,6 +104,10 @@ class World:
         self.public_path = {}
         self.round = 0
         self.landing_log = []
+        # A Chinese entrant (off unless P['cn_on']): its own random stream, seeded from the game's
+        # state without drawing from it, so every other die is the same with or without it.
+        self.cn_rng = Mulberry32((rng.a ^ 0x5EED_C0DE) if hasattr(rng, 'a') else 0)
+        self.entrants = {}  # need -> round it arrived
 
     # ------------------------------------------------------------------ helpers
     def has(self, x, k, r):
@@ -162,8 +168,14 @@ class World:
             return False
         return True
 
-    def pay(self, t, amt):
-        t.tokens -= amt
+    def book(self, t, amt, cat, item):
+        """Every token movement goes through here. cat is capex, opex, revenue or financing."""
+        t.tokens += amt
+        if amt:
+            t.ledger.append([self.round, cat, item, amt])
+
+    def pay(self, t, amt, cat, item):
+        self.book(t, -amt, cat, item)
 
     # ------------------------------------------------------------------ game
     def play(self):
@@ -175,6 +187,12 @@ class World:
 
     def do_round(self, r):
         P, rng = self.P, self.rng
+        if P.get('cn_on') and r in (2, 3):
+            # announced at the start of the round, before tables choose: it is on the wall
+            roll = self.cn_rng.random()
+            open_needs = [n for n in NEEDS if n not in self.landed and n not in self.entrants]
+            if roll < P.get('cn_p', 0.25) and open_needs:
+                self.entrants[self.cn_rng.choice(sorted(open_needs))] = r
         ev = self.deck[r - 1]
         self.events.append(ev)
         odds_mod = {}
@@ -183,9 +201,9 @@ class World:
         if ev == 'abroad':
             for t in alive:
                 if 'abroad' in t.cfg.get('legacy_exp', ()):
-                    t.tokens -= P['legacy_event_hit'] * t.legacy
+                    self.book(t, -P['legacy_event_hit'] * t.legacy, 'opex', 'event:' + ev)
                 if t.comp['S'] is None and t.pol.accept_foreign and not t.raises.count('grant') and t.tokens >= P['foreign_cost']:
-                    t.tokens -= P['foreign_cost']
+                    self.pay(t, P['foreign_cost'], 'capex', 'foreign_plant')
                     t.comp['S'] = 'own'
                     t.s_loc = 'foreign'
                     t.s_state = t.pol.scale_state(self, t)
@@ -199,19 +217,19 @@ class World:
         elif ev in ('gas', 'carbon'):
             for t in alive:
                 if ev in t.cfg.get('legacy_exp', ()):
-                    t.tokens -= P['legacy_event_hit'] * t.legacy
+                    self.book(t, -P['legacy_event_hit'] * t.legacy, 'opex', 'event:' + ev)
             if ev == 'gas':
                 odds_mod['nitrogen'] = 1
         elif ev == 'drought':
             for t in alive:
                 if t.crop and self.has_S(t, r) and not t.cfg.get('feed_exempt'):
-                    t.tokens -= P['drought_hit']
+                    self.pay(t, P['drought_hit'], 'opex', 'event:drought')
             odds_mod['food'] = 1
         elif ev == 'us':
             for t in alive:
                 if t.comp['S'] == 'own' and t.s_loc == 'eu' and t.pol.accept_us and 'grant' not in t.raises:
                     t.s_loc = 'us'
-                    t.tokens += P['us_offer']
+                    self.book(t, P['us_offer'], 'financing', 'us_offer')
                     for n in list(t.contract):
                         t.contract.pop(n)
                     t.log[r - 1].append('Event:movedUS')
@@ -234,7 +252,7 @@ class World:
         for t in alive:
             for a in choices[t.i]:
                 if a[0] == 'Pivot' and not t.pivoted and not t.found and t.tokens >= P['pivot_cost']:
-                    self.pay(t, P['pivot_cost'])
+                    self.pay(t, P['pivot_cost'], 'capex', 'pivot')
                     t.pivoted = True
                     if t.ally is not None:
                         self.teams[t.ally].ally = None
@@ -244,7 +262,7 @@ class World:
                     t.set_path(a[1], rng)
                 elif a[0] == 'Position':
                     if t.kind == 'inc' and t.legacy > 0 and t.tokens >= P['retire_cost'][r - 1]:
-                        self.pay(t, P['retire_cost'][r - 1])
+                        self.pay(t, P['retire_cost'][r - 1], 'opex', 'retire')
                         t.legacy -= 1
                         t.retired_units += 1
                         t.brownfield += 1
@@ -259,13 +277,13 @@ class World:
                         t.acted_public = True
                         if src == 'vc':
                             t.vc = True
-                            t.tokens += amt
+                            self.book(t, amt, 'financing', 'raise:vc')
                         elif src == 'corp':
                             t.corp = True
-                            t.tokens += amt
+                            self.book(t, amt, 'financing', 'raise:corp')
                         elif src == 'found':
                             t.found = True
-                            t.tokens += amt
+                            self.book(t, amt, 'financing', 'raise:found')
                         elif src == 'grant':
                             t.grant_pending += amt
 
@@ -278,7 +296,7 @@ class World:
                     k = a[1]
                     cost = self.build_cost(t, k)
                     if t.comp[k] is None and t.tokens >= cost:
-                        self.pay(t, cost)
+                        self.pay(t, cost, 'capex', 'build:' + k)
                         t.comp[k] = 'own'
                         t.acted_public = t.acted_public or k in ('S', 'A')
                         if k == 'S':
@@ -300,7 +318,7 @@ class World:
                 elif kind == 'Ally' and a[1] in ('P', 'S', 'A', 'C'):
                     k = a[1]
                     if t.comp[k] is None and t.tokens >= P['ally_board_cost']:
-                        self.pay(t, P['ally_board_cost'])
+                        self.pay(t, P['ally_board_cost'], 'capex', 'partner:' + k)
                         t.comp[k] = 'ally'
                         t.n_ally_cut += 1
                         if k == 'A':
@@ -308,10 +326,10 @@ class World:
                 elif kind == 'Ready':
                     cost = 0 if t.cfg.get('ready_free') else P['ready_cost']
                     if t.comp['S'] == 'own' and t.s_loc is not None and t.tokens >= cost:
-                        self.pay(t, cost)
+                        self.pay(t, cost, 'opex', 'ready')
                         t.s_state = 'warm'
                     elif t.comp['S'] == 'ally' and t.tokens >= P['ready_cost']:
-                        self.pay(t, P['ready_cost'])
+                        self.pay(t, P['ready_cost'], 'opex', 'ready')
                         t.ally_s_warm = True
         for k, cap in (('S', self.slots_S), ('C', self.slots_C)):
             used = sum(1 for x in self.teams if x.comp[k] == 'rent' and x.rent_exp.get(k, 0) >= r)
@@ -319,12 +337,12 @@ class World:
             reqs = [x for x in rent_req[k] if not (x.comp[k] == 'rent' and x.rent_exp.get(k, 0) >= r)]
             renew = [x for x in rent_req[k] if x not in reqs]
             for x in renew:  # renewing an active rental keeps the slot
-                self.pay(x, P['rent_cost'])
+                self.pay(x, P['rent_cost'], 'opex', 'rent:' + k)
                 x.rent_exp[k] = r + 1
             rng.shuffle(reqs)
             for x in reqs:
                 if free > 0 and x.comp[k] in (None, 'rent'):
-                    self.pay(x, P['rent_cost'])
+                    self.pay(x, P['rent_cost'], 'opex', 'rent:' + k)
                     x.comp[k] = 'rent'
                     x.rent_exp[k] = r + 1
                     free -= 1
@@ -352,7 +370,7 @@ class World:
         for n, lst in bids.items():
             lst.sort(key=lambda z: (-z[0], z[1]))
             amt, _, w = lst[0]
-            self.pay(w, amt)
+            self.pay(w, amt, 'opex', 'bid')
             w.contract[n] = r
             w.acted_public = True
             w.log[r - 1].append('WonBid')
@@ -364,7 +382,7 @@ class World:
                     n = a[1]
                     if n in self.holders or n in self.landed or t.tokens < P['mm_cost']:
                         continue
-                    self.pay(t, P['mm_cost'])
+                    self.pay(t, P['mm_cost'], 'opex', 'market')
                     t.acted_public = True
                     one = n in t.cfg.get('mm_one', ())
                     if one or (t.mm_start.get(n) == r - 1):
@@ -382,11 +400,11 @@ class World:
                 if a[0] == 'Test':
                     cost = P['test_cost_spin'] if t.kind == 'spin' else P['test_cost_inc']
                     if t.tokens >= cost:
-                        self.pay(t, cost)
+                        self.pay(t, cost, 'opex', 'test')
                         t.tested = True
                         t.band_known = True
                 elif a[0] == 'Scout' and t.tokens >= P['scout_cost']:
-                    self.pay(t, P['scout_cost'])
+                    self.pay(t, P['scout_cost'], 'opex', 'scout')
                     t.scouted = True
                     for o in self.teams:
                         if o.i != t.i and (o.path == t.path or set(o.needs) & set(t.needs)):
@@ -419,7 +437,7 @@ class World:
                 if t.platform and self.complete(t, r) and customers:
                     amt = self.P['platform_landing'] * customers * t.capture(P)
                     t.income += amt
-                    t.tokens += amt
+                    self.book(t, amt, 'revenue', 'platform')
                     t.ready_at_landing['platform'] = 'served'
 
         # upkeep
@@ -428,30 +446,30 @@ class World:
         for t in alive:
             if t.comp['S'] == 'own' and t.s_loc is not None:
                 if t.s_state == 'idle':
-                    t.tokens -= P['carry_idle']
+                    self.pay(t, P['carry_idle'], 'opex', 'carry_idle')
                 elif t.s_state == 'dayjob':
-                    t.tokens += PATHWAYS[t.path]['dayjob']
+                    self.book(t, PATHWAYS[t.path]['dayjob'], 'revenue', 'dayjob')
                 elif t.s_state == 'warm':
                     # v0.2: a warm plant earns no day job and carries its cost
-                    t.tokens -= P['carry_warm']
+                    self.pay(t, P['carry_warm'], 'opex', 'carry_warm')
             for n, rr in t.contract.items():
                 if n not in self.landed or self.landed[n] > r:
-                    t.tokens += P['contract_fee']
+                    self.book(t, P['contract_fee'], 'revenue', 'contract_fee')
             if t in crop_users:
                 if crowd:
-                    t.tokens -= P['crowd_cost']
+                    self.pay(t, P['crowd_cost'], 'opex', 'crowd')
                 if 'food' in self.landed and self.landed['food'] <= r:
-                    t.tokens -= P['food_spike']
+                    self.pay(t, P['food_spike'], 'opex', 'food_spike')
             if t.kind == 'inc':
-                t.tokens += P['legacy_income'][r - 1] * t.legacy
+                self.book(t, P['legacy_income'][r - 1] * t.legacy, 'revenue', 'legacy')
                 if 'foodland' in t.cfg.get('legacy_exp', ()) and 'food' in newly:
-                    t.tokens -= P['soy_hit'] * t.legacy
+                    self.pay(t, P['soy_hit'] * t.legacy, 'opex', 'event:soy')
             if t.grant_pending and r >= 1:
                 pass
         # grants arrive at the end of the round after they were raised
         for t in alive:
             if t.grant_pending and 'grant' in t.raises and t.log[r - 1].count('Position(grant)') == 0:
-                t.tokens += t.grant_pending
+                self.book(t, t.grant_pending, 'financing', 'raise:grant')
                 t.grant_pending = 0
         # strings and bankruptcy
         for t in alive:
@@ -516,8 +534,14 @@ class World:
             cnt[a.path] = cnt.get(a.path, 0) + 1
         ws = [self.weight(u, n, cnt) for u in units]
         tot = sum(ws)
+        # A rival entrant on this need, since this round or earlier: cheaper, it wins the open
+        # market. Mandate buyers buy European, so a unit holding this need's contract is untouched;
+        # every other unit keeps only 1 - cn_take of its share.
+        rival = n in self.entrants and self.entrants[n] <= self.round
         for (a, b), w in zip(units, ws):
             share = pool * w / tot
+            if rival and n not in a.contract and (b is None or n not in b.contract):
+                share *= 1 - P.get('cn_take', 0.75)
             members = [a] if b is None else [a, b]
             for m in members:
                 s = share / len(members) * m.capture(P)
@@ -525,7 +549,7 @@ class World:
                     s *= P['multi_factor']
                 if PATHWAYS[m.path].get('pull_only') and n not in m.contract:
                     s *= P['pull_open_factor']
-                m.tokens += s
+                self.book(m, s, 'revenue', 'payout:' + n + ':' + tag)
                 m.income += s
                 m.ready_at_landing[n] = tag
                 m.n_served += 1
@@ -542,10 +566,11 @@ class World:
     def reckoning(self):
         P = self.P
         r = 4
+        self.round = 4
         alive = [t for t in self.teams if not t.failed]
         for t in alive:
             if t.grant_pending:
-                t.tokens += t.grant_pending
+                self.book(t, t.grant_pending, 'financing', 'raise:grant')
                 t.grant_pending = 0
         for n, lr in list(self.landed.items()):
             if lr == 3:
@@ -560,9 +585,14 @@ class World:
             served_early = any(v in ('surge', 'late', 'served') for v in t.ready_at_landing.values())
             if self.complete(t, r) and (served_early or not P['market_income_needs_service']):
                 inc = P['market_income'] * t.capture(P)
-                t.tokens += inc
+                self.book(t, inc, 'revenue', 'market_income')
                 t.income += inc
-            t.tokens -= P['strand'] * t.legacy
+            self.pay(t, P['strand'] * t.legacy, 'opex', 'strand')
+        for t in self.teams:
+            if t.charge:
+                # owed to investors: no token moves during play, but it is a 2040 outflow, so the
+                # ledger sums to the team's value
+                t.ledger.append([4, 'financing', 'repay', -t.charge])
 
     def results(self):
         P = self.P
@@ -571,7 +601,7 @@ class World:
             value = t.tokens - t.start - t.charge
             ok = (not t.failed) and value >= P['success_T'] and bool(t.ready_at_landing)
             out.append(dict(co=t.co, path=t.path, stance=t.stance, value=value, ok=ok, failed=t.failed, why=t.why,
-                            log=t.log, ready=dict(t.ready_at_landing), pol=t.pol.key))
+                            log=t.log, ready=dict(t.ready_at_landing), pol=t.pol.key, ledger=t.ledger))
         return out
 
 

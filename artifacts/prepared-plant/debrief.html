@@ -47,7 +47,7 @@ const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-
 // The facilitator's code and room come from the console on this device, or ?room= and a typed code.
 const qs = new URLSearchParams(location.search);
 let codes = store.get("console.codes"), roomId = qs.get("room") || store.get("console.room"), D = null, err = "", part = 0;
-const PARTS = ["Odds and outcome", "Calibration", "What reached the lead", "How each lead ran it"];
+const PARTS = ["Odds and outcome", "Calibration", "What reached the lead", "How each lead ran it", "Money"];
 const BOT = { novice: "bot, novice", solid: "bot, solid", strong: "bot, strong" };
 const label = (t) => t.name + (t.bot ? " (" + BOT[t.bot] + ")" : "");
 const QUAD = {
@@ -192,6 +192,63 @@ function partTaps() {
     </tbody></table></section>`;
 }
 
+// 5. Money: the engine's ledger in euros, by year and category, and its net present value.
+const CATS = [["revenue", "Revenue"], ["opex", "Opex"], ["capex", "Capex"], ["financing", "Financing"], ["adjustment", "Corrections"]];
+const ITEM = {
+  "build:P": "Build product", "build:S": "Build plant", "build:A": "Build approval", "build:C": "Build channel",
+  "partner:P": "Product from a board firm", "partner:S": "Plant from a board firm", "partner:A": "Approval from a board firm", "partner:C": "Channel from a board firm",
+  foreign_plant: "Plant abroad", pivot: "Pivot",
+  "rent:S": "Rent a plant slot", "rent:C": "Rent a channel slot", ready: "Ready the plant", carry_idle: "Idle plant upkeep", carry_warm: "Warm plant upkeep",
+  test: "Test", scout: "Scout", market: "Make a market", bid: "Mandate bid", retire: "Close a legacy plant", crowd: "Crowded crops",
+  food_spike: "Feed price spike", strand: "Stranded legacy plants",
+  dayjob: "Day job", contract_fee: "Contract fee", legacy: "Legacy plants", market_income: "Market income, 2040", platform: "Platform fees",
+  "raise:vc": "Venture capital", "raise:corp": "Corporate partner", "raise:grant": "Grant", "raise:found": "Founders", us_offer: "US relocation offer",
+  repay: "Owed to investors", correction: "Facilitator correction",
+};
+const NEED_NAME = { food: "Food", nitrogen: "Nitrogen", pandemic: "Pandemic", medicines: "Medicines", aviation: "Aviation fuel", water: "Water" };
+const TAG = { surge: "ready when it landed", late: "one round late", final: "2040 reckoning" };
+const itemName = (k) => {
+  if (k.startsWith("payout:")) { const [, n, tag] = k.split(":"); return `${NEED_NAME[n] || n} payout, ${TAG[tag] || tag}`; }
+  if (k.startsWith("event:")) return "Event: " + k.slice(6);
+  return ITEM[k] || k;
+};
+let rate = null, openTeam = null;
+const eur = (tokens) => {
+  const m = tokens * D.euro.perToken;
+  const s = Math.abs(m) >= 1000 ? (Math.abs(m) / 1000).toFixed(2) + " bn" : Math.round(Math.abs(m)) + " m";
+  return (m < -0.5 ? "−" : "") + "€" + s;
+};
+const npv = (t, d) => t.ledger.reduce((s, x) => s + x.amt / Math.pow(1 + d, x.year - D.euro.years[0]), 0);
+function setRate(v) { rate = Math.max(0, Math.min(30, Number(v) || 0)) / 100; render(); }
+function toggleTeam(id) { openTeam = openTeam === id ? null : id; render(); }
+
+function partMoney() {
+  if (rate === null) rate = D.euro.discountRate;
+  const Y = D.euro.years;
+  const sum = (t, f) => t.ledger.filter(f).reduce((s, x) => s + x.amt, 0);
+  const teams = [...D.money].sort((a, b) => npv(b, rate) - npv(a, rate));
+  const row = (t) => {
+    const flows = Y.map((y) => sum(t, (x) => x.year === y));
+    const cats = CATS.filter(([c]) => t.ledger.some((x) => x.cat === c));
+    const detail = openTeam !== t.id ? "" : `<tr><td colspan="${Y.length + 4}" style="background:var(--off)">
+      <table><thead><tr><th></th>${Y.map((y) => `<th class="n">${y}</th>`).join("")}<th class="n">Total</th></tr></thead><tbody>
+      ${cats.map(([c, label]) => {
+        const items = [...new Set(t.ledger.filter((x) => x.cat === c).map((x) => x.item))];
+        return `<tr><td><strong>${label}</strong></td>${Y.map((y) => `<td class="n"><strong>${fmt(sum(t, (x) => x.cat === c && x.year === y))}</strong></td>`).join("")}<td class="n"><strong>${fmt(sum(t, (x) => x.cat === c))}</strong></td></tr>
+        ${items.map((it) => `<tr><td class="seat" style="padding-left:28px">${esc(itemName(it))}</td>${Y.map((y) => `<td class="n seat">${fmt(sum(t, (x) => x.item === it && x.year === y))}</td>`).join("")}<td class="n seat">${fmt(sum(t, (x) => x.item === it))}</td></tr>`).join("")}`;
+      }).join("")}</tbody></table></td></tr>`;
+    return `<tr style="cursor:pointer" onclick="toggleTeam('${t.id}')"><td>${openTeam === t.id ? "▾" : "▸"} ${esc(label(t))}</td>
+      ${flows.map((f) => `<td class="n">${fmt(f)}</td>`).join("")}<td class="n">${eur(t.value)}</td><td class="n"><strong>${eur(npv(t, rate))}</strong></td></tr>${detail}`;
+  };
+  const fmt = (v) => Math.abs(v) < 0.005 ? '<span class="muted">·</span>' : eur(v);
+  return `<h1>Where the money went</h1>
+    <p class="lede">Every token each company moved, at €${D.euro.perToken} million a token: what it built (capex), what it spent to run and prepare (opex), what it earned (revenue), and what it raised and owes (financing). Each year stands for its round. The net present value discounts each year's cash back to ${Y[0]}. Click a company to open its ledger.</p>
+    <section class="panel"><label class="field" style="max-width:320px;margin-bottom:12px"><span class="small">Discount rate, % a year</span>
+      <input type="number" min="0" max="30" step="1" value="${Math.round(rate * 100)}" onchange="setRate(this.value)"></label>
+    <table><thead><tr><th>Company</th>${Y.map((y) => `<th class="n">${y}</th>`).join("")}<th class="n">Value created</th><th class="n">NPV at ${Math.round(rate * 100)}%</th></tr></thead>
+    <tbody>${teams.map(row).join("")}</tbody></table></section>`;
+}
+
 function render() {
   const app = $("#app");
   if (!codes || !roomId) {
@@ -208,7 +265,7 @@ function render() {
   }
   app.innerHTML = `<div class="top"><span class="serif" style="font-size:24px;font-weight:700">${esc(D.room.name)} · debrief</span>
     <nav class="tabs" aria-label="Parts">${PARTS.map((p, k) => `<button class="${k === part ? "on" : ""}" onclick="go(${k})" aria-current="${k === part}">${k + 1} · ${p}</button>`).join("")}</nav></div>
-    <div class="wrap">${[partOdds, partCalibration, partFacts, partTaps][part]()}</div>`;
+    <div class="wrap">${[partOdds, partCalibration, partFacts, partTaps, partMoney][part]()}</div>`;
 }
 
 function go(k) { part = Math.max(0, Math.min(PARTS.length - 1, k)); render(); scrollTo(0, 0); }

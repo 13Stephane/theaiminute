@@ -412,7 +412,7 @@ def main():
     TABLES = args.tables
     for kv in args.set:
         key, val = kv.split("=", 1)
-        assert key in P, key
+        assert key in P or key.startswith("cn_"), key
         P[key] = json.loads(val)
     k = 10 if args.quick else 1
     t0 = time.time()
