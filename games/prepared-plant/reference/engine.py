@@ -1,6 +1,7 @@
 """The Prepared Plant: game engine v0.1 (multi-team world, three rounds plus the 2040 reckoning)."""
 import random
 from rules import NEEDS, PATHWAYS, COMPANIES, EVENTS
+from prng import Mulberry32
 
 REQ = ('P', 'S', 'A', 'C')
 REQ_PLATFORM = ('P', 'S', 'C')
@@ -102,6 +103,10 @@ class World:
         self.public_path = {}
         self.round = 0
         self.landing_log = []
+        # A Chinese entrant (off unless P['cn_on']): its own random stream, seeded from the game's
+        # state without drawing from it, so every other die is the same with or without it.
+        self.cn_rng = Mulberry32((rng.a ^ 0x5EED_C0DE) if hasattr(rng, 'a') else 0)
+        self.entrants = {}  # need -> round it arrived
 
     # ------------------------------------------------------------------ helpers
     def has(self, x, k, r):
@@ -175,6 +180,12 @@ class World:
 
     def do_round(self, r):
         P, rng = self.P, self.rng
+        if P.get('cn_on') and r in (2, 3):
+            # announced at the start of the round, before tables choose: it is on the wall
+            roll = self.cn_rng.random()
+            open_needs = [n for n in NEEDS if n not in self.landed and n not in self.entrants]
+            if roll < P.get('cn_p', 0.25) and open_needs:
+                self.entrants[self.cn_rng.choice(sorted(open_needs))] = r
         ev = self.deck[r - 1]
         self.events.append(ev)
         odds_mod = {}
@@ -516,8 +527,14 @@ class World:
             cnt[a.path] = cnt.get(a.path, 0) + 1
         ws = [self.weight(u, n, cnt) for u in units]
         tot = sum(ws)
+        # A rival entrant on this need, since this round or earlier: cheaper, it wins the open
+        # market. Mandate buyers buy European, so a unit holding this need's contract is untouched;
+        # every other unit keeps only 1 - cn_take of its share.
+        rival = n in self.entrants and self.entrants[n] <= self.round
         for (a, b), w in zip(units, ws):
             share = pool * w / tot
+            if rival and n not in a.contract and (b is None or n not in b.contract):
+                share *= 1 - P.get('cn_take', 0.75)
             members = [a] if b is None else [a, b]
             for m in members:
                 s = share / len(members) * m.capture(P)
@@ -542,6 +559,7 @@ class World:
     def reckoning(self):
         P = self.P
         r = 4
+        self.round = 4
         alive = [t for t in self.teams if not t.failed]
         for t in alive:
             if t.grant_pending:

@@ -89,6 +89,13 @@ class Policy:
                     budget[0] += P['raise_amt'][src]
 
         def deals():
+            # defend: a rival entrant is coming for my need, so secure a European buyer
+            rival = need in getattr(w, 'entrants', {}) and need not in w.landed and need not in t.contract
+            if rival and g.get('defend'):
+                if need in w.holders and w.eu_S(t, r):
+                    add(('Bid', need, max(g['bid'], 2)), max(g['bid'], 2))
+                elif need not in w.holders:
+                    add(('Market', need), P['mm_cost'])
             if need and g['bid'] > 0 and need in w.holders and need not in t.contract and need not in w.landed \
                     and w.eu_S(t, r):
                 add(('Bid', need, g['bid']), g['bid'])
