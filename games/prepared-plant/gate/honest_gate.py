@@ -24,23 +24,26 @@ from policy import Policy, RandomPolicy, random_genes, archetypes  # noqa: E402
 from prng import Mulberry32  # noqa: E402
 
 COMPANY_LIST = INCUMBENTS + SPINOUTS
+TABLES = 6  # --tables; half incumbents (rounded up), half spin-outs
 
 
 # ---------------------------------------------------------------- a room
 def room(trial, focal_co=None):
-    """Six companies, three incumbents and three spin-outs, as golden.py deals
-    them; the field plays random genes. Returns the companies and field genes.
+    """TABLES companies, half incumbents and half spin-outs (six: three and
+    three, as golden.py deals them); the field plays random genes. Returns the companies and field genes.
     With focal_co, seat 0 is that company and the rest are dealt around it."""
     rng = Mulberry32(100_000 + trial)
+    n_inc = (TABLES + 1) // 2
+    n_spi = TABLES - n_inc
     if focal_co is None:
-        cos = rng.sample(INCUMBENTS, 3) + rng.sample(SPINOUTS, 3)
+        cos = rng.sample(INCUMBENTS, n_inc) + rng.sample(SPINOUTS, n_spi)
     else:
         inc = [c for c in INCUMBENTS if c != focal_co]
         spi = [c for c in SPINOUTS if c != focal_co]
         if focal_co in INCUMBENTS:
-            cos = [focal_co] + rng.sample(inc, 2) + rng.sample(spi, 3)
+            cos = [focal_co] + rng.sample(inc, n_inc - 1) + rng.sample(spi, n_spi)
         else:
-            cos = [focal_co] + rng.sample(inc, 3) + rng.sample(spi, 2)
+            cos = [focal_co] + rng.sample(inc, n_inc) + rng.sample(spi, n_spi - 1)
     genes = [random_genes(co, rng) for co in cos]
     return cos, genes, rng
 
@@ -315,13 +318,13 @@ def claim_luck(n_games, n_replays):
         cos, genes, rng = room(300_000 + trial)
         mk = lambda: [Policy(c, g) for c, g in zip(cos, genes)]
         res, _ = play(cos, mk(), game_seed(300_000 + trial))
-        wins = [0] * 6
+        wins = [0] * len(cos)
         sr = Mulberry32(0x5EED + trial)
         for _ in range(n_replays):
             rr, _ = play(cos, mk(), int(sr.random() * 4294967296))
             for i, x in enumerate(rr):
                 wins[i] += x["ok"]
-        for i in range(6):
+        for i in range(len(cos)):
             o = wins[i] / n_replays
             odds_all.append(o)
             hi, won = o >= 0.5, res[i]["ok"]
@@ -352,7 +355,7 @@ def report(results, secs, args):
          f"{'quick' if args.quick else 'full'} run. Every contrast holds the seed, the rival teams and the other genes equal.", "",
          "The claims are inferred from the engine's mechanics and the Halvoy memos; the repo holds no design brief that states them. "
          "Confirm or rewrite each before trusting the gate.", "",
-         "Rules in force: " + ", ".join(f"`{k}={P.get(k, 0)}`" for k in ("band", "late_share", "carry_idle", "carry_warm", "ready_cost", "success_T")) + ".", "",
+         f"Tables: {TABLES}. Rules in force: " + ", ".join(f"`{k}={P.get(k, 0)}`" for k in ("band", "late_share", "carry_idle", "carry_warm", "ready_cost", "success_T")) + ".", "",
          "| Gate | Claim | Rule | Result |", "|---|---|---|---|"]
     for r in results:
         L.append(f"| {r['id']} | {r['name']} | {r['rule']} | {'PASS' if r['passed'] else '**FAIL**'} |")
@@ -402,7 +405,11 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "report.md"))
     ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                     help="override a rules parameter for this run, e.g. --set late_share=0.4")
+    ap.add_argument("--tables", type=int, default=6, help="tables per room, 2 to 8")
     args = ap.parse_args()
+    global TABLES
+    assert 2 <= args.tables <= 8
+    TABLES = args.tables
     for kv in args.set:
         key, val = kv.split("=", 1)
         assert key in P, key
