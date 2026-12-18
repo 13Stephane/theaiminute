@@ -1,0 +1,1 @@
+Your table believes that the company that owns its whole value chain first wins. You build every piece yourself as early as you can, you keep your plant ready from the moment you have it, and you see tests and scouting as time wasted on paperwork that a decisive team does not need.

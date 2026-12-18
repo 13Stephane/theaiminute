@@ -1,0 +1,1 @@
+Your table believes the future cannot be known, so the smart move is to wait. You spend as little as possible until a need has clearly landed, then you move fast to serve it. Paying to prepare for something that may never happen feels like throwing money away.
