@@ -232,7 +232,7 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
       </form>
       <div class="status" id="fetchstatus" role="status" aria-live="polite"></div>
       <div class="source">
-        <div><b>SEC EDGAR · XBRL companyfacts</b><span class="small">US filers' 10-K annual facts. Free and official. The latest filed value wins for each year, so restatements override.</span></div>
+        <div><b>SEC EDGAR · XBRL companyfacts</b><span class="small">Annual facts from 10-K and 20-F filings, in US GAAP or IFRS and in the company's reporting currency. Free and official. The latest filed value wins for each year, so restatements override.</span></div>
       </div>
       <div class="recent" id="recent"></div>
     </div>
@@ -269,7 +269,7 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
     <ul class="flaglist" id="flags"></ul>
   </div>
   <div class="mhead">
-    <span class="small">$ millions except EPS · expenses in parentheses · fiscal years end <span id="fyends"></span></span>
+    <span class="small"><span id="units">$ millions except EPS</span> · expenses in parentheses · fiscal years end <span id="fyends"></span></span>
     <label class="small"><input type="checkbox" id="showtags"> Show the XBRL tag behind each line</label>
   </div>
   <div id="tables" class="view"></div>
@@ -321,7 +321,7 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
       <div class="card">
         <div class="mhead"><h3>The price comes from outside the filings</h3><span class="small">The SEC carries no prices. Enter the market cap with its date; it stays in this browser.</span></div>
         <form class="valin" id="valform" autocomplete="off">
-          <div class="field"><label for="mcap">Market cap, $ billions</label><input id="mcap" type="number" min="0" step="0.1" inputmode="decimal" placeholder="1000 = $1 trillion"></div>
+          <div class="field"><label for="mcap" id="mcaplabel">Market cap, $ billions</label><input id="mcap" type="number" min="0" step="0.1" inputmode="decimal" placeholder="1000 = 1 trillion"></div>
           <div class="field"><label for="mcapdate">As of</label><input id="mcapdate" type="date"></div>
         </form>
         <div id="valout"></div>
@@ -443,7 +443,7 @@ async function fetchTicker(raw, force = false) {
   $("ticker").value = t;
   if (!/^[A-Z][A-Z0-9.-]{0,9}$/.test(t)) { setStatus("err", C.refusalMessage(400, "ticker")); return false; }
   const cached = (() => { try { return JSON.parse(sessionStorage.getItem("cn_snap_" + t) || "null"); } catch { return null; } })();
-  if (!force && cached && Date.now() - Date.parse(cached.snapshot.fetched_at) < 6 * 3600e3) { load(cached.snapshot, true); return true; }
+  if (!force && cached && cached.snapshot?.schema === C.SCHEMA && Date.now() - Date.parse(cached.snapshot.fetched_at) < 6 * 3600e3) { load(cached.snapshot, true); return true; }
   $("fetchbtn").disabled = true;
   setStatus("busy", `Reading ${t}'s filings at the SEC. A ticker not fetched today takes a few seconds.`);
   try {
@@ -461,6 +461,7 @@ async function fetchTicker(raw, force = false) {
 }
 
 function load(snap, cached) {
+  C.checkSnapshot(snap); // also sets the reporting currency the formatters use
   if (state.snap?.ticker !== snap.ticker) { state.history = []; state.ctrl?.abort(); $("thread").innerHTML = ""; }
   state.snap = snap; state.cached = cached; state.flags = C.flags(snap);
   const r = [snap.ticker, ...store.get("cn_recent", []).filter((x) => x !== snap.ticker)].slice(0, 6);
@@ -504,7 +505,9 @@ function renderTiles() {
 const cellId = (code, key, year) => `c-${code}-${key}-${year}`;
 function renderSnapshot() {
   const s = state.snap;
-  $("snaplede").textContent = `${s.name}, SEC CIK ${s.cik}. XBRL companyfacts from 10-K filings, the latest filed value for each year. Lines the engine derives are in italics.`;
+  const basis = s.taxonomy === "ifrs-full" ? "20-F filings in IFRS" : C.currency() !== "USD" ? "annual filings in US GAAP" : "10-K filings";
+  $("snaplede").textContent = `${s.name}, SEC CIK ${s.cik}. XBRL companyfacts from ${basis}, the latest filed value for each year${C.currency() === "USD" ? "" : `, in ${C.currency()} as filed`}. Lines the engine derives are in italics.`;
+  $("units").textContent = `${C.currency() === "USD" ? "$" : C.currency()} millions except EPS`;
   $("fyends").textContent = s.years.map((y) => s.period_end[y]).join(", ");
   const marks = {};
   for (const f of state.flags) for (const c of f.cells) {
@@ -545,7 +548,7 @@ const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 function renderMeasure() {
   const s = state.snap, w = s.conventions.wacc, y = C.latest(s);
   const L = C.linesByKey(s);
-  $("measurelede").textContent = `From the snapshot, ${C.fy(y)}: sales ${C.fmtM(L.revenue?.values[y])}, EBIT ${C.fmtM(L.ebit?.values[y])}, average invested capital ${s.measurable ? C.fmtM(s.measures[y].avg_ic) : "\u2013"}. $ millions · tax ${C.pct(s.conventions.tax_rate, 0)} · WACC ${C.pct(w)} · leases capitalised.`;
+  $("measurelede").textContent = `From the snapshot, ${C.fy(y)}: sales ${C.fmtM(L.revenue?.values[y])}, EBIT ${C.fmtM(L.ebit?.values[y])}, average invested capital ${s.measurable ? C.fmtM(s.measures[y].avg_ic) : "\u2013"}. ${C.currency() === "USD" ? "$" : C.currency()} millions · tax ${C.pct(s.conventions.tax_rate, 0)} · WACC ${C.pct(w)} · leases capitalised.`;
   $("withheld").hidden = s.measurable;
   $("measured").hidden = !s.measurable;
   if (!s.measurable) {
@@ -566,6 +569,7 @@ function renderMeasure() {
   ], fmt: (v) => C.times(v), tickFmt: (v) => C.times(v, 1), label: "Debt to EBITDA by year, with and without leases" });
   $("mtable").innerHTML = `<caption>Measures, every year<span class="small">[M] · the table behind the charts</span></caption><thead><tr><th scope="col">Line</th>${ys.map((yy) => `<th scope="col">${C.fy(yy)}</th>`).join("")}</tr></thead><tbody>` +
     C.MEASURE_ROWS.map((row) => `<tr${row.key ? ' class="keyrow"' : ""}><th scope="row">${esc(row.label)}</th>${ys.map((yy) => `<td id="m-${slug(row.label)}-${yy}">${esc(s.measures[yy] ? row.fmt(row.get(s.measures[yy])) : "\u2013")}</td>`).join("")}</tr>`).join("") + "</tbody>";
+  $("mcaplabel").textContent = C.currency() === "USD" ? "Market cap, $ billions" : `Market cap, ${C.currency()} billions (convert a dollar listing's price)`;
   const saved = store.get("cn_mcap_" + s.ticker, null);
   $("mcap").value = saved ? saved.b : ""; $("mcapdate").value = saved ? saved.date : "";
   renderValuation();

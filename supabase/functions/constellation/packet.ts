@@ -2,7 +2,7 @@
 // rendered as compact tables. Both are deterministic for a given snapshot, so
 // follow-up questions hit the prompt cache (a cache is a byte-exact prefix match).
 
-import type { Line, Snapshot } from "./snapshot.ts";
+import { currencySymbol, type Line, type Snapshot } from "./snapshot.ts";
 
 export const INSTRUCTIONS = `You answer questions about one company's financial snapshot in the Constellation console on theaiminute.blog. The reader is looking at the same tables.
 
@@ -34,8 +34,8 @@ export function renderPacket(s: Snapshot): string {
   const c = s.conventions;
   const parts = [
     `COMPANY: ${s.name} (${s.ticker}, SEC CIK ${s.cik})`,
-    `SOURCE: SEC EDGAR XBRL companyfacts, annual 10-K facts, latest filing wins; filed through ${s.filed_through ?? "unknown"}`,
-    `UNITS: USD millions except EPS; expenses shown as filed (positive). Fiscal years end ${ys.map((y) => s.period_end[y]).join(", ")}`,
+    `SOURCE: SEC EDGAR XBRL companyfacts, annual 10-K and 20-F facts in ${s.taxonomy === "ifrs-full" ? "IFRS" : "US GAAP"}, latest filing wins; filed through ${s.filed_through ?? "unknown"}`,
+    `UNITS: ${s.currency} millions except EPS (${currencySymbol(s.currency)} per share); expenses shown as filed (positive). Fiscal years end ${ys.map((y) => s.period_end[y]).join(", ")}`,
     `CONVENTIONS: tax ${c.tax}. Invested capital: ${c.invested_capital}. Leases: ${c.leases}. Excess cash: ${c.excess_cash}. WACC ${c.wacc_note}.`,
     `GATES: ${s.gates.map((g) => `${g.label}: ${g.pass ? "pass" : "FAIL"} (${g.detail})`).join("; ")}`,
     ...s.notes.map((n) => "NOTE: " + n),
@@ -66,6 +66,7 @@ export function renderPacket(s: Snapshot): string {
       `Debt to EBITDA, with leases | ${m((y) => times(g(y).lease_adj_debt_ebitda))}`,
       `Net of cash, with leases | ${m((y) => times(g(y).net_debt_ebitda))}`,
       `Free cash flow, CFO less gross capex | ${m((y) => fmtM(g(y).fcf))}`,
+      `Free cash flow after leases | ${m((y) => fmtM(g(y).fcf_after_leases))}`,
       `Capex as a share of CFO | ${m((y) => pct(g(y).capex_share_cfo))}`,
     );
   } else {

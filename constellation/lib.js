@@ -1,9 +1,10 @@
 // The Constellation console's logic, apart from the page so the tests can run it.
 // Everything here is a pure function of a snapshot from the `constellation`
-// function (schema constellation.snapshot.v1) and the reader's inputs.
-// No network, no DOM.
+// function (schema constellation.snapshot.v2; v1 is still read, as US GAAP in
+// dollars) and the reader's inputs. No network, no DOM.
 
-export const SCHEMA = "constellation.snapshot.v1";
+export const SCHEMA = "constellation.snapshot.v2";
+const READS = new Set(["constellation.snapshot.v1", SCHEMA]);
 
 // Table codes as the model cites them: [IS FY2025 Net sales], [M FY2025 ROIC].
 export const TABLES = {
@@ -15,24 +16,31 @@ export const TABLES = {
 
 // ── formatting ──────────────────────────────────────────────────────────────
 const MINUS = "\u2212";
+// Figures are in the snapshot's reporting currency; checkSnapshot sets it.
+const SYMBOLS = { USD: "$", EUR: "\u20ac", GBP: "\u00a3", JPY: "\u00a5" };
+let CURRENCY = "USD";
+export const currencySymbol = (c = CURRENCY) => SYMBOLS[c] ?? c;
+export const currency = () => CURRENCY;
+export function setCurrency(c) { CURRENCY = /^[A-Z]{3}$/.test(c ?? "") ? c : "USD"; }
+const money = (body) => { const sym = currencySymbol(); return sym.length > 1 ? `${sym}\u00a0${body}` : sym + body; };
 const num = (v, dp = 0) => Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
 
-/** $ millions, as in the statements: 716,924 · −94,549 · (356,414) for an expense. */
+/** Millions of the reporting currency, as in the statements: 716,924 · −94,549 · (356,414) for an expense. */
 export function fmtM(v, expense = false) {
   if (v === null || v === undefined || !Number.isFinite(v)) return "\u2013";
   const m = Math.round(v / 1e6);
   if (expense) return m > 0 ? `(${num(m)})` : num(m); // a negative expense is a credit: shown as added back
   return (m < 0 ? MINUS : "") + num(m);
 }
-/** $716.9B · −$7.4B · $950M */
+/** $716.9B · −$7.4B · $950M · €36.8B · DKK 309.1B */
 export function fmtB(v, dp = 1) {
   if (v === null || v === undefined || !Number.isFinite(v)) return "\u2013";
   const s = v < 0 ? MINUS : "";
   const a = Math.abs(v);
-  if (a >= 1e12) return `${s}$${(a / 1e12).toFixed(2)}T`;
-  if (a === 0) return "$0";
-  if (a >= 1e9) return `${s}$${(a / 1e9).toFixed(dp)}B`;
-  return `${s}$${Math.round(a / 1e6).toLocaleString("en-US")}M`;
+  if (a >= 1e12) return s + money(`${(a / 1e12).toFixed(2)}T`);
+  if (a === 0) return money("0");
+  if (a >= 1e9) return s + money(`${(a / 1e9).toFixed(dp)}B`);
+  return s + money(`${Math.round(a / 1e6).toLocaleString("en-US")}M`);
 }
 export function pct(v, dp = 1) {
   if (v === null || v === undefined || !Number.isFinite(v)) return "\u2013";
@@ -44,7 +52,7 @@ export function times(v, dp = 2) {
 }
 export const fy = (y) => "FY" + y;
 export const fyShort = (y) => "FY" + String(y).slice(-2);
-/** A statement cell: EPS in dollars, everything else in $ millions. */
+/** A statement cell: EPS per share, everything else in millions. */
 export function fmtCell(line, v) {
   if (line.key === "eps_diluted") return v === null || v === undefined ? "\u2013" : (v < 0 ? MINUS : "") + Math.abs(v).toFixed(2);
   return fmtM(v, !!line.expense);
@@ -52,7 +60,8 @@ export function fmtCell(line, v) {
 
 // ── reading a snapshot ──────────────────────────────────────────────────────
 export function checkSnapshot(s) {
-  if (!s || s.schema !== SCHEMA) throw new Error("This page reads " + SCHEMA + "; the server sent " + (s && s.schema));
+  if (!s || !READS.has(s.schema)) throw new Error("This page reads " + SCHEMA + "; the server sent " + (s && s.schema));
+  setCurrency(s.currency ?? "USD");
   return s;
 }
 /** All statement lines by key, each with its table code.
@@ -103,6 +112,7 @@ export const MEASURE_ROWS = [
   { label: "Debt to EBITDA, with leases", get: (m) => m.lease_adj_debt_ebitda, fmt: (v) => times(v), key: true },
   { label: "Net of cash, with leases", get: (m) => m.net_debt_ebitda, fmt: (v) => times(v) },
   { label: "Free cash flow, CFO less gross capex", get: (m) => m.fcf, fmt: (v) => fmtM(v) },
+  { label: "Free cash flow after leases", get: (m) => m.fcf_after_leases ?? null, fmt: (v) => fmtM(v) },
   { label: "Capex as a share of CFO", get: (m) => m.capex_share_cfo, fmt: (v) => pct(v) },
 ];
 
