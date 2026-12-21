@@ -714,3 +714,309 @@ export function cushionBar(c) {
     `<rect x="0" y="6" width="${W}" height="14" rx="4" fill="${COLORS.grid}"/>` +
     (v > 0 ? `<rect x="0" y="6" width="${Math.max(8, v * W)}" height="14" rx="4" fill="${col}"/>` : "") + "</svg>";
 }
+
+// ── football field: the company valued at its peers' multiples ──────────────
+// Each peer's multiple is its own EV (typed market cap + debt + leases − cash,
+// in its reporting currency) over its own latest-year figure, so multiples carry
+// no currency. Applied to the company's figure, a multiple gives an implied EV,
+// and the company's own debt, leases and cash turn that into an implied market
+// cap in the company's currency, comparable with its price.
+export const FIELD_METRICS = [
+  { key: "ev_sales", label: "EV / Sales", base: "sales" },
+  { key: "ev_gp", label: "EV / Gross profit", base: "gp" },
+  { key: "ev_ebitda", label: "EV / EBITDA", base: "ebitda" },
+  { key: "ev_ebit", label: "EV / EBIT", base: "ebit" },
+  { key: "ev_fcf", label: "EV / Free cash flow", base: "fcf" },
+  { key: "pe", label: "Price / Earnings", base: "ni", equity: true },
+];
+
+/** The latest-year figures a multiple divides by, and the bridge from EV to market cap. */
+export function fieldBases(s) {
+  const L = linesByKey(s), y = latest(s), m = s.measurable ? s.measures[y] : null;
+  const ebit = val(L, "ebit", y), da = val(L, "da", y) ?? val(L, "cf_da", y);
+  const cfo = val(L, "cfo", y), capex = val(L, "capex", y);
+  return {
+    year: y, currency: s.currency ?? "USD",
+    sales: val(L, "revenue", y), gp: grossProfit(L, y), ebit,
+    ebitda: m?.ebitda ?? (ebit !== null && da !== null ? ebit + da : null),
+    fcf: m?.fcf ?? (cfo !== null && capex !== null ? cfo - capex : null),
+    ni: val(L, "net_income", y),
+    netDebt: (debtOf(L, y) ?? 0) + (leasesOf(L, y) ?? 0) - (cashOf(L, y) ?? 0),
+  };
+}
+
+/** One company's multiples at a market cap in its own currency (units, not billions). */
+export function multiplesAt(s, mcap) {
+  if (!(mcap > 0)) return null;
+  const b = fieldBases(s), ev = mcap + b.netDebt;
+  const r = (num, d) => (d === null || d <= 0 ? null : num / d);
+  return { ev, mcap, ev_sales: r(ev, b.sales), ev_gp: r(ev, b.gp), ev_ebitda: r(ev, b.ebitda), ev_ebit: r(ev, b.ebit), ev_fcf: r(ev, b.fcf), pe: r(mcap, b.ni) };
+}
+
+const quantile = (xs, q) => {
+  const a = [...xs].sort((p, n) => p - n), i = (a.length - 1) * q, lo = Math.floor(i);
+  return a[lo] + (a[Math.ceil(i)] - a[lo]) * (i - lo);
+};
+
+/**
+ * @param s the company's snapshot
+ * @param peers [{snap, mcap}] with mcap in each peer's own currency units, or null when not typed in
+ * @param ownMcap the company's market cap in its currency units, or null
+ */
+export function footballField(s, peers, ownMcap = null) {
+  const b = fieldBases(s);
+  const priced = peers.filter((p) => p.mcap > 0).map((p) => ({ ticker: p.snap.ticker, m: multiplesAt(p.snap, p.mcap) }));
+  const own = ownMcap > 0 ? multiplesAt(s, ownMcap) : null;
+  const toEquity = (metric, mult) => (metric.equity ? mult * b[metric.base] : mult * b[metric.base] - b.netDebt);
+  const rows = FIELD_METRICS.map((metric) => {
+    const base = b[metric.base];
+    const pts = priced.filter((p) => p.m[metric.key] !== null).map((p) => ({ ticker: p.ticker, multiple: p.m[metric.key] }));
+    const row = { ...metric, base, own: own ? own[metric.key] : null, peers: pts, reason: null };
+    if (base === null) return { ...row, reason: "the company files no figure for it" };
+    if (base <= 0) return { ...row, reason: "the company's figure is zero or negative" };
+    if (pts.length < 2) return { ...row, reason: pts.length ? "one priced peer has a usable figure; two are needed" : "no priced peer has a usable figure" };
+    const mult = pts.map((p) => p.multiple);
+    const q = { low: Math.min(...mult), q1: quantile(mult, 0.25), median: quantile(mult, 0.5), q3: quantile(mult, 0.75), high: Math.max(...mult) };
+    return {
+      ...row, multiples: q,
+      value: Object.fromEntries(Object.entries(q).map(([k, v]) => [k, toEquity(metric, v)])),
+      peers: pts.map((p) => ({ ...p, value: toEquity(metric, p.multiple) })),
+    };
+  });
+  const missing = peers.filter((p) => !(p.mcap > 0)).map((p) => p.snap.ticker);
+  return { rows, bases: b, ownMcap: ownMcap > 0 ? ownMcap : null, priced: priced.length, missing };
+}
+
+/** The field as a chart: one bar per multiple, low to high across peers, the middle half darker, the median marked, the company's price as a line. */
+export function fieldChart(f, label) {
+  const rows = f.rows.filter((r) => r.value);
+  if (!rows.length) return "";
+  const vals = rows.flatMap((r) => [r.value.low, r.value.high]).concat(f.ownMcap ? [f.ownMcap] : []);
+  let lo = Math.min(0, ...vals), hi = Math.max(...vals);
+  const step = niceStep((hi - lo) / 4);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const W = 900, pl = 170, pr = 24, rowH = 46, pt = 30, H = pt + rows.length * rowH + 30;
+  const x = (v) => pl + ((v - lo) * (W - pl - pr)) / (hi - lo);
+  const out = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" class="chart field">`];
+  for (let v = lo; v <= hi + step / 2; v += step) {
+    out.push(`<line x1="${x(v)}" x2="${x(v)}" y1="${pt - 8}" y2="${H - 26}" stroke="${COLORS.grid}"/>`);
+    out.push(`<text x="${x(v)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="${COLORS.axis}">${esc(fmtB(v, 0))}</text>`);
+  }
+  rows.forEach((r, i) => {
+    const cy = pt + i * rowH + rowH / 2, v = r.value;
+    out.push(`<text x="${pl - 12}" y="${cy - 3}" text-anchor="end" font-size="13" font-weight="600" fill="${COLORS.ink}">${esc(r.label)}</text>`);
+    out.push(`<text x="${pl - 12}" y="${cy + 13}" text-anchor="end" font-size="11" fill="${COLORS.muted}">${esc(`${times(r.multiples.low, 1)} to ${times(r.multiples.high, 1)}`)}</text>`);
+    const x0 = x(Math.min(v.low, v.high)), x1 = x(Math.max(v.low, v.high));
+    out.push(`<rect x="${x0}" y="${cy - 9}" width="${Math.max(3, x1 - x0)}" height="18" rx="4" fill="#bfdde6"><title>${esc(`${r.label}: ${fmtB(v.low)} to ${fmtB(v.high)}`)}</title></rect>`);
+    const m0 = x(Math.min(v.q1, v.q3)), m1 = x(Math.max(v.q1, v.q3));
+    out.push(`<rect x="${m0}" y="${cy - 9}" width="${Math.max(3, m1 - m0)}" height="18" rx="4" fill="${COLORS.s1}"><title>${esc(`middle half: ${fmtB(v.q1)} to ${fmtB(v.q3)}`)}</title></rect>`);
+    out.push(`<line x1="${x(v.median)}" x2="${x(v.median)}" y1="${cy - 13}" y2="${cy + 13}" stroke="${COLORS.ink}" stroke-width="2.5"><title>${esc(`median ${times(r.multiples.median, 1)} → ${fmtB(v.median)}`)}</title></line>`);
+  });
+  if (f.ownMcap) {
+    const px = x(f.ownMcap);
+    out.push(`<line x1="${px}" x2="${px}" y1="${pt - 14}" y2="${H - 26}" stroke="${COLORS.s2}" stroke-width="2" stroke-dasharray="6 4"/>`);
+    out.push(`<text x="${px}" y="${pt - 18}" text-anchor="${px > W - 120 ? "end" : "middle"}" font-size="12" font-weight="700" fill="${COLORS.s2}">${esc("Market cap " + fmtB(f.ownMcap))}</text>`);
+  }
+  out.push("</svg>");
+  return out.join("");
+}
+
+// ── the curator's lenses (L1 to L7) ─────────────────────────────────────────
+// The record is drafted from the filings, checked by a gate and approved in the
+// control room; the server derives the synthesis, the position map and the
+// bridge (supabase/functions/constellation/lenses.ts). The page only draws them.
+
+export const LENS_LABEL = { l1: "L1 Industry", l2: "L2 Value vector", l3: "L3 Moat", l4: "L4 Bet", l5: "L5 Fragility", l6: "L6 People", l7: "L7 Trajectory" };
+export const DIM_LABEL = {
+  algorithm_ip: "Algorithm and IP", data: "Data", counter_positioning: "Counter-positioning", network: "Network",
+  scale: "Scale", switching: "Switching costs", regulation: "Regulation",
+};
+export const STATE_LABEL = { reinforcing: "Reinforcing", neutral: "Neutral", eroding: "Eroding", structural_threat: "Structural threat", absent: "Not examined" };
+export const STATE_COLOR = { reinforcing: COLORS.s1, neutral: "#b8b3a7", eroding: COLORS.s2, structural_threat: "#9a3b12", absent: "none" };
+const FORCE_LABEL = { rivalry: "Rivalry", new_entrants: "New entrants", substitutes: "Substitutes", buyer_power: "Buyer power", supplier_power: "Supplier power" };
+const LEVEL = { low: 1, medium: 2, high: 3 };
+const CONDITION_LABEL = { fungibility: "fungibility", arbitrage: "arbitrage", free_entry: "free entry" };
+const CLOCK_LABEL = { technical: "technical", commercial: "commercial", regulatory_political: "regulatory-political" };
+const DOC_LABEL = { annual: "Annual report", proxy: "Proxy statement" };
+
+export const pts = (v, dp = 0) => (v > 0 ? "+" : v < 0 ? "\u2212" : "\u00b1") + Math.abs(v).toFixed(dp);
+
+/** A citation chip: the section on its face, the quote on hover; dashed when unverified or absent. */
+export function citeChip(cite, warnings = []) {
+  if (!cite || cite.doc === "none" || !cite.quote) return `<span class="cite dead" title="No passage in the filing supports this point; it is the reader's judgment.">no quote</span>`;
+  const head = cite.quote.slice(0, 40);
+  const unverified = warnings.some((w) => w.includes(head));
+  const where = `${DOC_LABEL[cite.doc] ?? cite.doc}${cite.section ? " · " + cite.section.replace(/^Proxy statement: /, "") : ""}`;
+  return `<span class="cite${unverified ? " dead" : ""}" tabindex="0" data-tip="${esc((unverified ? "Not found word for word in the filing as read. " : "") + "\u201c" + cite.quote + "\u201d")}">${esc(unverified ? where + " · unverified" : where)}</span>`;
+}
+
+/** Porter's five forces: rivalry in the middle, the four pressures around it. */
+export function forcesDiagram(forces, arenaName) {
+  const W = 620, H = 380, bw = 170, bh = 82;
+  const pos = {
+    new_entrants: [W / 2, 54], substitutes: [W / 2, H - 54], supplier_power: [100, H / 2], buyer_power: [W - 100, H / 2], rivalry: [W / 2, H / 2],
+  };
+  const by = Object.fromEntries((forces ?? []).map((f) => [f.force, f]));
+  const box = (k) => {
+    const [cx, cy] = pos[k], f = by[k], lvl = f ? LEVEL[f.intensity] ?? 0 : 0, gap = !f || f.intensity === "not_examined";
+    const w = k === "rivalry" ? bw + 30 : bw;
+    const segs = [1, 2, 3].map((i) => `<rect x="${cx - 39 + (i - 1) * 27}" y="${cy + 12}" width="24" height="8" rx="2" fill="${!gap && i <= lvl ? (lvl === 3 ? COLORS.s2 : COLORS.s1) : COLORS.grid}"/>`).join("");
+    return `<g class="hit" data-tip="${esc(`${FORCE_LABEL[k]}: ${gap ? "not examined" : f.intensity}${f?.why ? ". " + f.why : ""}`)}">` +
+      `<rect x="${cx - w / 2}" y="${cy - bh / 2}" width="${w}" height="${bh}" rx="10" fill="#fff" stroke="${gap ? COLORS.axis : COLORS.ref}" stroke-width="1.2"${gap ? ' stroke-dasharray="5 4"' : ""}/>` +
+      `<text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="13" font-weight="600" fill="${COLORS.ink}">${FORCE_LABEL[k]}</text>` +
+      `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12" fill="${COLORS.muted}">${gap ? "not examined" : f.intensity}</text>${segs}</g>`;
+  };
+  const arrow = (k) => {
+    const [x1, y1] = pos[k], [x2, y2] = pos.rivalry;
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+    const s = k === "new_entrants" || k === "substitutes" ? bh / 2 + 4 : bw / 2 + 4, e = k === "new_entrants" || k === "substitutes" ? bh / 2 + 8 : (bw + 30) / 2 + 8;
+    return `<line x1="${x1 + ux * s}" y1="${y1 + uy * s}" x2="${x2 - ux * e}" y2="${y2 - uy * e}" stroke="${COLORS.axis}" stroke-width="1.5" marker-end="url(#ah)"/>`;
+  };
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(`Five forces in ${arenaName}: ` + (forces ?? []).map((f) => `${FORCE_LABEL[f.force]} ${f.intensity.replace("_", " ")}`).join(", "))}">` +
+    `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="${COLORS.axis}"/></marker></defs>` +
+    ["new_entrants", "substitutes", "supplier_power", "buyer_power"].map(arrow).join("") +
+    Object.keys(pos).map(box).join("") + "</svg>";
+}
+
+/** Value migration between two layers, and whether it runs toward the company. */
+export function vectorDiagram(v) {
+  const W = 620, H = 120, gap = v.direction === "not_examined";
+  const col = v.direction === "toward" ? COLORS.s1 : v.direction === "away" ? COLORS.s2 : COLORS.axis;
+  const word = { toward: "toward the company", away: "away from the company", stable: "stable", not_examined: "not examined" }[v.direction];
+  const box = (x, label) => `<rect x="${x}" y="30" width="200" height="54" rx="10" fill="#fff" stroke="${COLORS.ref}"${gap ? ' stroke-dasharray="5 4"' : ""}/>` +
+    `<foreignObject x="${x + 8}" y="34" width="184" height="46"><div xmlns="http://www.w3.org/1999/xhtml" style="font:12.5px Inter,system-ui;color:${COLORS.ink};display:flex;align-items:center;justify-content:center;height:46px;text-align:center;line-height:1.25">${esc(label || "\u2013")}</div></foreignObject>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(`Value moves from ${v.from_layer} to ${v.to_layer}: ${word}`)}">` +
+    `<defs><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="${col}"/></marker></defs>` +
+    box(10, v.from_layer) + box(W - 210, v.to_layer) +
+    `<line x1="220" y1="57" x2="${W - 222}" y2="57" stroke="${col}" stroke-width="${gap ? 1.5 : 3}"${gap || v.direction === "stable" ? ' stroke-dasharray="6 5"' : ""} marker-end="url(#av)"/>` +
+    `<text x="${W / 2}" y="46" text-anchor="middle" font-size="12.5" font-weight="600" fill="${col}">${esc(word)}</text>` +
+    `<text x="110" y="104" text-anchor="middle" font-size="11" fill="${COLORS.muted}">from</text><text x="${W - 110}" y="104" text-anchor="middle" font-size="11" fill="${COLORS.muted}">to</text></svg>`;
+}
+
+/** The seven sub-dimensions as tiles; absent ones dashed: "no claim registered". */
+export function moatTiles(dims, warnings = []) {
+  return `<div class="moatgrid">${(dims ?? []).map((d) => {
+    const fill = STATE_COLOR[d.state], absent = d.state === "absent";
+    return `<div class="moattile ${esc(d.state)}" style="${absent ? "" : `border-left-color:${fill}`}">` +
+      `<div class="mt-h"><b>${esc(DIM_LABEL[d.dim] ?? d.dim)}</b><span class="mt-s" style="${absent ? "" : `background:${fill};color:#fff`}">${esc(STATE_LABEL[d.state])}</span></div>` +
+      `<p>${esc(absent ? "No claim registered: this sub-dimension was not examined." : d.why)}</p>` +
+      `<div class="mt-f">${d.ai_direction !== "none" && d.ai_direction !== "not_examined" ? `<span class="small">AI ${esc(d.ai_direction)} it</span>` : ""}${absent ? "" : citeChip(d.cite, warnings)}</div></div>`;
+  }).join("")}</div>`;
+}
+
+/** Appropriability against complementary assets, each the mean of its sub-dimensions' scores. */
+export function positionMap(pos, name) {
+  const S = 320, pad = 34, mid = pad + (S - 2 * pad) / 2, half = (S - 2 * pad) / 2;
+  const clamp = (v) => Math.max(-1, Math.min(1, v));
+  const q = (label, x, y, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="11.5" fill="${COLORS.muted}">${label}</text>`;
+  const placed = pos.assets !== null && pos.appropriability !== null;
+  const px = placed ? mid + clamp(pos.assets) * half : 0, py = placed ? mid - clamp(pos.appropriability) * half : 0;
+  return `<svg viewBox="0 0 ${S} ${S}" class="chart" style="max-width:${S}px" role="img" aria-label="${esc(placed ? `${name} sits in the ${pos.quadrant} quadrant` : "Not enough sub-dimensions examined to place the company")}">` +
+    `<rect x="${pad}" y="${pad}" width="${S - 2 * pad}" height="${S - 2 * pad}" fill="#fff" stroke="${COLORS.grid}"/>` +
+    `<rect x="${mid}" y="${pad}" width="${half}" height="${half}" fill="${COLORS.s1}" fill-opacity=".07"/>` +
+    `<line x1="${mid}" x2="${mid}" y1="${pad}" y2="${S - pad}" stroke="${COLORS.axis}"/><line x1="${pad}" x2="${S - pad}" y1="${mid}" y2="${mid}" stroke="${COLORS.axis}"/>` +
+    q("Inventor", pad + 8, pad + 18, "start") + q("Integrated capturer", S - pad - 8, pad + 18, "end") +
+    q("Commodity", pad + 8, S - pad - 10, "start") + q("Asset-holder", S - pad - 8, S - pad - 10, "end") +
+    `<text x="${S / 2}" y="${S - 8}" text-anchor="middle" font-size="11" fill="${COLORS.ink}">Complementary assets \u2192</text>` +
+    `<text x="14" y="${S / 2}" text-anchor="middle" font-size="11" fill="${COLORS.ink}" transform="rotate(-90 14 ${S / 2})">Appropriability \u2192</text>` +
+    (placed ? `<circle cx="${px}" cy="${py}" r="8" fill="${COLORS.s1}" stroke="#fff" stroke-width="2" class="hit" data-tip="${esc(`Assets ${pos.assets.toFixed(2)}, appropriability ${pos.appropriability.toFixed(2)}`)}"/>` +
+      `<text x="${px + 12}" y="${py + 4}" font-size="12" font-weight="600" fill="${COLORS.ink}">${esc(name)}</text>` : "") + "</svg>";
+}
+
+/** The bridge: base rate, each lens's signed delta, the probability; the 65% single-source ceiling drawn. */
+export function bridgeChart(b, ceiling = 65) {
+  const W = 900, H = 280, pl = 44, pr = 16, pt = 20, pb = 54;
+  const keys = Object.keys(LENS_LABEL);
+  const steps = [{ label: "Base rate", from: 0, to: b.base_rate, kind: "end" }];
+  let run = b.base_rate;
+  for (const k of keys) { const d = b.deltas[k]; steps.push({ label: LENS_LABEL[k], from: run, to: run + d, kind: d >= 0 ? "up" : "down", d }); run += d; }
+  steps.push({ label: "Probability", from: 0, to: b.probability, kind: "end" });
+  const hi = Math.min(100, Math.ceil(Math.max(ceiling, ...steps.map((s) => Math.max(s.from, s.to))) / 10) * 10 + 10);
+  const y = (v) => pt + (hi - v) * (H - pt - pb) / hi, bw = (W - pl - pr) / steps.length;
+  const g = [];
+  for (let t = 0; t <= hi; t += 20) g.push(`<line x1="${pl}" x2="${W - pr}" y1="${y(t)}" y2="${y(t)}" stroke="${t ? COLORS.grid : COLORS.axis}"/><text x="${pl - 6}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="${COLORS.muted}">${t}%</text>`);
+  g.push(`<line x1="${pl}" x2="${W - pr}" y1="${y(ceiling)}" y2="${y(ceiling)}" stroke="${COLORS.ref}" stroke-dasharray="5 4"/><text x="${W - pr}" y="${y(ceiling) - 5}" text-anchor="end" font-size="11" fill="${COLORS.ref}">${ceiling}% single-source ceiling</text>`);
+  steps.forEach((s, i) => {
+    const x = pl + i * bw + bw * 0.18, w = bw * 0.64, top = y(Math.max(s.from, s.to)), h = Math.max(2, Math.abs(y(s.from) - y(s.to)));
+    const col = s.kind === "end" ? COLORS.ref : s.kind === "up" ? COLORS.s1 : COLORS.s2;
+    const val = s.kind === "end" ? `${s.to}%` : `${pts(s.d, Number.isInteger(s.d) ? 0 : 1)} pts`;
+    g.push(`<rect x="${x}" y="${top}" width="${w}" height="${h}" rx="3" fill="${col}" class="hit" data-tip="${esc(s.label + ": " + val)}"/>`);
+    g.push(`<text x="${x + w / 2}" y="${top - 6}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${COLORS.ink}">${esc(val)}</text>`);
+    const [a, c] = s.label.split(/ (.+)/);
+    g.push(`<text x="${x + w / 2}" y="${H - pb + 18}" text-anchor="middle" font-size="11" fill="${COLORS.muted}">${esc(a)}</text>` + (c ? `<text x="${x + w / 2}" y="${H - pb + 32}" text-anchor="middle" font-size="11" fill="${COLORS.muted}">${esc(c)}</text>` : ""));
+    if (i < steps.length - 1 && s.kind !== "end" || i === 0) g.push(`<line x1="${x + w}" x2="${x + bw}" y1="${y(s.to)}" y2="${y(s.to)}" stroke="${COLORS.axis}" stroke-dasharray="2 2"/>`);
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(`Bridge from a ${b.base_rate}% base rate to a ${b.probability}% probability: ` + keys.map((k) => `${LENS_LABEL[k]} ${pts(b.deltas[k])}`).join(", "))}">${g.join("")}</svg>`;
+}
+
+/** A 0 to 100% bar for a condition's odds. */
+export function oddsBar(odds, label) {
+  const W = 300, H = 18, v = Math.max(0, Math.min(1, odds));
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" style="max-width:${W}px" role="img" aria-label="${esc(label)}: ${Math.round(v * 100)}%">` +
+    `<rect x="0" y="4" width="${W}" height="10" rx="4" fill="${COLORS.grid}"/><rect x="0" y="4" width="${Math.max(6, v * W)}" height="10" rx="4" fill="${v < 0.5 ? COLORS.s2 : COLORS.s1}"/></svg>`;
+}
+
+export const fenceLine = (f) =>
+  `breaks ${CONDITION_LABEL[f.condition] ?? f.condition} through ${f.asset}; ${f.fence_origin}, on a ${CLOCK_LABEL[f.clock_type] ?? f.clock_type} clock; protects ${f.driver}`;
+
+/**
+ * Where the lenses and the filed figures agree or pull apart. Each check names
+ * the lens, a verdict (agrees, tension, open) and the figures behind it.
+ * @param s the snapshot  @param c the lens record  @param d its derived values
+ * @param field an optional football field (stage 4) for the price check
+ */
+export function coherence(s, c, d, field = null) {
+  const out = [];
+  if (!s.measurable) return [{ lens: "All", verdict: "open", text: "A check failed for this company, so the figures cannot be set against the lenses." }];
+  const wacc = s.conventions.wacc, ys = s.years.filter((y) => s.measures[y]?.roic != null);
+  const roic = ys.map((y) => s.measures[y].roic), last = roic[roic.length - 1], first = roic[0];
+  const above = roic.filter((r) => r > wacc).length;
+  const spread = `ROIC ${pct(last)} against a ${pct(wacc)} cost of capital in ${fy(ys[ys.length - 1])}; above it in ${above} of ${ys.length} years`;
+
+  const fences = d.fences.length;
+  // A fence should show as returns above the cost of capital: in the latest year and in most years.
+  if (fences && (last <= wacc || above * 2 < ys.length)) out.push({ lens: "L3 Moat", verdict: "tension", text: `The read claims ${fences} fence${fences > 1 ? "s" : ""}, but returns do not show it: ${spread}.` });
+  else if (fences) out.push({ lens: "L3 Moat", verdict: "agrees", text: `${fences} fence${fences > 1 ? "s" : ""} claimed; ${spread}.` });
+  else if (last > 2 * wacc) out.push({ lens: "L3 Moat", verdict: "tension", text: `No fence is claimed, yet ${spread}: something protects these returns that the read has not named.` });
+  else out.push({ lens: "L3 Moat", verdict: "agrees", text: `No fence claimed, and returns sit near the cost of capital: ${spread}.` });
+
+  const l7 = c.trajectory.delta_l7, rising = last > first;
+  out.push({
+    lens: "L7 Trajectory", verdict: (l7 > 0) === (last > wacc && rising) || l7 === 0 ? "agrees" : "tension",
+    text: `L7 scores ${pts(l7)} pts; ROIC went from ${pct(first)} to ${pct(last)} over ${fy(ys[0])} to ${fy(ys[ys.length - 1])}.`,
+  });
+
+  const b = betLens(s);
+  if (b) {
+    const w = b.window, l4 = c.bet.delta_l4;
+    if (w.roiic !== null) {
+      out.push({
+        lens: "L4 Bet", verdict: l4 > 0 && w.roiic < wacc ? "tension" : "agrees",
+        text: `L4 scores ${pts(l4)} pts; each new unit of capital from ${fy(w.from)} to ${fy(w.to)} earned ${pct(w.roiic)} after tax${w.roiic < wacc ? ", below the cost of capital" : ""}.`,
+      });
+    } else {
+      out.push({ lens: "L4 Bet", verdict: "open", text: `L4 scores ${pts(l4)} pts; capital grew too little from ${fy(w.from)} to ${fy(w.to)} to measure a return on new capital.` });
+    }
+    const thin = b.stress.filter((x) => x.cushion !== null && x.cushion < 0.25), l5 = c.bet.delta_l5;
+    out.push({
+      lens: "L5 Fragility", verdict: thin.length && l5 >= 0 ? "tension" : "agrees",
+      text: thin.length
+        ? `L5 scores ${pts(l5)} pts; little room before ${thin.map((x) => x.label.charAt(0).toLowerCase() + x.label.slice(1)).join(" and ")}.`
+        : `L5 scores ${pts(l5)} pts; the stress tests leave at least 25% room on every threshold measured.`,
+    });
+  }
+
+  const call = c.thesis.probability - c.thesis.base_rate;
+  if (field && field.ownMcap && field.rows.some((r) => r.value)) {
+    const medians = field.rows.filter((r) => r.value).map((r) => r.value.median).filter((v) => v > 0);
+    const below = medians.filter((m) => m < field.ownMcap).length;
+    out.push({
+      lens: "Price", verdict: call > 0 && below === medians.length ? "tension" : "agrees",
+      text: `The market cap sits above the peer-median value on ${below} of ${medians.length} multiples` +
+        (call > 0 && below === medians.length ? ": the thesis has to beat a price that already runs ahead of every peer measure." : "."),
+    });
+  } else {
+    out.push({ lens: "Price", verdict: "open", text: "Type market caps for the company and at least two peers on stage 4 to set the thesis against the price." });
+  }
+  return out;
+}

@@ -70,6 +70,17 @@
   .cap input{width:72px;padding:5px 8px;font-size:13px;background:#fff;border:1px solid #CFC6B5;border-radius:7px;color:var(--ink)}
   .off-row td{color:var(--muted)}
   details summary{cursor:pointer;font:600 12.5px "Calibri";color:var(--teal);margin-top:12px}
+  /* constellation lenses */
+  #lnCard input[type=text]{background:#fff;border:1px solid #CFC6B5;border-radius:9px;padding:7px 10px;font:500 14px "Calibri";color:var(--ink)}
+  #lnRows tr{cursor:pointer} #lnRows tr:hover td{background:#EFE8DA} #lnRows tr.sel td{background:var(--gold-soft)}
+  .pill{display:inline-block;border-radius:999px;padding:1px 8px;font:700 11px "Calibri";text-transform:uppercase;letter-spacing:.05em}
+  .pill.draft{background:var(--gold-soft);color:var(--teal)} .pill.approved{background:var(--on);color:#fff}
+  .pill.failed{background:var(--off);color:#fff} .pill.drafting{background:var(--teal3);color:#fff} .pill.superseded{background:var(--cream2);color:var(--muted)}
+  #lnEdit textarea{width:100%;min-height:420px;font:12.5px/1.45 ui-monospace,Menlo,monospace;border:1px solid #CFC6B5;border-radius:9px;padding:10px;color:var(--ink);background:#fff}
+  .gate{font-size:13px;margin-top:10px} .gate li{margin:3px 0 3px 18px}
+  .gate .err{color:var(--off)} .gate .warn{color:#8A6D1E}
+  .lnsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+  .lnsum div{background:var(--cream2);border-radius:10px;padding:8px 10px;font-size:12.5px} .lnsum b{display:block;font:700 18px Georgia,serif;color:var(--teal)}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -182,6 +193,38 @@
         </details>
         <p class="note">At the cap, Ask pauses until the 1st of next month; statements and measures keep working. An email alert is not wired yet: the card turns amber at 80% of the cap. Reconcile the month against the Claude Console&rsquo;s usage and cost report: a gap above 2% means a call went unlogged.</p>
         <div class="msg" id="cnMsg"></div>
+      </div>
+
+      <div class="card full" id="lnCard">
+        <h2>Constellation lenses <small>Claude drafts from the filings · you check, edit and approve · readers see approved versions only</small></h2>
+        <div class="row" style="margin-top:0">
+          <span><label class="f" for="lnTicker">Ticker</label><input type="text" id="lnTicker" placeholder="AMZN" style="width:110px;text-transform:uppercase"></span>
+          <span><label class="f" for="lnPeers">Peers (the basis)</label><input type="text" id="lnPeers" placeholder="WMT, COST, MSFT" style="width:240px;text-transform:uppercase"></span>
+          <span style="align-self:flex-end"><button class="btn small" id="lnDraft">Draft from filings</button></span>
+          <span style="align-self:flex-end"><button class="btn small ghost" id="lnFilter">Show this ticker only</button></span>
+        </div>
+        <p class="note">A draft reads the latest 10-K or 20-F (business, risk factors, MD&amp;A) and, for US filers, the proxy statement, then asks Claude Opus 5.5 for all seven lenses with quotes. It takes two to five minutes and costs about $0.50 to $1.50, logged as kind &ldquo;draft&rdquo; against the monthly cap above. It is refused when the cap has less than $1.50 left.</p>
+        <div class="scroll" style="margin-top:10px"><table>
+          <thead><tr><th>Ticker</th><th class="num">v</th><th>Status</th><th class="num">Errors</th><th class="num">Warnings</th><th>Peers</th><th>Model</th><th class="num">Cost</th><th>Created</th><th>Approved</th></tr></thead>
+          <tbody id="lnRows"><tr><td colspan="10" style="color:var(--muted)">Loading…</td></tr></tbody>
+        </table></div>
+        <div id="lnEdit" hidden style="margin-top:14px">
+          <h2 id="lnTitle" style="margin-bottom:4px"></h2>
+          <div class="note" id="lnMeta" style="margin-top:0"></div>
+          <div class="lnsum" id="lnSum"></div>
+          <div class="gate" id="lnGate"></div>
+          <details><summary>Sources read</summary><div class="note" id="lnSources"></div></details>
+          <details open><summary>The record (JSON): edit, then save as a new version</summary>
+            <textarea id="lnJson" spellcheck="false"></textarea>
+          </details>
+          <div class="row">
+            <button class="btn small" id="lnSave">Save as new version</button>
+            <button class="btn small" id="lnApprove">Approve and publish</button>
+            <a class="btn small ghost" id="lnView" target="_blank" rel="noopener">Open on the page</a>
+          </div>
+          <p class="note">Saving never changes this version: it makes a successor that names it, and the gate runs again. A quote you type by hand is flagged as not checked against the filing. Approving replaces the version readers see.</p>
+        </div>
+        <div class="msg" id="lnMsg"></div>
       </div>
 
       <div class="card full">
@@ -394,6 +437,109 @@ $("cnCsv").onclick=()=>{
   a.download=`constellation-usage-${cn.month}.csv`; a.click(); URL.revokeObjectURL(a.href);
 };
 
+/* ---- Constellation lenses ---- */
+let ln={rows:[],sel:null,off:false,filter:null,dirty:false};
+const lnPill=s=>`<span class="pill ${esc(s)}">${esc(s)}</span>`;
+async function lnCall(body){
+  const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON},body:JSON.stringify(body)});
+  const b=await r.json().catch(()=>({}));
+  if(r.status===501||(r.status===400&&b.error==="unknown action")){$("lnMsg").textContent="Lenses aren’t set up yet: run the lenses migration and redeploy the admin function.";if(body.action==="lens_list")ln.off=true;return null;}
+  if(!r.ok){
+    $("lnMsg").innerHTML=esc("Lenses: "+(b.error||("status "+r.status)))+(b.errors?"<ul class='gate'>"+b.errors.map(e=>`<li class="err">${esc(e)}</li>`).join("")+"</ul>":"");
+    return null;
+  }
+  $("lnMsg").textContent="";
+  return b;
+}
+async function lnRefresh(){
+  if(ln.off||!session)return;
+  const b=await lnCall(ln.filter?{action:"lens_list",ticker:ln.filter}:{action:"lens_list"}).catch(()=>null);
+  if(!b)return;
+  ln.rows=b.lenses; renderLnRows();
+  if(ln.sel){
+    const now=ln.rows.find(r=>r.id===ln.sel.id);
+    if(now&&now.status!==ln.sel.status)lnOpen(now.id);
+  }
+}
+function renderLnRows(){
+  $("lnRows").innerHTML=ln.rows.map(r=>`<tr data-id="${r.id}" class="${ln.sel&&ln.sel.id===r.id?"sel":""}"><td><b>${esc(r.ticker)}</b></td><td class="num">${r.version}</td>
+    <td>${lnPill(r.status)}${r.timed_out?" <small>timed out</small>":""}</td>
+    <td class="num">${r.status==="draft"||r.status==="approved"?(r.gate.errors||[]).length:"—"}</td><td class="num">${r.status==="draft"||r.status==="approved"?(r.gate.warnings||[]).length:"—"}</td>
+    <td>${esc((r.peers||[]).join(", "))}</td><td>${esc(r.model||(r.based_on?"hand edit":""))}</td><td class="num">${usd(Number(r.cost_usd||0))}</td>
+    <td>${fmtTime(r.created_at)}</td><td>${r.approved_at?fmtTime(r.approved_at):""}</td></tr>`).join("")
+    ||`<tr><td colspan="10" style="color:var(--muted)">No lens records yet. Draft one above.</td></tr>`;
+}
+async function lnOpen(id){
+  const b=await lnCall({action:"lens_get",id}).catch(()=>null);
+  if(!b)return;
+  const r=b.lens; ln.sel=r; ln.dirty=false; renderLnRows();
+  $("lnEdit").hidden=false;
+  $("lnTitle").innerHTML=`${esc(r.ticker)} · version ${r.version} ${lnPill(r.status)}`;
+  $("lnMeta").textContent=[r.model?`Drafted by ${r.model}`:"Edited by hand",r.based_on?`from version id ${r.based_on}`:"",`by ${r.created_by||"—"}`,fmtTime(r.created_at),
+    r.approved_at?`approved by ${r.approved_by} ${fmtTime(r.approved_at)}`:"",r.error?`Failed: ${r.error}`:""].filter(Boolean).join(" · ");
+  const d=r.derived;
+  $("lnSum").innerHTML=d&&r.content?[
+    ["Thesis",`${r.content.thesis.base_rate}% → ${r.content.thesis.probability}%`],
+    ["Bridge",`${d.bridge.sum>0?"+":""}${d.bridge.sum} pts`],
+    ["Moat net index",String(d.synthesis.net_index)],
+    ["Fences",String(d.fences.length)],
+    ["Position",d.position.quadrant||"not placed"],
+    ["Joint odds",d.joint_odds==null?"—":Math.round(d.joint_odds*100)+"%"],
+  ].map(([k,v])=>`<div>${esc(k)}<b>${esc(v)}</b></div>`).join(""):"";
+  const g=r.gate||{errors:[],warnings:[]};
+  $("lnGate").innerHTML=(g.errors.length?`<b class="err">Gate: ${g.errors.length} error${g.errors.length>1?"s":""} block approval</b><ul>${g.errors.map(e=>`<li class="err">${esc(e)}</li>`).join("")}</ul>`:r.content?`<b style="color:var(--on)">Gate: no errors</b>`:"")
+    +(g.warnings.length?`<details><summary>${g.warnings.length} warning${g.warnings.length>1?"s":""} (shown to readers)</summary><ul>${g.warnings.map(w=>`<li class="warn">${esc(w)}</li>`).join("")}</ul></details>`:"");
+  $("lnSources").innerHTML=(r.sources||[]).map(f=>`<div><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.form)} filed ${esc(f.date)}</a> · ${esc(f.accession)}<br>${(f.sections||[]).map(x=>`${esc(x.label)}: read ${x.read.toLocaleString()} of ${x.chars.toLocaleString()} characters`).join("<br>")}</div>`).join("")||"—";
+  $("lnJson").value=r.content?JSON.stringify(r.content,null,2):"";
+  $("lnJson").disabled=!r.content;
+  $("lnSave").disabled=!r.content;
+  $("lnApprove").disabled=r.status!=="draft"||g.errors.length>0;
+  $("lnApprove").title=g.errors.length?"Fix the gate's errors in a new version first":"";
+  $("lnView").href=`/constellation/?t=${encodeURIComponent(r.ticker)}#arena`;
+}
+$("lnRows").addEventListener("click",e=>{
+  const tr=e.target.closest("tr[data-id]"); if(!tr)return;
+  if(ln.dirty&&!confirm("Discard your unsaved edits?"))return;
+  lnOpen(Number(tr.dataset.id));
+});
+$("lnJson").oninput=()=>{ln.dirty=true;};
+$("lnDraft").onclick=async()=>{
+  const ticker=$("lnTicker").value.trim().toUpperCase();
+  if(!ticker){$("lnMsg").textContent="Type a ticker first.";return;}
+  const peers=$("lnPeers").value.split(/[\s,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+  if(!confirm(`Draft all seven lenses for ${ticker}${peers.length?" against "+peers.join(", "):""}? This calls Claude Opus 5.5 and costs about $0.50 to $1.50.`))return;
+  $("lnDraft").disabled=true;
+  try{
+    const b=await lnCall({action:"lens_draft",ticker,peers});
+    if(b){$("lnMsg").style.color="var(--on)";$("lnMsg").textContent=`Drafting ${ticker} version ${b.lens.version}: two to five minutes. This list updates by itself.`;setTimeout(()=>{$("lnMsg").style.color="";},8000);await lnRefresh();}
+  }catch(e){$("lnMsg").textContent="Couldn’t reach the control function for lenses.";}
+  finally{$("lnDraft").disabled=false;}
+};
+$("lnFilter").onclick=()=>{
+  const t=$("lnTicker").value.trim().toUpperCase();
+  ln.filter=ln.filter||!t?null:t;
+  $("lnFilter").textContent=ln.filter?`Showing ${ln.filter} · show all`:"Show this ticker only";
+  lnRefresh();
+};
+$("lnSave").onclick=async()=>{
+  if(!ln.sel)return;
+  let content;
+  try{content=JSON.parse($("lnJson").value);}catch(e){$("lnMsg").textContent="The record is not valid JSON: "+e.message;return;}
+  $("lnSave").disabled=true;
+  try{const b=await lnCall({action:"lens_save",id:ln.sel.id,content});if(b){ln.dirty=false;await lnRefresh();await lnOpen(b.lens.id);}}
+  catch(e){$("lnMsg").textContent="Couldn’t reach the control function for lenses.";}
+  finally{$("lnSave").disabled=false;}
+};
+$("lnApprove").onclick=async()=>{
+  if(!ln.sel)return;
+  if(ln.dirty){$("lnMsg").textContent="Save your edits as a new version first, then approve that version.";return;}
+  if(!confirm(`Publish ${ln.sel.ticker} version ${ln.sel.version}? Readers will see it on the page.`))return;
+  $("lnApprove").disabled=true;
+  try{const b=await lnCall({action:"lens_approve",id:ln.sel.id});if(b){await lnRefresh();await lnOpen(b.lens.id);}}
+  catch(e){$("lnMsg").textContent="Couldn’t reach the control function for lenses.";}
+  finally{if(ln.sel&&ln.sel.status==="draft")$("lnApprove").disabled=false;}
+};
+
 /* ---- wiring ---- */
 $("switch").onclick=()=>act($("switch"),{action:"set",enabled:!state.control.enabled});
 $("today").onclick=()=>{dayPreset(0);windowDirty=true;};
@@ -435,10 +581,10 @@ async function enter(s){
   if(!s){clearInterval(poll);return;}
   $("meEmail").textContent=s.user&&s.user.email||"";
   try{await admin({action:"state"});}catch(e){$("msg").textContent="Couldn’t reach the control function.";}
-  wsRefresh(); cnRefresh();
+  wsRefresh(); cnRefresh(); lnRefresh();
   clearInterval(poll);
   let tick=0;
-  poll=setInterval(()=>{if(document.hidden)return;admin({action:"state"}).catch(()=>{});if(++tick%3===0){wsRefresh();cnRefresh();}},5000);
+  poll=setInterval(()=>{if(document.hidden)return;admin({action:"state"}).catch(()=>{});if(++tick%3===0){wsRefresh();cnRefresh();lnRefresh();}},5000);
 }
 sb.auth.onAuthStateChange((_e,s)=>{if((s&&s.access_token)!==(session&&session.access_token))enter(s);});
 sb.auth.getSession().then(({data})=>enter(data.session));

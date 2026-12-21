@@ -6,6 +6,7 @@
 // GET  /constellation/filings/:ticker   {snapshot, cached} + X-Device-Id
 // GET  /constellation/lookup?q=…        {query, kind, issuer, candidates} + X-Device-Id:
 //                                       SEC filers by company name or ISIN
+// GET  /constellation/lenses/:ticker     {lenses}: the curator's approved lens record, or null
 // POST /constellation/ask               {ticker, question, history} + X-Device-Id
 //                                       answers as server-sent events
 //
@@ -66,7 +67,15 @@ export interface Store {
   log(row: UsageRow): Promise<void>;
   cachedSnapshot(ticker: string, schema: string, maxAgeSeconds: number): Promise<Snapshot | null>;
   saveSnapshot(s: Snapshot): Promise<void>;
+  // The approved lens record for a ticker; never a draft.
+  approvedLenses?(ticker: string): Promise<ApprovedLenses | null>;
 }
+
+export type ApprovedLenses = {
+  ticker: string; version: number; schema: string; content: unknown; derived: unknown;
+  gate: { warnings: string[] }; sources: unknown; peers: string[]; model: string | null;
+  created_at: string; approved_at: string;
+};
 
 export type ModelEvent =
   | { type: "text"; text: string }
@@ -153,7 +162,19 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   if (req.method === "GET" && filings) return await handleFilings(req, decodeURIComponent(filings[1]), deps, json);
   if (req.method === "POST" && route === "ask") return await handleAsk(req, deps, json, cors, now);
   if (req.method === "GET" && route === "lookup") return await handleLookup(req, deps, json);
-  if (route === "status" || route === "ask" || route === "lookup" || filings) return json(405, { error: "method not allowed" });
+  const lens = route.match(/^lenses\/([^/]+)$/);
+  if (req.method === "GET" && lens) {
+    const t = decodeURIComponent(lens[1]).toUpperCase();
+    if (!TICKER_RE.test(t)) return json(400, { error: "ticker: letters, digits, dot or hyphen" });
+    if (!deps.store.approvedLenses) return json(200, { lenses: null });
+    try {
+      return json(200, { lenses: await deps.store.approvedLenses(t) });
+    } catch (e) {
+      console.error("constellation lenses:", e);
+      return json(503, { error: "lenses unavailable" });
+    }
+  }
+  if (route === "status" || route === "ask" || route === "lookup" || filings || lens) return json(405, { error: "method not allowed" });
   return json(404, { error: "no such route" });
 }
 
