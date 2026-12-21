@@ -162,6 +162,18 @@ svg.chart text{font-family:Inter,system-ui,sans-serif}
 #tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;padding:6px 9px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-120%);opacity:0;transition:opacity .08s}
 #tip.on{opacity:1}
 table.st tr.keyrow th{font-weight:600}
+.stressrow{display:grid;grid-template-columns:minmax(220px,1.1fr) 90px 2fr;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.stressrow:first-child{border-top:0}
+.stressrow .lbl{font-size:14px;font-weight:600}
+.stressrow .lbl span{display:block;font-weight:400;color:var(--ink2);font-size:13px}
+.stressrow .cu{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+@media (max-width:720px){.stressrow{grid-template-columns:1fr 80px}.stressrow svg{grid-column:1/-1}}
+.betread{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink2)}
+.chip.peer{gap:8px}
+.chip.peer.err{border-color:var(--high);color:var(--high)}
+.chip.peer .x{font-size:15px;line-height:1;color:var(--muted)}
+tr.focus th, tr.focus td{background:var(--sunk);font-weight:600}
+.peername{display:block;font-weight:400;color:var(--ink2);font-size:12px}
 .withheld{border:1px solid var(--high);background:var(--high-bg);color:var(--high);border-radius:12px;padding:16px}
 .valin{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .valin input{width:180px}
@@ -215,7 +227,9 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
       <a href="#collect" data-view="collect"><span class="n">1</span>Collect</a>
       <a href="#snapshot" data-view="snapshot" aria-disabled="true"><span class="n">2</span>Snapshot</a>
       <a href="#measure" data-view="measure" aria-disabled="true"><span class="n">3</span>Measure</a>
-      <a href="#ask" data-view="ask" aria-disabled="true"><span class="n">4</span>Ask</a>
+      <a href="#peers" data-view="peers" aria-disabled="true"><span class="n">4</span>Peers</a>
+      <a href="#bet" data-view="bet" aria-disabled="true"><span class="n">5</span>Bet</a>
+      <a href="#ask" data-view="ask" aria-disabled="true"><span class="n">6</span>Ask</a>
     </nav>
     <div class="tickerbadge" id="badge"></div>
   </div>
@@ -339,10 +353,65 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
   </div>
 </section>
 
-<!-- ═════ 4 · ASK ═════ -->
+<!-- ═════ 4 · PEERS ═════ -->
+<section class="view" id="v-peers" aria-labelledby="h-peers" hidden>
+  <div>
+    <div class="eyebrow">Stage 4 · Peers</div>
+    <h1 id="h-peers">Who does it compete with, and where does it stand?</h1>
+    <p class="lede" id="peerlede"></p>
+  </div>
+  <div class="card">
+    <div class="mhead"><h3>The peer set</h3><span class="small">You choose the peers. They stay in this browser and in the page's link, so a shared link carries them.</span></div>
+    <form class="fetchform" id="peerform" autocomplete="off">
+      <div class="field"><label for="peerq">Add a peer: ticker, company name or ISIN</label><input id="peerq" maxlength="80" spellcheck="false" placeholder="WMT, Walmart or an ISIN"></div>
+      <button class="btn" id="peerbtn" type="submit">Add</button>
+    </form>
+    <div class="status" id="peerstatus" role="status" aria-live="polite"></div>
+    <div class="matches" id="peermatches"></div>
+    <div class="recent" id="peerchips"></div>
+  </div>
+  <div id="peerout" class="view"></div>
+</section>
+
+<!-- ═════ 5 · BET ═════ -->
+<section class="view" id="v-bet" aria-labelledby="h-bet" hidden>
+  <div>
+    <div class="eyebrow">Stage 5 · Bet</div>
+    <h1 id="h-bet">Where is the capital going, and how much can go wrong before it stops paying?</h1>
+    <p class="lede">From the filings alone: what the company reinvests, what the new capital has earned, and how far profit can fall before three thresholds are crossed. Naming the bet in management's words, and its odds, needs the filing reader, which comes later.</p>
+  </div>
+  <div id="betwithheld" class="withheld" hidden></div>
+  <div id="betout" class="view">
+    <div class="card">
+      <div class="mhead"><h3>The bet in the figures</h3><span class="small" id="betrange"></span></div>
+      <div id="betread"></div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="mhead"><h3>Capex against depreciation</h3><span class="delta" id="capexda"></span></div>
+        <p class="p">Capex above depreciation and amortization means the asset base is growing; at or below it, the company is replacing what wears out.</p>
+        <div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>Capex</span><span><i style="background:var(--s2)"></i>Depreciation and amortization</span></div>
+        <div id="capex-chart"></div>
+      </div>
+      <div class="card">
+        <div class="mhead"><h3>Return on new capital, by year</h3><span class="delta" id="roiic-sub"></span></div>
+        <p class="p" id="roiic-t"></p>
+        <div id="roiic-chart"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>How much room</h3><span class="small" id="stress-sub"></span></div>
+      <p class="p">How far the profit line could fall from its latest level before each threshold is crossed, everything else held. A short bar means little room.</p>
+      <div id="stress"></div>
+    </div>
+    <div class="tbl-wrap"><table class="st" id="bettable"></table></div>
+  </div>
+</section>
+
+<!-- ═════ 6 · ASK ═════ -->
 <section class="view" id="v-ask" aria-labelledby="h-ask" hidden>
   <div>
-    <div class="eyebrow">Stage 4 · Ask</div>
+    <div class="eyebrow">Stage 6 · Ask</div>
     <h1 id="h-ask">Ask about this read</h1>
     <p class="lede">Answers come from the snapshot only and cite the lines they use. Click a citation to see the figure.</p>
   </div>
@@ -414,10 +483,10 @@ function device() {
   return d;
 }
 
-const state = { snap: null, cached: false, flags: [], history: [], busy: false, ctrl: null, live: null };
+const state = { snap: null, cached: false, flags: [], history: [], busy: false, ctrl: null, live: null, peers: { list: [], snaps: {}, errors: {} } };
 
 // ── views ───────────────────────────────────────────────────────────────────
-const VIEWS = ["collect", "snapshot", "measure", "ask"];
+const VIEWS = ["collect", "snapshot", "measure", "peers", "bet", "ask"];
 function show(view) {
   if (!VIEWS.includes(view)) view = "collect";
   const needs = view !== "collect" && !state.snap;
@@ -522,8 +591,169 @@ function load(snap, cached) {
   setStatus(snap.measurable ? "ok" : "err", snap.measurable
     ? `${snap.name}: ${snap.years.length} fiscal years read, all checks passed.`
     : `${snap.name}: the statements were read, but a check failed, so the measures are withheld. The statements are still shown.`);
-  renderLog(); renderTiles(); renderSnapshot(); renderMeasure(); renderAskStatic();
+  const fresh = state.peersFor !== snap.ticker;
+  renderLog(); renderTiles(); renderSnapshot(); renderMeasure(); renderBet(); renderAskStatic();
+  if (fresh) { state.peersFor = snap.ticker; initPeers(); } else renderPeers();
   document.title = `${snap.ticker} · Constellation · The AI Minute`;
+}
+
+// ── stage 4 · peers ─────────────────────────────────────────────────────────
+// Each peer is pulled like any ticker, from the server's cache when it has one.
+// Peer snapshots never set the page's currency: only ratios are compared here.
+async function snapFor(t) {
+  try {
+    const c = JSON.parse(sessionStorage.getItem("cn_snap_" + t) || "null");
+    if (c && c.snapshot?.schema === C.SCHEMA && Date.now() - Date.parse(c.snapshot.fetched_at) < 6 * 3600e3) return c.snapshot;
+  } catch { /* unreadable cache: fetch again */ }
+  const r = await fetch(`${CN_URL}/filings/${encodeURIComponent(t)}`, { headers: { "X-Device-Id": device() } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(C.refusalMessage(r.status, body.reason, body.error)); e.reason = body.reason; throw e; }
+  if (body.snapshot?.schema !== C.SCHEMA) throw new Error("The server sent an older snapshot format.");
+  try { sessionStorage.setItem("cn_snap_" + t, JSON.stringify({ snapshot: body.snapshot })); } catch { /* too big or private */ }
+  return body.snapshot;
+}
+async function lookupQ(q) {
+  const r = await fetch(`${CN_URL}/lookup?q=${encodeURIComponent(q)}`, { headers: { "X-Device-Id": device() } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(C.refusalMessage(r.status, body.reason, body.error));
+  return body;
+}
+function peerStatus(cls, text) { const s = $("peerstatus"); s.className = "status " + cls; s.textContent = text; }
+function savePeers() {
+  const s = state.snap, list = state.peers.list;
+  store.set("cn_peers_" + s.ticker, list);
+  const u = new URL(location.href);
+  if (list.length) u.searchParams.set("peers", list.join(",")); else u.searchParams.delete("peers");
+  history.replaceState(null, "", u);
+}
+function initPeers() {
+  // A shared link's peers belong to the company it opened; later companies use their own saved set.
+  const s = state.snap, fromUrl = state.urlPeersUsed ? null : new URL(location.href).searchParams.get("peers");
+  state.urlPeersUsed = true;
+  const list = C.parsePeers(fromUrl ?? store.get("cn_peers_" + s.ticker, []).join(","), s.ticker);
+  state.peers = { list, snaps: {}, errors: {} };
+  $("peermatches").innerHTML = ""; peerStatus("", "");
+  savePeers(); renderPeers();
+  for (const t of list) loadPeer(t);
+}
+async function loadPeer(t) {
+  const P = state.peers, owner = state.snap.ticker;
+  try {
+    const snap = await snapFor(t);
+    if (state.snap.ticker !== owner || !P.list.includes(t)) return;
+    P.snaps[t] = snap; delete P.errors[t];
+  } catch (e) {
+    if (state.snap.ticker !== owner) return;
+    P.errors[t] = String(e.message || e);
+  }
+  renderPeers();
+}
+function addPeerTicker(t) {
+  const P = state.peers;
+  t = t.toUpperCase();
+  if (t === state.snap.ticker) { peerStatus("err", `${t} is the company itself.`); return; }
+  if (P.list.includes(t)) { peerStatus("ok", `${t} is already in the set.`); return; }
+  if (P.list.length >= 8) { peerStatus("err", "A set holds eight peers at most. Remove one first."); return; }
+  P.list.push(t); savePeers(); renderPeers(); loadPeer(t);
+  peerStatus("", ""); $("peerq").value = "";
+}
+$("peerform").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("peerq").value.trim();
+  $("peermatches").innerHTML = "";
+  if (!q || !state.snap) return;
+  const kind = C.queryKind(q);
+  $("peerbtn").disabled = true;
+  try {
+    if (kind === "ticker") {
+      try { await snapFor(q.toUpperCase()); addPeerTicker(q); return; } catch (err) {
+        if (err.reason !== "unknown ticker") { peerStatus("err", String(err.message)); return; }
+      }
+    }
+    peerStatus("busy", kind === "isin" ? `Looking up ${q.toUpperCase()}.` : `Searching the SEC's list of filers for “${q}”.`);
+    const b = await lookupQ(q);
+    if (b.confident && b.candidates.length) { addPeerTicker(b.candidates[0].ticker); return; }
+    peerStatus("", "");
+    $("peermatches").innerHTML = `<p>${esc(C.lookupSummary(b, kind === "ticker"))}</p>` + b.candidates.map((c) =>
+      `<button class="match" type="button" data-peer="${esc(c.ticker)}"><b>${esc(c.ticker)}</b><span>${esc(c.name)}</span></button>`).join("");
+  } catch (err) {
+    peerStatus("err", err instanceof TypeError ? "The console could not reach its server." : String(err.message || err));
+  } finally { $("peerbtn").disabled = false; }
+});
+$("peermatches").addEventListener("click", (e) => {
+  const m = e.target.closest("[data-peer]");
+  if (m) { $("peermatches").innerHTML = ""; addPeerTicker(m.dataset.peer); }
+});
+$("peerchips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rm]");
+  if (!b) return;
+  const P = state.peers;
+  P.list = P.list.filter((t) => t !== b.dataset.rm); delete P.snaps[b.dataset.rm]; delete P.errors[b.dataset.rm];
+  savePeers(); renderPeers();
+});
+
+function renderPeers() {
+  const s = state.snap, P = state.peers;
+  $("peerchips").innerHTML = P.list.length ? `<span class="small">In the set</span>` + P.list.map((t) => {
+    const err = P.errors[t], ok = P.snaps[t];
+    const title = err ? err : ok ? `${ok.name} · ${C.fy(C.latest(ok))}` : "Reading the filings";
+    return `<button class="chip peer${err ? " err" : ""}" type="button" data-rm="${esc(t)}" title="${esc(title)}" aria-label="Remove ${esc(t)}">${esc(t)}${ok || err ? "" : " …"}<span class="x" aria-hidden="true">×</span></button>`;
+  }).join("") : "";
+  const rows = [C.peerRow(s), ...P.list.filter((t) => P.snaps[t]).map((t) => C.peerRow(P.snaps[t]))];
+  const errs = P.list.filter((t) => P.errors[t]);
+  $("peerlede").textContent = P.list.length
+    ? `${s.name} against ${P.list.length} peer${P.list.length > 1 ? "s" : ""}, each in its own latest fiscal year. Ratios do not depend on the currency, so peers reporting in other currencies compare.`
+    : `Add the companies ${s.name} competes with. Each is read from its own SEC filings and compared on the same ratios.`;
+  if (rows.length < 2) {
+    $("peerout").innerHTML = errs.length ? `<div class="withheld">${esc(errs.map((t) => `${t}: ${P.errors[t]}`).join(" "))}</div>` : "";
+    return;
+  }
+  const head = `<thead><tr><th scope="col">Company</th>${C.PEER_METRICS.map((m) => `<th scope="col">${esc(m.short)}</th>`).join("")}</tr></thead>`;
+  const body = rows.map((r) => `<tr${r.ticker === s.ticker ? ' class="focus"' : ""}><th scope="row">${esc(r.ticker)} · ${C.fyShort(r.year)}<span class="peername">${esc(r.name)}${r.measurable ? "" : " · measures withheld"}</span></th>` +
+    C.PEER_METRICS.map((m) => `<td>${r[m.key] === null ? "\u2013" : esc(m.fmt(r[m.key]))}</td>`).join("") + "</tr>").join("");
+  const years = new Set(rows.map((r) => r.year));
+  const notes = [];
+  if (years.size > 1) notes.push(`Fiscal years differ across the set (${[...years].sort().map(C.fy).join(", ")}): each company is shown in its latest.`);
+  if (rows.some((r) => !r.measurable)) notes.push("A company whose checks failed shows its margins and growth, but no ROIC, free cash flow or leverage.");
+  if (errs.length) notes.push(errs.map((t) => `${t} could not be read: ${P.errors[t]}`).join(" "));
+  const cards = C.PEER_METRICS.map((m) => {
+    const rank = C.peerRank(rows, m.key, s.ticker);
+    return `<div class="card"><div class="mhead"><h3>${esc(m.label)}</h3><span class="delta">${esc(rank ?? "not ranked")}</span></div>` +
+      C.dotStrip({ rows, key: m.key, fmt: m.fmt, focus: s.ticker, label: `${m.label}: ${rows.map((r) => `${r.ticker} ${r[m.key] === null ? "none" : m.fmt(r[m.key])}`).join(", ")}` }) + "</div>";
+  }).join("");
+  $("peerout").innerHTML = `<div class="tbl-wrap"><table class="st"><caption>The set, latest fiscal year of each<span class="small">${esc(notes.join(" "))}</span></caption>${head}<tbody>${body}</tbody></table></div><div class="grid g2">${cards}</div>`;
+}
+
+// ── stage 5 · bet ───────────────────────────────────────────────────────────
+function renderBet() {
+  const s = state.snap, b = C.betLens(s);
+  $("betwithheld").hidden = !!b; $("betout").hidden = !b;
+  if (!b) { $("betwithheld").textContent = "A check failed for this company, so the bet's figures are withheld. The statements are still on stage 2."; return; }
+  const w = b.window, ys = b.rows.map((r) => r.year);
+  $("betrange").textContent = `${C.fy(w.from)} to ${C.fy(w.to)} · ${C.currency()}`;
+  $("betread").innerHTML = `<ul class="betread">${b.read.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
+  $("capexda").textContent = w.capex_da === null ? "capex not filed every year" : `${C.times(w.capex_da, 1)} over the period`;
+  $("capex-chart").innerHTML = C.lineChart({ years: ys, series: [
+    { name: "capex", values: b.rows.map((r) => r.capex), color: C.COLORS.s1 },
+    { name: "D&A", values: b.rows.map((r) => r.da), color: C.COLORS.s2 },
+  ], fmt: (v) => C.fmtB(v), tickFmt: (v) => C.fmtB(v, 0), label: "Capex and depreciation by year" });
+  const measured = b.rows.filter((r) => r.roiic !== null);
+  $("roiic-sub").textContent = w.roiic === null ? "not measured over the period" : `${C.pct(w.roiic)} over the period`;
+  $("roiic-t").textContent = `The change in after-tax operating profit over the change in average invested capital. Shown only for a year when capital grew by ${C.pct(C.ROIIC_MIN_YEAR, 0)} or more; on a smaller change the ratio is noise.` +
+    (measured.length ? "" : " No year qualifies.");
+  $("roiic-chart").innerHTML = measured.length ? C.barChart({ years: ys, values: b.rows.map((r) => r.roiic), fmt: (v) => C.pct(v), tickFmt: (v) => C.pct(v, 0),
+    ref: { value: s.conventions.wacc, label: "WACC " + C.pct(s.conventions.wacc) }, label: "Return on new capital by year" }) : "";
+  $("stress-sub").textContent = `From ${C.fy(w.to)}`;
+  $("stress").innerHTML = b.stress.map((c) => `<div class="stressrow"><div class="lbl">${esc(c.label)}<span>Now ${esc(c.nowFmt)}</span></div>` +
+    `<div class="cu">${c.cushion === null ? "\u2013" : c.cushion === 0 ? "crossed" : "\u2212" + C.pct(c.cushion, 0)}</div>` +
+    `<div>${C.cushionBar(c)}<span class="small">${c.cushion === null ? "Not measurable from the filings." : c.cushion === 0 ? "Already past the threshold." : `${C.pct(c.cushion, 0)} of ${esc(c.of)} could go first.`}</span></div></div>`).join("");
+  const R = [
+    ["Capex", (r) => C.fmtB(r.capex)], ["Depreciation and amortization", (r) => C.fmtB(r.da)], ["Capex to D&A", (r) => r.capex_da === null ? "\u2013" : C.times(r.capex_da, 1)],
+    ["Capex share of sales", (r) => r.capex_rev === null ? "\u2013" : C.pct(r.capex_rev)], ["New average invested capital", (r) => r.new_capital === null ? "\u2013" : C.fmtB(r.new_capital)],
+    ["Reinvestment, share of NOPAT", (r) => r.reinvestment === null ? "\u2013" : C.pct(r.reinvestment)], ["Return on new capital", (r) => r.roiic === null ? "\u2013" : C.pct(r.roiic)],
+  ];
+  $("bettable").innerHTML = `<caption>The bet, every year<span class="small">From the statements on stage 2 and the measures on stage 3</span></caption><thead><tr><th scope="col">Line</th>${ys.map((y) => `<th scope="col">${C.fy(y)}</th>`).join("")}</tr></thead><tbody>` +
+    R.map(([l, f]) => `<tr><th scope="row">${esc(l)}</th>${b.rows.map((r) => `<td>${esc(f(r))}</td>`).join("")}</tr>`).join("") + "</tbody>";
 }
 
 function renderLog() {
