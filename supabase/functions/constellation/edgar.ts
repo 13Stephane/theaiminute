@@ -1,0 +1,55 @@
+// SEC EDGAR: ticker to CIK, then the company's XBRL facts. Free and keyless,
+// but the SEC asks every client to send a User-Agent naming who it is and a
+// contact address, and to stay under 10 requests a second. One fresh ticker
+// costs two requests; snapshots are then cached for a day.
+
+import type { CompanyFacts } from "./snapshot.ts";
+
+export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+
+export class EdgarError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+const TICKERS_URL = "https://www.sec.gov/files/company_tickers.json";
+export const factsUrl = (cik: string) => `https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`;
+
+// www.sec.gov answers 403 to a User-Agent without a contact address.
+export const userAgentOk = (ua: string) => /\S+@\S+\.\S+/.test(ua);
+
+// The SEC writes class shares with a hyphen (BRK-B); readers often type a dot.
+export const secTicker = (t: string) => t.trim().toUpperCase().replace(/\./g, "-");
+
+async function get(fetcher: Fetch, url: string, userAgent: string): Promise<unknown> {
+  let res: Response;
+  try {
+    res = await fetcher(url, { headers: { "User-Agent": userAgent, "Accept": "application/json" } });
+  } catch (e) {
+    throw new EdgarError("SEC unreachable: " + String((e as Error)?.message ?? e).slice(0, 120), 502);
+  }
+  if (res.status === 404) throw new EdgarError("not found at the SEC", 404);
+  if (res.status === 403) throw new EdgarError("the SEC refused the request: SEC_USER_AGENT must name the site and give a contact email", 502);
+  if (!res.ok) throw new EdgarError(`SEC answered ${res.status}`, 502);
+  try {
+    return await res.json();
+  } catch {
+    throw new EdgarError("SEC sent something that is not JSON", 502);
+  }
+}
+
+export async function resolveCik(fetcher: Fetch, userAgent: string, ticker: string): Promise<{ cik: string; name: string }> {
+  const map = await get(fetcher, TICKERS_URL, userAgent) as Record<string, { cik_str: number; ticker: string; title: string }>;
+  const want = secTicker(ticker);
+  for (const row of Object.values(map)) {
+    if (row.ticker?.toUpperCase() === want) return { cik: String(row.cik_str).padStart(10, "0"), name: row.title };
+  }
+  throw new EdgarError(`no SEC filer with ticker ${want}`, 404);
+}
+
+export async function companyFacts(fetcher: Fetch, userAgent: string, cik: string): Promise<CompanyFacts> {
+  const facts = await get(fetcher, factsUrl(cik), userAgent) as CompanyFacts;
+  if (!facts?.facts?.["us-gaap"]) throw new EdgarError("no US GAAP facts filed (IFRS filers are not covered yet)", 422);
+  return facts;
+}

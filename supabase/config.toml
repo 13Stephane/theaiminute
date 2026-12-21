@@ -12,3 +12,6 @@ verify_jwt = false   # public; the facilitator and team codes are the authentica
 
 [functions.prepared-plant]
 verify_jwt = false   # public; the facilitator, room and team codes are the authentication
+
+[functions.constellation]
+verify_jwt = false   # public; constellation/handler.ts does the checking (origin, switch, monthly cap, device limits)

@@ -5,11 +5,14 @@
 // Every action answers with the full state.
 // POST /admin {action: "workshop" | "workshop_set", ...} answers {workshop} instead:
 // the workshop tools' codes, AI allowance and spend (see workshop.ts).
+// POST /admin {action: "constellation" | "constellation_set", ...} answers {constellation}:
+// the Constellation console's switch, monthly cap and spend (see constellation.ts).
 
 import { corsHeaders, originAllowed } from "../_shared/cors.ts";
 import { deriveCode, newSalt } from "../_shared/classcode.ts";
 import { type Control, liveState } from "../ai/gate.ts";
 import { type WorkshopDb, workshopAction, WorkshopInputError } from "./workshop.ts";
+import { constellationAction, type ConstellationDb, ConstellationInputError } from "./constellation.ts";
 
 export type AdminDb = {
   control(): Promise<Control & { updated_at: string; updated_by: string | null }>;
@@ -18,6 +21,7 @@ export type AdminDb = {
   spendByArtifact(since: string): Promise<{ artifact: string; calls: number; ok_calls: number; cost_usd: number }[]>;
   recent(n: number): Promise<Record<string, unknown>[]>;
   workshop?: WorkshopDb;
+  constellation?: ConstellationDb;
 };
 
 export type AdminDeps = {
@@ -68,6 +72,17 @@ export async function handleAdmin(req: Request, deps: AdminDeps): Promise<Respon
     } catch (e) {
       if (e instanceof WorkshopInputError) return json(400, { error: e.message });
       return json(500, { error: "workshop data unavailable" });
+    }
+  }
+
+  if (body.action === "constellation" || body.action === "constellation_set") {
+    if (!deps.db.constellation) return json(501, { error: "constellation not configured" });
+    try {
+      const now = (deps.now ?? (() => new Date()))();
+      return json(200, { constellation: await constellationAction(body, deps.db.constellation, email, now) });
+    } catch (e) {
+      if (e instanceof ConstellationInputError) return json(400, { error: e.message });
+      return json(500, { error: "constellation data unavailable" });
     }
   }
 

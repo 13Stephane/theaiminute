@@ -117,6 +117,31 @@ then commit and push `main`. The page is at `https://www.theaiminute.blog/artifa
 
 **On Tuesday evening**, set the control-room window to cover the evening work, not the default 08:30–16:30, then set the budget, rotate and copy the class code, switch on. Give the code in the room, not on the slide (the deck travels further than the room). Each call is estimated at one to two cents (about 1,000 input tokens and up to about 1,500 output; not yet measured on real calls).
 
+## Constellation: the ticker console's backend
+
+`supabase/functions/constellation/` takes a ticker, pulls five fiscal years of filed facts from SEC EDGAR, builds the three statements and invested capital, runs three gates (required lines filed, the balance sheet balances, invested capital reconciles on both routes), and only then computes ROIC, economic profit, interest coverage and debt to EBITDA. Ask answers questions about that snapshot with Claude, streamed, citing the lines it uses.
+
+| Route | What it does |
+|---|---|
+| `GET /functions/v1/constellation/filings/AMZN` | The snapshot. Cached for a day in `constellation_filings`; a fresh fetch is two SEC requests and counts against the device's 30 an hour. |
+| `POST /functions/v1/constellation/ask` | `{ticker, question, history}`, answered as server-sent events: `meta`, `text`, `fallback`, `refusal`, `done` (tokens and cost), `error`. 20 questions per device a day. |
+| `GET /functions/v1/constellation/status` | `{live, reason}` for the page's badge: `off`, `cap` or `on`. |
+
+**Model and cost.** `claude-opus-5-5` at effort `medium`, `max_tokens` 4000, fixed on the server. The snapshot goes in the system prompt behind a cache breakpoint, so follow-up questions read it from the prompt cache. Server-side fallback is on (`fallbacks: "default"`): if a safety classifier declines, the API re-runs the question on the recommended model in the same call, and the row names the model that answered. Every call is priced from the usage the API returns, attempt by attempt, against the rate card in `pricing.ts`, and logged to `constellation_usage` with the card's version. The spend is kept apart from `ai_usage`, so it never eats the course-day budget.
+
+**The control room** shows a Constellation card: the switch for Ask, the monthly cap, the month's spend by kind and model, what caching saved, and the last 25 calls. Ask starts **off with a $0 cap**: switch it on and set the cap there. At the cap Ask pauses until the 1st; statements and measures keep working. The card turns amber at 80%; no email is sent.
+
+**To deploy it:**
+
+1. Run `supabase/migrations/20261221120000_constellation.sql` (with `supabase db push`, or paste it into the SQL editor). It only creates new tables and functions.
+2. Add `SEC_USER_AGENT` to `.env` (see `.env.example`: a name and a contact email, which the SEC requires) and run `supabase secrets set --env-file .env`. `ANTHROPIC_API_KEY` is already there.
+3. Deploy: `supabase functions deploy constellation --no-verify-jwt` and `supabase functions deploy admin`.
+4. In the control room, set the cap and switch Ask on.
+
+**Locally:** `SEC_USER_AGENT="Name you@example.com" deno run --allow-net --allow-read --allow-env --allow-run=git tests/dev_server.ts` serves `/constellation/...` with in-memory tables, the live SEC and a fake model (`REAL=1` for Claude). The tests run the engine on Amazon's filed facts (`tests/fixtures/amzn_companyfacts.json`) and check it against the figures computed separately for the mockup.
+
+**Known limits.** US GAAP filers only (IFRS 20-F filers have no `us-gaap` facts). Lines a company tags with its own extension, such as Amazon's fulfillment and technology costs, show as one derived line. Insurers and banks fail the required-lines gate, since they file no current assets. When a company files no standard depreciation total, EBITDA stays blank and a note says why.
+
 ## Model and cost
 
 | | |
