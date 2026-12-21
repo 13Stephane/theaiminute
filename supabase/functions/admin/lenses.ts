@@ -3,6 +3,9 @@
 // POST /admin {action: "lens_list", ticker?}            -> {lenses: [...]}        newest first, without content
 // POST /admin {action: "lens_get", id}                  -> {lens}
 // POST /admin {action: "lens_draft", ticker, peers?}    -> {lens: {id, status: "drafting"}}; the draft runs on
+// POST /admin {action: "lens_import", ticker, peers?, content, author?} -> {lens}  a read written outside the
+//                                                        tool (by hand, or in a Claude Code session): no model
+//                                                        call; the filings are read for free to check its quotes
 // POST /admin {action: "lens_save", id, content}        -> {lens}   a successor version; the ancestor is untouched
 // POST /admin {action: "lens_approve", id}              -> {lens}   refused while the gate lists errors
 //
@@ -133,6 +136,36 @@ export async function lensAction(body: Record<string, unknown>, deps: LensDeps, 
       const job = runDraft(deps, id, ticker, peers);
       if (deps.waitUntil) deps.waitUntil(job); else await job;
       return { lens: { id, ticker, version, status: deps.waitUntil ? "drafting" : (await db.get(id))?.status } };
+    }
+    case "lens_import": {
+      if (!userAgentOk(deps.secUserAgent)) throw new LensInputError("SEC_USER_AGENT must name the site and give a contact email", 500);
+      const ticker = tickerOf(body.ticker), peers = peersOf(body.peers, ticker);
+      const content = body.content;
+      if (!content || typeof content !== "object" || Array.isArray(content)) throw new LensInputError("content must be the lens record");
+      const author = typeof body.author === "string" && body.author.trim() ? body.author.trim().slice(0, 80) : "imported";
+      let reading;
+      try {
+        const snapshot = (await db.cachedSnapshot(ticker)) ?? await (async () => {
+          const { cik } = await resolveCik(deps.fetch, deps.secUserAgent, ticker);
+          return buildSnapshot(await companyFacts(deps.fetch, deps.secUserAgent, cik), ticker, 5, deps.now);
+        })();
+        reading = await readFilings(deps.fetch, deps.secUserAgent, snapshot.cik);
+      } catch (e) {
+        throw new LensInputError(`could not read ${ticker}'s filings to check the quotes: ${String((e as Error)?.message ?? e).slice(0, 200)}`, 502);
+      }
+      const c = content as Lenses;
+      let unverified: string[] = [], bad: string[] = [];
+      try {
+        unverified = unverifiedQuotes(c, { annual: reading.annualText, proxy: reading.proxyText });
+        bad = quotes(c).filter((q) => unverified.some((w) => w.startsWith(q.path + ":"))).map((q) => q.cite.quote);
+      } catch { /* a broken shape: the gate reports it below */ }
+      const { gate: g, derived } = checked(c, unverified, bad);
+      const version = (await db.maxVersion(ticker)) + 1;
+      const id = await db.insert({
+        ticker, version, status: "draft", schema: LENS_SCHEMA_VERSION, content: c, derived, gate: g,
+        sources: sourcesOf(reading), peers, model: author, cost_usd: 0, created_by: email,
+      });
+      return { lens: await db.get(id) };
     }
     case "lens_save": {
       const base = await db.get(idOf(body.id));

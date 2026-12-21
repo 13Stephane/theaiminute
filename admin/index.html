@@ -203,6 +203,12 @@
           <span style="align-self:flex-end"><button class="btn small" id="lnDraft">Draft from filings</button></span>
           <span style="align-self:flex-end"><button class="btn small ghost" id="lnFilter">Show this ticker only</button></span>
         </div>
+        <details id="lnImportBox"><summary>Import a read written outside the tool (free)</summary>
+          <p class="note">Paste a lens record, for example one written in a Claude Code session from <code>supabase/reads/&lt;TICKER&gt;.json</code>. No model is called: the server reads the filings from the SEC for free, checks every quote against them, runs the gate and saves a draft for you to approve. Ticker and peers come from the boxes above.</p>
+          <textarea id="lnImportJson" spellcheck="false" placeholder='{"arena": {...}, "moat": {...}, ...}' style="width:100%;min-height:140px;font:12.5px/1.45 ui-monospace,Menlo,monospace;border:1px solid #CFC6B5;border-radius:9px;padding:10px;margin-top:8px"></textarea>
+          <div class="row"><span><label class="f" for="lnAuthor">Written by</label><input type="text" id="lnAuthor" value="Claude Code session" style="width:220px"></span>
+            <span style="align-self:flex-end"><button class="btn small" id="lnImport">Import as draft</button></span></div>
+        </details>
         <p class="note">A draft reads the latest 10-K or 20-F (business, risk factors, MD&amp;A) and, for US filers, the proxy statement, then asks Claude Opus 5.5 for all seven lenses with quotes. It takes two to five minutes and costs about $0.50 to $1.50, logged as kind &ldquo;draft&rdquo; against the monthly cap above. It is refused when the cap has less than $1.50 left.</p>
         <div class="scroll" style="margin-top:10px"><table>
           <thead><tr><th>Ticker</th><th class="num">v</th><th>Status</th><th class="num">Errors</th><th class="num">Warnings</th><th>Peers</th><th>Model</th><th class="num">Cost</th><th>Created</th><th>Approved</th></tr></thead>
@@ -475,7 +481,7 @@ async function lnOpen(id){
   const r=b.lens; ln.sel=r; ln.dirty=false; renderLnRows();
   $("lnEdit").hidden=false;
   $("lnTitle").innerHTML=`${esc(r.ticker)} · version ${r.version} ${lnPill(r.status)}`;
-  $("lnMeta").textContent=[r.model?`Drafted by ${r.model}`:"Edited by hand",r.based_on?`from version id ${r.based_on}`:"",`by ${r.created_by||"—"}`,fmtTime(r.created_at),
+  $("lnMeta").textContent=[r.model?(/^claude-/.test(r.model)?`Drafted by ${r.model}`:`Written by ${r.model}`):"Edited by hand",r.based_on?`from version id ${r.based_on}`:"",`by ${r.created_by||"—"}`,fmtTime(r.created_at),
     r.approved_at?`approved by ${r.approved_by} ${fmtTime(r.approved_at)}`:"",r.error?`Failed: ${r.error}`:""].filter(Boolean).join(" · ");
   const d=r.derived;
   $("lnSum").innerHTML=d&&r.content?[
@@ -514,6 +520,24 @@ $("lnDraft").onclick=async()=>{
     if(b){$("lnMsg").style.color="var(--on)";$("lnMsg").textContent=`Drafting ${ticker} version ${b.lens.version}: two to five minutes. This list updates by itself.`;setTimeout(()=>{$("lnMsg").style.color="";},8000);await lnRefresh();}
   }catch(e){$("lnMsg").textContent="Couldn’t reach the control function for lenses.";}
   finally{$("lnDraft").disabled=false;}
+};
+$("lnImport").onclick=async()=>{
+  const ticker=$("lnTicker").value.trim().toUpperCase();
+  if(!ticker){$("lnMsg").textContent="Type the read's ticker in the Ticker box first.";return;}
+  let content;
+  try{content=JSON.parse($("lnImportJson").value);}catch(e){$("lnMsg").textContent="The pasted read is not valid JSON: "+e.message;return;}
+  if(content&&content.content&&content.ticker){ // a whole read file: {ticker, peers, content}
+    if(String(content.ticker).toUpperCase()!==ticker){$("lnMsg").textContent=`The file is for ${content.ticker}, not ${ticker}.`;return;}
+    if(!$("lnPeers").value.trim()&&Array.isArray(content.peers))$("lnPeers").value=content.peers.join(", ");
+    content=content.content;
+  }
+  const peers=$("lnPeers").value.split(/[\s,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+  $("lnImport").disabled=true; $("lnMsg").style.color="var(--on)"; $("lnMsg").textContent=`Reading ${ticker}'s filings to check the quotes…`;
+  try{
+    const b=await lnCall({action:"lens_import",ticker,peers,content,author:$("lnAuthor").value});
+    if(b){$("lnMsg").textContent="";$("lnImportJson").value="";$("lnImportBox").open=false;await lnRefresh();await lnOpen(b.lens.id);}
+  }catch(e){$("lnMsg").textContent="Couldn’t reach the control function for lenses.";}
+  finally{$("lnImport").disabled=false;setTimeout(()=>{$("lnMsg").style.color="";},4000);}
 };
 $("lnFilter").onclick=()=>{
   const t=$("lnTicker").value.trim().toUpperCase();

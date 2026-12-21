@@ -285,3 +285,27 @@ Deno.test("public: /lenses/:ticker serves the approved record or null, never a d
   assertEquals((await (await get("/lenses/KO")).json()).lenses, null);
   assertEquals((await get("/lenses/bad$")).status, 400);
 });
+
+Deno.test("admin: an imported read calls no model, costs nothing, and is checked like a draft", async () => {
+  const t = lensSetup();
+  t.mem.spend = 10; // the cap is spent: an import still works, since it calls no model
+  const bad = clone(sampleLenses());
+  bad.arena.forces[0].cite.quote = "A sentence that is not in the filing.";
+  const r = await t.act({ action: "lens_import", ticker: "amzn", peers: ["WMT"], content: bad, author: "Claude Code session" }) as { lens: LensRow };
+  assertEquals(t.draft.calls.length, 0);
+  assertEquals(t.mem.usage.length, 0);
+  assertEquals([r.lens.ticker, r.lens.version, r.lens.status, r.lens.model, r.lens.cost_usd], ["AMZN", 1, "draft", "Claude Code session", 0]);
+  assertEquals(r.lens.gate.errors, []);
+  assertEquals(r.lens.gate.warnings.filter((w) => w.includes("not in the annual report")).length, 1);
+  assertEquals((r.lens.sources as { form: string }[])[0].form, "10-K");
+  const ok = await t.act({ action: "lens_approve", id: r.lens.id }) as { lens: LensRow };
+  assertEquals(ok.lens.status, "approved");
+});
+
+Deno.test("admin: an import with a broken record is saved with the gate's errors, never approved", async () => {
+  const t = lensSetup();
+  const r = await t.act({ action: "lens_import", ticker: "AMZN", content: { arena: {} } }) as { lens: LensRow };
+  assert(r.lens.gate.errors.length > 3);
+  const e = await t.act({ action: "lens_approve", id: r.lens.id }).catch((x) => x);
+  assertEquals(e.status, 409);
+});
