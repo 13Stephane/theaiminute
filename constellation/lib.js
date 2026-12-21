@@ -548,3 +548,169 @@ export function barChart({ years, values, fmt, tickFmt, ref, label }) {
   out.push("</svg>");
   return out.join("");
 }
+
+// ── lens: the bet ───────────────────────────────────────────────────────────
+// What the company is putting capital into, what each new unit of capital has
+// earned, and how far profit can fall before the thresholds below are crossed.
+// All from the filed figures; nothing here is a judgment.
+export const STRESS = { icr: 3, lev: 3 }; // coverage floor and leverage ceiling, stated on the page
+export const ROIIC_MIN = 0.2, ROIIC_MIN_YEAR = 0.1;   // capital growth below which a return on new capital is not measured
+
+export function betLens(s) {
+  if (!s.measurable) return null;
+  const L = linesByKey(s), ys = s.years, wacc = s.conventions.wacc;
+  const daOf = (y) => val(L, "da", y) ?? val(L, "cf_da", y);
+  const rows = ys.map((y, k) => {
+    const m = s.measures[y], pm = k ? s.measures[ys[k - 1]] : null;
+    const capex = val(L, "capex", y), da = daOf(y), rev = val(L, "revenue", y);
+    const newCap = pm && m.avg_ic !== null && pm.avg_ic !== null ? m.avg_ic - pm.avg_ic : null;
+    return {
+      year: y, capex, da, cfo: val(L, "cfo", y), revenue: rev,
+      capex_da: capex !== null && da ? capex / da : null,
+      capex_rev: capex !== null && rev ? capex / rev : null,
+      new_capital: newCap,
+      // Return on incremental capital: the change in NOPAT over the change in average invested capital.
+      // Blank unless capital grew by a tenth or more: on a small change the ratio is noise.
+      roiic: newCap !== null && pm && pm.avg_ic && newCap >= ROIIC_MIN_YEAR * pm.avg_ic ? (m.nopat - pm.nopat) / newCap : null,
+      reinvestment: newCap !== null && m.nopat > 0 ? newCap / m.nopat : null,
+    };
+  });
+  const withIc = ys.filter((y) => s.measures[y]?.avg_ic != null);
+  const first = withIc[0], last = latest(s), mf = s.measures[first], ml = s.measures[last];
+  const span = rows.filter((r) => r.year >= first);
+  const capexSum = span.reduce((a, r) => a + (r.capex ?? 0), 0);
+  const daSum = span.reduce((a, r) => a + (r.da ?? 0), 0);
+  const newCap = ml.avg_ic - mf.avg_ic;
+  const window = {
+    from: first, to: last, capex: capexSum, da: daSum,
+    capex_da: span.every((r) => r.capex !== null && r.da !== null) && daSum ? capexSum / daSum : null,
+    new_capital: newCap,
+    capital_growth: mf.avg_ic ? newCap / mf.avg_ic : null,
+    nopat_growth: mf.nopat > 0 ? ml.nopat / mf.nopat - 1 : null,
+    roiic: first !== last && mf.avg_ic && newCap >= ROIIC_MIN * mf.avg_ic ? (ml.nopat - mf.nopat) / newCap : null,
+  };
+  const stress = [
+    { key: "roic", label: `ROIC falls to the cost of capital (${pct(wacc)})`, now: ml.roic, nowFmt: pct(ml.roic),
+      cushion: ml.roic === null ? null : ml.roic <= wacc ? 0 : 1 - wacc / ml.roic, of: "operating profit" },
+    { key: "icr", label: `Interest coverage falls to ${STRESS.icr}×`, now: ml.icr, nowFmt: ml.icr === null ? "\u2013" : times(ml.icr, 1),
+      cushion: ml.icr === null ? null : ml.icr <= STRESS.icr ? 0 : 1 - STRESS.icr / ml.icr, of: "operating profit" },
+    { key: "lev", label: `Debt and leases reach ${STRESS.lev}× EBITDA`, now: ml.lease_adj_debt_ebitda, nowFmt: ml.lease_adj_debt_ebitda === null ? "\u2013" : times(ml.lease_adj_debt_ebitda),
+      cushion: ml.lease_adj_debt_ebitda === null ? null : Math.max(0, 1 - ml.lease_adj_debt_ebitda / STRESS.lev), of: "EBITDA" },
+  ];
+  return { rows, window, stress, read: betRead(s, window, ml, wacc) };
+}
+
+function betRead(s, w, ml, wacc) {
+  const out = [];
+  const range = `${fy(w.from)} to ${fy(w.to)}`;
+  if (w.capex_da !== null) {
+    const kind = w.capex_da >= 1.5 ? "building well beyond what wears out" : w.capex_da >= 1.1 ? "growing its asset base" : "close to replacing what wears out";
+    out.push(`From ${range}, ${s.name} spent ${fmtB(w.capex)} on capex, ${times(w.capex_da, 1)} its depreciation and amortization: ${kind}.`);
+  }
+  if (w.capital_growth !== null) {
+    out.push(`Average invested capital ${w.new_capital >= 0 ? "grew" : "shrank"} by ${fmtB(Math.abs(w.new_capital))}, ${pct(Math.abs(w.capital_growth))} over the period.`);
+  }
+  if (w.roiic !== null && w.roiic < 0) {
+    out.push(`After-tax operating profit fell while capital grew: the new capital has not yet paid for itself.`);
+  } else if (w.roiic !== null && ml.roic !== null) {
+    const vs = w.roiic < wacc ? `below the ${pct(wacc)} cost of capital: the new capital has not yet paid for itself`
+      : w.roiic < ml.roic ? `above the cost of capital but below the ${pct(ml.roic)} the whole base earns: the new money earns less than the old`
+      : `above the ${pct(ml.roic)} the whole base earns: the new money earns more than the old`;
+    out.push(`Each new unit of that capital added ${pct(w.roiic)} in after-tax operating profit, ${vs}.`);
+  } else if (w.new_capital <= 0) {
+    out.push("Capital did not grow, so there is no return on new capital to measure: the bet, if any, is not in the balance sheet.");
+  } else if (w.nopat_growth !== null) {
+    out.push(`Capital grew too little to measure a return on it, while after-tax operating profit ${w.nopat_growth >= 0 ? "rose" : "fell"} ${pct(Math.abs(w.nopat_growth))}: the change came from the capital already in place.`);
+  }
+  return out;
+}
+
+// ── lens: peers ─────────────────────────────────────────────────────────────
+// The same ratios for each company in its own latest fiscal year. Ratios do not
+// depend on the currency, so peers reporting in different currencies compare.
+export function peerRow(s) {
+  const L = linesByKey(s), y = latest(s), p = previous(s);
+  const m = s.measurable ? s.measures[y] : null;
+  const rev = val(L, "revenue", y), ebit = val(L, "ebit", y), gp = grossProfit(L, y), capex = val(L, "capex", y);
+  return {
+    ticker: s.ticker, name: s.name, year: y, currency: s.currency ?? "USD", measurable: s.measurable,
+    roic: m?.roic ?? null,
+    gross_margin: gp !== null && rev ? gp / rev : null,
+    ebit_margin: ebit !== null && rev ? ebit / rev : null,
+    growth: p ? growth(rev, val(L, "revenue", p)) : null,
+    capex_rev: capex !== null && rev ? capex / rev : null,
+    fcf_margin: m?.fcf != null && rev ? m.fcf / rev : null,
+    lev: m?.lease_adj_debt_ebitda ?? null,
+  };
+}
+
+export const PEER_METRICS = [
+  { key: "roic", label: "Return on invested capital", short: "ROIC", fmt: (v) => pct(v), better: "high" },
+  { key: "gross_margin", label: "Gross margin", short: "Gross margin", fmt: (v) => pct(v), better: "high" },
+  { key: "ebit_margin", label: "Operating margin", short: "EBIT margin", fmt: (v) => pct(v), better: "high" },
+  { key: "growth", label: "Sales growth, latest year", short: "Growth", fmt: (v) => signed(v), better: "high" },
+  { key: "capex_rev", label: "Capex as a share of sales", short: "Capex / sales", fmt: (v) => pct(v), better: null },
+  { key: "fcf_margin", label: "Free cash flow as a share of sales", short: "FCF margin", fmt: (v) => pct(v), better: "high" },
+  { key: "lev", label: "Debt and leases to EBITDA", short: "Debt / EBITDA", fmt: (v) => times(v), better: "low" },
+];
+
+/** "2nd of 5", counting only companies with a value, best first where better is set. */
+export function peerRank(rows, key, ticker) {
+  const m = PEER_METRICS.find((x) => x.key === key);
+  const have = rows.filter((r) => r[key] !== null && Number.isFinite(r[key]));
+  const me = have.find((r) => r.ticker === ticker);
+  if (!me || have.length < 2) return null;
+  const sorted = [...have].sort((a, b) => (m.better === "low" ? a[key] - b[key] : b[key] - a[key]));
+  const n = sorted.indexOf(me) + 1;
+  const ord = n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th";
+  return m.better ? `${ord} of ${have.length}` : `${ord} highest of ${have.length}`;
+}
+
+/** Peer tickers from a URL parameter or storage: unique, upper case, at most 8, never the company itself. */
+export function parsePeers(raw, self = "") {
+  const out = [];
+  for (const t of String(raw ?? "").toUpperCase().split(/[\s,;]+/)) {
+    if (/^[A-Z][A-Z0-9.-]{0,9}$/.test(t) && t !== self.toUpperCase() && !out.includes(t)) out.push(t);
+  }
+  return out.slice(0, 8);
+}
+
+/** One metric across the set: a dot per company on one axis, the company in focus labelled and coloured. */
+export function dotStrip({ rows, key, fmt, focus, label }) {
+  const pts = rows.filter((r) => r[key] !== null && Number.isFinite(r[key]));
+  const W = 560, H = 84, pl = 16, pr = 16, cy = 32;
+  if (!pts.length) return `<p class="p">No company in the set files what this needs.</p>`;
+  let lo = Math.min(0, ...pts.map((r) => r[key])), hi = Math.max(0, ...pts.map((r) => r[key]));
+  if (hi === lo) hi = lo + 1;
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const x = (v) => pl + ((v - lo) * (W - pl - pr)) / (hi - lo);
+  const out = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" class="chart">`];
+  out.push(`<line x1="${pl}" x2="${W - pr}" y1="${cy}" y2="${cy}" stroke="${COLORS.grid}" stroke-width="2"/>`);
+  if (lo < 0 && hi > 0) out.push(`<line x1="${x(0)}" x2="${x(0)}" y1="${cy - 10}" y2="${cy + 10}" stroke="${COLORS.axis}" stroke-width="1"/>`);
+  // Peers first so the focus dot sits on top. Only the focus company is labelled above the line;
+  // peer tickers sit below it, alternating two rows so neighbours keep clear of each other.
+  const order = [...pts].filter((r) => r.ticker !== focus).sort((a, b) => a[key] - b[key]);
+  const edge = (px) => (px > W - 24 ? "end" : px < 24 ? "start" : "middle");
+  order.forEach((r, i) => {
+    const px = x(r[key]);
+    out.push(`<circle cx="${px}" cy="${cy}" r="6" fill="${COLORS.muted}" stroke="#fff" stroke-width="2"><title>${esc(`${r.ticker} · ${fmt(r[key])}`)}</title></circle>`);
+    out.push(`<text x="${px}" y="${cy + (i % 2 ? 36 : 22)}" text-anchor="${edge(px)}" font-size="11" fill="${COLORS.muted}">${esc(r.ticker)}</text>`);
+  });
+  const me = pts.find((r) => r.ticker === focus);
+  if (me) {
+    out.push(`<circle cx="${x(me[key])}" cy="${cy}" r="8" fill="${COLORS.s1}" stroke="#fff" stroke-width="2"><title>${esc(`${me.ticker} · ${fmt(me[key])}`)}</title></circle>`);
+    const anchor = x(me[key]) > W - 90 ? "end" : x(me[key]) < 90 ? "start" : "middle";
+    out.push(`<text x="${x(me[key])}" y="${cy - 14}" text-anchor="${anchor}" font-size="12" font-weight="700" fill="${COLORS.ink}">${esc(`${me.ticker} ${fmt(me[key])}`)}</text>`);
+  }
+  out.push("</svg>");
+  return out.join("");
+}
+
+/** A cushion as a bar: how much of the profit line can go before the threshold. */
+export function cushionBar(c) {
+  const W = 560, H = 26, v = c.cushion === null ? 0 : Math.max(0, Math.min(1, c.cushion));
+  const col = c.cushion === null ? COLORS.grid : v < 0.25 ? COLORS.s2 : COLORS.s1;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.label)}: ${c.cushion === null ? "not measurable" : pct(c.cushion, 0) + " of " + c.of + " can go"}" class="chart">` +
+    `<rect x="0" y="6" width="${W}" height="14" rx="4" fill="${COLORS.grid}"/>` +
+    (v > 0 ? `<rect x="0" y="6" width="${Math.max(8, v * W)}" height="14" rx="4" fill="${col}"/>` : "") + "</svg>";
+}
