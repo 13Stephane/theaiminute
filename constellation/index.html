@@ -995,7 +995,7 @@ async function fetchLenses(t) {
 const chip = (v) => `<span class="deltachip ${v > 0 ? "up" : v < 0 ? "down" : ""}" title="This lens's contribution to the thesis, in percentage points against the peer set">${esc(C.pts(v, Number.isInteger(v) ? 0 : 1))} pts</span>`;
 function lensMeta(L) {
   const src = (L.sources || []).map((f) => `${f.form} filed ${f.date}`).join(" and ");
-  return `Approved read, version ${L.version}, ${new Date(L.approved_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · from the ${esc(src || "filings")} · drafted by ${esc(L.model || "the curator")}, checked and approved by the curator · basis: ${esc((L.peers || []).join(", ") || "the industry")}`;
+  return `Approved read, version ${L.version}, ${new Date(L.approved_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · from the ${esc(src || "filings")} · ${!L.model ? "edited by the curator" : /^claude-/.test(L.model) ? "drafted by " + esc(L.model) : "written by " + esc(L.model)}, checked and approved by the curator · basis: ${esc((L.peers || []).join(", ") || "the industry")}`;
 }
 function renderLenses() {
   const s = state.snap; if (!s) return;
