@@ -379,11 +379,58 @@ export function refusalMessage(status, reason, error) {
     case "no snapshot": return "The server's copy of this ticker has expired. Fetch it again on stage 1, then ask.";
     case "ticker": return "A ticker is letters, digits, a dot or a hyphen, for example AMZN or BRK-B.";
     case "unknown ticker": return "The SEC has no company with that ticker.";
+    case "lookup query": return "Type a ticker, a company name or an ISIN.";
+    case "lookup": return error ? `The search did not complete: ${error}` : "The search did not complete.";
     case "filings": return error ? `The filings could not be read: ${error}` : "The filings could not be read.";
     case "misconfigured": return "The server is not set up to call the SEC yet.";
     case "unavailable": return "The service is unavailable. Try again in a minute.";
     default: return error || `The request failed (${status}).`;
   }
+}
+
+/** ISO 6166: two letters, nine alphanumerics, a check digit. */
+export function isIsin(q) {
+  const s = String(q).trim().toUpperCase();
+  if (!/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(s)) return false;
+  const digits = [...s].map((c) => (/[0-9]/.test(c) ? c : String(c.charCodeAt(0) - 55))).join("");
+  let sum = 0;
+  for (let k = 0; k < digits.length; k++) {
+    let d = Number(digits[digits.length - 1 - k]);
+    if (k % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+
+/** What the box holds: an ISIN, something shaped like a ticker (tried as one first), or a name. */
+export function queryKind(raw) {
+  const s = String(raw).trim();
+  if (isIsin(s)) return "isin";
+  if (/^[A-Za-z][A-Za-z0-9.-]{0,9}$/.test(s)) return "ticker";
+  return "name";
+}
+
+/** The line shown above the matches of a name or ISIN search. */
+export function lookupSummary(res, triedTicker = false) {
+  const n = res.candidates.length;
+  const q = res.query;
+  const notCovered = "The console reads SEC filings only, so companies that do not file with the SEC are not covered yet.";
+  if (res.kind === "isin") {
+    if (!n) {
+      return res.issuer
+        ? `${q} is ${res.issuer}, which does not file with the SEC. ${notCovered}`
+        : `No security with the ISIN ${q} was found.`;
+    }
+    const c = res.candidates[0];
+    if (res.confident) return `${q} is ${c.name}. At the SEC it files as ${c.ticker}.`;
+    return `${q} is ${res.issuer ?? "a security"} by OpenFIGI's record. ${n === 1 ? "This SEC filer has a similar name" : `${n} SEC filers have similar names`}: check before opening.`;
+  }
+  if (!n) {
+    return (triedTicker ? `No SEC filer has the ticker ${q.toUpperCase()} or a name like “${q}”. ` : `No SEC filer has a name like “${q}”. `) +
+      (triedTicker ? "For a European share, try its ISIN or its company name. " : "") + notCovered;
+  }
+  const lead = triedTicker ? `The SEC has no ticker ${q.toUpperCase()}. ` : "";
+  return lead + (n === 1 ? `One SEC filer matches “${q}”.` : `${n} SEC filers match “${q}”. Pick one.`);
 }
 
 /** Three starting questions, built from the figures so they fit this company. */

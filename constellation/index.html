@@ -85,7 +85,8 @@ h3{margin:0;font-size:16px;font-weight:600}
 .field{display:flex;flex-direction:column;gap:6px}
 .field label{font-size:13px;font-weight:600;color:var(--muted)}
 .field input{height:48px;padding:0 14px;border:1px solid #cfc9bb;border-radius:10px;background:#fff}
-#ticker{width:200px;font-size:22px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+#ticker{width:min(340px,100%);font-size:20px;font-weight:600}
+#ticker::placeholder{font-weight:400}
 .source{display:flex;gap:12px;align-items:flex-start;padding:14px;border:2px solid var(--accent);border-radius:12px;background:var(--accent-soft)}
 .source b{display:block}
 .recent{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -94,6 +95,13 @@ h3{margin:0;font-size:16px;font-weight:600}
 .status.err{background:var(--high-bg);color:var(--high)}
 .status.busy{background:var(--sunk);color:var(--ink2)}
 .status.ok{background:var(--good-bg);color:var(--good)}
+.matches:empty{display:none}
+.matches{display:flex;flex-direction:column;gap:8px}
+.matches p{margin:0;font-size:14px;color:var(--ink2)}
+.match{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font:inherit;color:var(--ink)}
+.match:hover{background:var(--sunk)}
+.match b{min-width:64px;font-weight:600}
+.match span{color:var(--ink2);font-size:13px}
 .log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .log li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2)}
 .log li:last-child{border-bottom:0}
@@ -225,12 +233,13 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
     <div class="card">
       <form class="fetchform" id="fetchform" autocomplete="off">
         <div class="field">
-          <label for="ticker">Ticker</label>
-          <input id="ticker" name="ticker" maxlength="10" spellcheck="false" placeholder="AMZN" pattern="[A-Za-z][A-Za-z0-9.\-]{0,9}" required>
+          <label for="ticker">Ticker, company name or ISIN</label>
+          <input id="ticker" name="ticker" maxlength="80" spellcheck="false" placeholder="AMZN, InBev or BE0974293251" required>
         </div>
         <button class="btn" id="fetchbtn" type="submit">Fetch and build the snapshot</button>
       </form>
       <div class="status" id="fetchstatus" role="status" aria-live="polite"></div>
+      <div class="matches" id="matches"></div>
       <div class="source">
         <div><b>SEC EDGAR · XBRL companyfacts</b><span class="small">Annual facts from 10-K and 20-F filings, in US GAAP or IFRS and in the company's reporting currency. Free and official. The latest filed value wins for each year, so restatements override.</span></div>
       </div>
@@ -435,22 +444,61 @@ function renderRecent() {
   const r = store.get("cn_recent", []);
   $("recent").innerHTML = r.length ? `<span class="small">Recent</span>` + r.map((t) => `<button class="chip" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join("") : "";
 }
-$("recent").addEventListener("click", (e) => { const t = e.target.closest("[data-t]"); if (t) { $("ticker").value = t.dataset.t; fetchTicker(t.dataset.t); } });
-$("fetchform").addEventListener("submit", (e) => { e.preventDefault(); fetchTicker($("ticker").value); });
+$("recent").addEventListener("click", (e) => { const t = e.target.closest("[data-t]"); if (t) { $("matches").innerHTML = ""; $("ticker").value = t.dataset.t; fetchTicker(t.dataset.t); } });
+$("fetchform").addEventListener("submit", (e) => { e.preventDefault(); find($("ticker").value); });
+$("matches").addEventListener("click", (e) => {
+  const m = e.target.closest("[data-t]");
+  if (!m) return;
+  $("matches").innerHTML = "";
+  fetchTicker(m.dataset.t);
+});
 
-async function fetchTicker(raw, force = false) {
+// One box: a ticker is tried as one first; a name, an ISIN, or a ticker the SEC
+// does not know goes to the lookup, which answers with SEC filers to pick from.
+async function find(raw) {
+  const q = raw.trim();
+  $("matches").innerHTML = "";
+  const kind = C.queryKind(q);
+  if (kind === "ticker" && (await fetchTicker(q, false, true)) !== "unknown") return;
+  if (q.length < 2) { setStatus("err", C.refusalMessage(400, "lookup query")); return; }
+  $("fetchbtn").disabled = true;
+  setStatus("busy", kind === "isin" ? `Looking up ${q.toUpperCase()}.` : `Searching the SEC's list of filers for “${q}”.`);
+  try {
+    const r = await fetch(`${CN_URL}/lookup?q=${encodeURIComponent(q)}`, { headers: { "X-Device-Id": device() } });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) { setStatus("err", C.refusalMessage(r.status, body.reason, body.error)); return; }
+    const line = `<p>${esc(C.lookupSummary(body, kind === "ticker"))}</p>`;
+    if (body.confident && body.candidates.length) {
+      $("matches").innerHTML = line;
+      setStatus("", "");
+      $("fetchbtn").disabled = false;
+      await fetchTicker(body.candidates[0].ticker);
+      return;
+    }
+    $("matches").innerHTML = line + body.candidates.map((c) =>
+      `<button class="match" type="button" data-t="${esc(c.ticker)}"><b>${esc(c.ticker)}</b><span>${esc(c.name)}${c.also.length ? ` · also ${esc(c.also.join(", "))}` : ""}</span></button>`).join("");
+    setStatus("", "");
+  } catch (e) {
+    setStatus("err", e instanceof TypeError ? "The console could not reach its server. Check the connection and try again." : String(e.message || e));
+  } finally { $("fetchbtn").disabled = false; }
+}
+
+// With `lookupOnMiss`, an unknown ticker returns "unknown" quietly so find() can search instead.
+async function fetchTicker(raw, force = false, lookupOnMiss = false) {
   const t = raw.trim().toUpperCase();
-  $("ticker").value = t;
+  if (!lookupOnMiss) $("ticker").value = t; // a name typed in stays as typed until a filer is found
   if (!/^[A-Z][A-Z0-9.-]{0,9}$/.test(t)) { setStatus("err", C.refusalMessage(400, "ticker")); return false; }
   const cached = (() => { try { return JSON.parse(sessionStorage.getItem("cn_snap_" + t) || "null"); } catch { return null; } })();
-  if (!force && cached && cached.snapshot?.schema === C.SCHEMA && Date.now() - Date.parse(cached.snapshot.fetched_at) < 6 * 3600e3) { load(cached.snapshot, true); return true; }
+  if (!force && cached && cached.snapshot?.schema === C.SCHEMA && Date.now() - Date.parse(cached.snapshot.fetched_at) < 6 * 3600e3) { $("ticker").value = t; load(cached.snapshot, true); return true; }
   $("fetchbtn").disabled = true;
   setStatus("busy", `Reading ${t}'s filings at the SEC. A ticker not fetched today takes a few seconds.`);
   try {
     const r = await fetch(`${CN_URL}/filings/${encodeURIComponent(t)}`, { headers: { "X-Device-Id": device() } });
     const body = await r.json().catch(() => ({}));
+    if (lookupOnMiss && r.status === 404 && body.reason === "unknown ticker") return "unknown";
     if (!r.ok) { setStatus("err", C.refusalMessage(r.status, body.reason, body.error)); return false; }
     C.checkSnapshot(body.snapshot);
+    $("ticker").value = t;
     try { sessionStorage.setItem("cn_snap_" + t, JSON.stringify({ snapshot: body.snapshot })); } catch { /* too big or private */ }
     load(body.snapshot, body.cached);
     return true;

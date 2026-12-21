@@ -4,7 +4,7 @@
 //                       (with sample workshop codes; WS_NO_LOG=1: as before workshop_ai_usage.sql is run)
 //   /_dev/control?...   flip the switch, window, budget, without the control room
 //   /_dev/usage         the usage rows
-//   /constellation/status, /filings/:ticker, /ask
+//   /constellation/status, /filings/:ticker, /lookup, /ask
 //                       the real Constellation handler, in-memory tables, the live SEC
 //                       (SEC_USER_AGENT must be set); fake model unless REAL=1
 //   /_dev/constellation the Constellation usage rows
@@ -148,7 +148,7 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
     return handlePlant(new Request(req, { headers }), { db: plantDb, facilitatorCode: "dev-facilitator", pepper: PEPPER, allowedOrigins: url.origin });
   }
   // the function's routes; the rest of /constellation/ is the console page itself
-  if (/^\/constellation\/(status|ask|filings\/[^/]+)\/?$/.test(url.pathname) || (req.method === "OPTIONS" && url.pathname.startsWith("/constellation/"))) {
+  if (/^\/constellation\/(status|ask|lookup|filings\/[^/]+)\/?$/.test(url.pathname) || (req.method === "OPTIONS" && url.pathname.startsWith("/constellation/"))) {
     // A browser sends no Origin on a same-origin GET; the function is cross-origin in
     // production, where it always gets one. Supply it here so the page works locally.
     const headers = new Headers(req.headers);
