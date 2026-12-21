@@ -40,6 +40,23 @@ Deno.serve((req) =>
           .select("ts, artifact, kind, device, status, reason, input_tokens, output_tokens, cost_usd, latency_ms")
           .order("ts", { ascending: false }).limit(n)) ?? [];
       },
+      constellation: {
+        async control() {
+          return must(await db.from("constellation_control")
+            .select("enabled, monthly_cap_usd, updated_at, updated_by").eq("id", true).single())!;
+        },
+        async updateControl(patch) {
+          must(await db.from("constellation_control").update(patch).eq("id", true));
+        },
+        async usageBetween(from, to) {
+          return must(await db.rpc("constellation_usage_between", { p_from: from, p_to: to })) ?? [];
+        },
+        async recent(n) {
+          return must(await db.from("constellation_usage")
+            .select("ts, kind, ticker, model, status, reason, input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, cost_usd, latency_ms")
+            .order("ts", { ascending: false }).limit(n)) ?? [];
+        },
+      },
       workshop: {
         async codes() {
           return must(await db.from("workshop_codes")

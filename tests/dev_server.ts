@@ -4,11 +4,16 @@
 //                       (with sample workshop codes; WS_NO_LOG=1: as before workshop_ai_usage.sql is run)
 //   /_dev/control?...   flip the switch, window, budget, without the control room
 //   /_dev/usage         the usage rows
+//   /constellation/status, /filings/:ticker, /ask
+//                       the real Constellation handler, in-memory tables, the live SEC
+//                       (SEC_USER_AGENT must be set); fake model unless REAL=1
+//   /_dev/constellation the Constellation usage rows
 //   /prepared-plant/... the real Prepared Plant handler, in-memory tables; facilitator code "dev-facilitator"
 //   /_dev/plant-demo    a sealed six-team room with round 1 open (?setup: before sealing opens round 1); prints the codes
 //                       ?done: golden game 0 played to 2040, with made-up estimates, facts and taps, for the debrief
 //   everything else     the site's files; ?live points AI_URL at /ai, ?offline empties it
 //                       (and points the Prepared Plant pages' API_URL at /prepared-plant)
+//                       (and the Constellation console's CN_URL at /constellation: /constellation/?live)
 // The model is a fake unless REAL=1 and ANTHROPIC_API_KEY are set.
 //
 //   deno run --allow-net --allow-read --allow-env --allow-run=git tests/dev_server.ts
@@ -21,6 +26,8 @@ import type { CallModel } from "../supabase/functions/ai/gate.ts";
 import { handle as handlePlant } from "../supabase/functions/prepared-plant/handler.ts";
 import { MemPlantDb } from "./prepared_plant_memdb.ts";
 import { GOLDEN, playGolden } from "./prepared_plant_play.ts";
+import { handle as handleConstellation, type StreamModel } from "../supabase/functions/constellation/handler.ts";
+import { final, MemConstellation } from "./constellation_memdb.ts";
 
 const PORT = Number(Deno.env.get("PORT") ?? 8787);
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -40,6 +47,38 @@ db.ctl.budget_since = new Date().toISOString();
 }
 
 const plantDb = new MemPlantDb();
+const cnDb = new MemConstellation();
+// The fake streams a canned answer in pieces, with citations the console links to the tables.
+const FAKE_ANSWER = [
+  "A fake answer from the dev server; set REAL=1 for Claude. ",
+  "ROIC was 19.4% [M FY2025 ROIC] on net sales of 716,924 [IS FY2025 Net sales]. ",
+  "Capital grew faster than profit: purchases of property and equipment were 131,819 [CF FY2025 Purchases of property and equipment] ",
+  "against cash from operations of 139,514 [CF FY2025 Cash from operations].\n\n",
+  "A citation the page cannot find shows dashed: [BS FY2019 Goodwill].",
+];
+let cnModel: StreamModel = async function* () {
+  for (const t of FAKE_ANSWER) { await new Promise((r) => setTimeout(r, 250)); yield { type: "text", text: t }; }
+  yield { type: "final", final: final() };
+};
+if (Deno.env.get("REAL") === "1") {
+  // the same adapter the deployed function uses
+  const { default: Anthropic } = await import("npm:@anthropic-ai/sdk@0.131.0");
+  const client = new Anthropic();
+  cnModel = async function* (r) {
+    const stream = client.beta.messages.stream({
+      model: r.model, max_tokens: r.maxTokens, output_config: { effort: r.effort as "medium" },
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+      system: [{ type: "text", text: r.instructions }, { type: "text", text: r.packet, cache_control: { type: "ephemeral" } }],
+      messages: r.messages,
+    });
+    for await (const ev of stream) if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") yield { type: "text", text: ev.delta.text };
+    const m = await stream.finalMessage();
+    yield { type: "final", final: final({
+      model: m.model, stopReason: m.stop_reason, stopCategory: m.stop_details?.category ?? null,
+      usage: { input: m.usage.input_tokens, output: m.usage.output_tokens, cacheWrite: m.usage.cache_creation_input_tokens ?? 0, cacheRead: m.usage.cache_read_input_tokens ?? 0 },
+    }) };
+  };
+}
 
 let callModel: CallModel = fakeModel([]);
 if (Deno.env.get("REAL") === "1") {
@@ -108,9 +147,21 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
     if (!headers.get("Origin")) headers.set("Origin", url.origin);
     return handlePlant(new Request(req, { headers }), { db: plantDb, facilitatorCode: "dev-facilitator", pepper: PEPPER, allowedOrigins: url.origin });
   }
+  // the function's routes; the rest of /constellation/ is the console page itself
+  if (/^\/constellation\/(status|ask|filings\/[^/]+)\/?$/.test(url.pathname) || (req.method === "OPTIONS" && url.pathname.startsWith("/constellation/"))) {
+    // A browser sends no Origin on a same-origin GET; the function is cross-origin in
+    // production, where it always gets one. Supply it here so the page works locally.
+    const headers = new Headers(req.headers);
+    if (!headers.get("Origin")) headers.set("Origin", url.origin);
+    return handleConstellation(new Request(req, { headers }), {
+      store: cnDb.store(), streamModel: cnModel, fetch: (u, i) => fetch(u, i),
+      secUserAgent: Deno.env.get("SEC_USER_AGENT") ?? "", dev: true,
+    });
+  }
+  if (url.pathname === "/_dev/constellation") return Response.json(cnDb.rows);
   if (url.pathname === "/admin-fn") {
     return handleAdmin(req, {
-      db: db.admin(), adminEmail: "admin@example.com", pepper: PEPPER, dev: true,
+      db: { ...db.admin(), constellation: cnDb.admin() }, adminEmail: "admin@example.com", pepper: PEPPER, dev: true,
       userEmail: (jwt) => Promise.resolve(({ "dev-admin": "admin@example.com", "dev-other": "student@example.com" } as Record<string, string>)[jwt] ?? null),
     });
   }
@@ -149,7 +200,8 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
       body = new TextDecoder().decode(body as Uint8Array<ArrayBuffer>)
         .replace(/^const AI_URL = "[^"]*";/m, `const AI_URL = "${url.origin}/ai";`)
         .replace('const ADMIN_URL = SUPABASE_URL + "/functions/v1/admin";', `const ADMIN_URL = "${url.origin}/admin-fn";`)
-        .replace(/^const API_URL = "[^"]*\/prepared-plant";/m, `const API_URL = "${url.origin}/prepared-plant";`);
+        .replace(/^const API_URL = "[^"]*\/prepared-plant";/m, `const API_URL = "${url.origin}/prepared-plant";`)
+        .replace(/^const CN_URL = "[^"]*";/m, `const CN_URL = "${url.origin}/constellation";`);
     }
     return new Response(body, { headers: { "content-type": TYPES[ext] ?? "application/octet-stream" } });
   } catch {

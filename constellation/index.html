@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<!--
+  CONSTELLATION · the ticker console
+  A static page on theaiminute.blog/constellation/. It holds no keys: everything
+  comes from the `constellation` Supabase function (supabase/functions/constellation),
+  which reads the SEC's XBRL companyfacts, gates the statements, computes the
+  measures and answers questions through Claude. The page's logic is in lib.js,
+  tested in tests/constellation_console.test.ts.
+  Local: deno run --allow-net --allow-read --allow-env --allow-run=git tests/dev_server.ts
+         then http://127.0.0.1:8787/constellation/?live
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constellation · ticker console · The AI Minute</title>
+<meta name="description" content="Five years of a US company's filed financials from the SEC, the three statements, ROIC, economic profit, interest coverage and leverage, and questions answered from the figures.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bone:#faf9f6; --surface:#ffffff; --sunk:#f7f6f2; --line:#e2dfd6; --line2:#ece9e1;
+  --ink:#1d1c1a; --ink2:#4f4c45; --muted:#6b675e;
+  --accent:#1f4e5f; --accent-soft:#eef5f7;
+  --s1:#0083a3; --s2:#d9682a;
+  --high:#9a3b12; --high-bg:#fbeee6; --watch:#7a4b00; --watch-bg:#f6efdc; --note:#1f4e5f; --note-bg:#eef5f7;
+  --good:#1d6b46; --good-bg:#e8f3ec;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bone);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.5}
+a{color:var(--accent)} a:hover{color:#12323d}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #0083a3;outline-offset:2px;border-radius:6px}
+.serif{font-family:'Source Serif 4',Georgia,serif}
+.wrap{max-width:1360px;margin:0 auto;padding:0 32px}
+@media (max-width:700px){.wrap{padding:0 16px}}
+
+/* header */
+header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding-top:12px;padding-bottom:12px}
+.brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;color:var(--ink)}
+.brand b{font-family:'Source Serif 4',Georgia,serif;font-size:21px;font-weight:600}
+.brand span{font-size:13px;color:var(--muted)}
+nav.views{display:flex;flex-wrap:wrap;gap:4px}
+nav.views a{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:9px;text-decoration:none;color:var(--ink2);font-weight:500;font-size:14px}
+nav.views a .n{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+nav.views a:hover{background:var(--sunk);color:var(--ink)}
+nav.views a[aria-current="page"]{background:var(--accent);color:#fff}
+nav.views a[aria-current="page"] .n{color:#d6e6ec}
+nav.views a[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.tickerbadge{margin-left:auto;font-size:13px;color:var(--ink2);padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--sunk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
+.tickerbadge:empty{display:none}
+
+main{padding:32px 0 56px}
+.view{display:flex;flex-direction:column;gap:24px}
+.view[hidden]{display:none}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{margin:4px 0 0;font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:36px;line-height:1.15}
+h2{margin:0;font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:24px;line-height:1.25}
+h3{margin:0;font-size:16px;font-weight:600}
+.lede{margin:8px 0 0;max-width:860px;color:var(--ink2)}
+.p{margin:0;color:var(--ink2);font-size:14px}
+.small{font-size:13px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(460px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+@media (max-width:560px){.g2,.g3{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+.btn:hover{background:#12323d}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid #cfc9bb}
+.btn.ghost:hover{background:var(--sunk)}
+.chip{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:13px;font-weight:500;color:var(--ink)}
+.chip:hover{background:var(--sunk)}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:#f2f0ea;border-radius:5px;padding:1px 5px}
+
+/* collect */
+.fetchform{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:600;color:var(--muted)}
+.field input{height:48px;padding:0 14px;border:1px solid #cfc9bb;border-radius:10px;background:#fff}
+#ticker{width:200px;font-size:22px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.source{display:flex;gap:12px;align-items:flex-start;padding:14px;border:2px solid var(--accent);border-radius:12px;background:var(--accent-soft)}
+.source b{display:block}
+.recent{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{padding:12px 14px;border-radius:10px;font-size:14px}
+.status:empty{display:none}
+.status.err{background:var(--high-bg);color:var(--high)}
+.status.busy{background:var(--sunk);color:var(--ink2)}
+.status.ok{background:var(--good-bg);color:var(--good)}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.log li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.log li:last-child{border-bottom:0}
+.log .mk{font-weight:700;text-align:center}
+.log .mk.pass{color:var(--good)} .log .mk.fail{color:var(--high)} .log .mk.info{color:var(--muted)}
+.log b{font-weight:600}
+.log span.d{display:block;font-size:13px;color:var(--muted)}
+.tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface)}
+.tile .l{font-size:13px;color:var(--muted);font-weight:500}
+.tile .v{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.tile .s{font-size:13px;color:var(--ink2)}
+.conv{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:8px 16px;margin:0;font-size:14px}
+.conv dt{font-weight:600}
+.conv dd{margin:0;color:var(--ink2)}
+
+/* statements */
+.flaglist{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+@media (max-width:560px){.flaglist{grid-template-columns:1fr}}
+.flag{border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:12px 14px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.flag.high{border-left-color:var(--high)} .flag.watch{border-left-color:var(--watch)} .flag.note{border-left-color:var(--note)}
+.flag .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lvl{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
+.lvl.high{background:var(--high-bg);color:var(--high)} .lvl.watch{background:var(--watch-bg);color:var(--watch)} .lvl.note{background:var(--note-bg);color:var(--note)}
+.fnum{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--ink);color:#fff;font-size:11px;font-weight:700}
+.flag p{margin:0;font-size:14px;color:var(--ink2)}
+.flag button{align-self:flex-start;background:none;border:0;padding:0;color:var(--accent);font-weight:600;font-size:13px;cursor:pointer;text-decoration:underline}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table.st{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;min-width:720px}
+table.st caption{caption-side:top;text-align:left;padding:14px 14px 10px;font-weight:600;font-size:16px}
+table.st caption .small{font-weight:400;margin-left:6px}
+table.st th,table.st td{padding:8px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+table.st thead th{font-size:12px;font-weight:600;color:var(--muted);text-align:right;background:var(--sunk);border-top:1px solid var(--line2)}
+table.st thead th:first-child{text-align:left}
+table.st tbody th{font-weight:400;text-align:left;min-width:260px}
+table.st td{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;position:relative}
+table.st tr.total th,table.st tr.total td{font-weight:700}
+table.st tr.derived th{font-style:italic}
+table.st tr:last-child th,table.st tr:last-child td{border-bottom:0}
+.tag{display:none;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted);font-style:normal;font-weight:400;word-break:break-all;white-space:normal}
+.showtags .tag{display:block}
+.dtag{font-size:11px;font-style:normal;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:6px}
+td.fl.high{background:var(--high-bg)} td.fl.watch{background:var(--watch-bg)} td.fl.note{background:var(--note-bg)}
+td .mk{position:absolute;top:3px;left:4px;font-size:10px;font-weight:700;color:var(--ink2)}
+.pulse{animation:pulse 1.6s ease-out 1}
+@keyframes pulse{0%{box-shadow:inset 0 0 0 3px #0083a3}100%{box-shadow:inset 0 0 0 3px transparent}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;box-shadow:inset 0 0 0 3px #0083a3}html{scroll-behavior:auto}}
+
+/* measure */
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big{font-size:40px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.delta{font-size:13px;font-weight:600;color:var(--ink2);background:var(--sunk);border-radius:999px;padding:3px 10px}
+.band{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
+.band.strong{background:var(--good-bg);color:var(--good)} .band.adequate{background:var(--watch-bg);color:var(--watch)} .band.weak{background:var(--high-bg);color:var(--high)}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg.chart text{font-family:Inter,system-ui,sans-serif}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;padding:6px 9px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-120%);opacity:0;transition:opacity .08s}
+#tip.on{opacity:1}
+table.st tr.keyrow th{font-weight:600}
+.withheld{border:1px solid var(--high);background:var(--high-bg);color:var(--high);border-radius:12px;padding:16px}
+.valin{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.valin input{width:180px}
+.evbuild{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-variant-numeric:tabular-nums;font-size:14px}
+.evbuild span.op{color:var(--muted)}
+.evbuild b{font-size:18px}
+.check{border-radius:10px;padding:12px 14px;font-size:14px}
+.check.sens{background:var(--watch-bg);color:var(--watch)}
+.check.same{background:var(--good-bg);color:var(--good)}
+
+/* ask */
+.askgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media (max-width:980px){.askgrid{grid-template-columns:1fr}}
+.thread{display:flex;flex-direction:column;gap:16px}
+.q{align-self:flex-end;max-width:80%;background:var(--accent);color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;font-weight:500}
+.a{max-width:92%;background:var(--sunk);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.a p{margin:0}
+.a .meta{font-size:12.5px;color:var(--muted)}
+.a.err{background:var(--high-bg);border-color:#efc9b6;color:var(--high)}
+.cite{display:inline-flex;align-items:center;border:1px solid #b9d3dc;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.6;margin:0 1px}
+.cite:hover{background:#dcebf0}
+.cite.dead{border-style:dashed;color:var(--muted);background:transparent;cursor:default}
+.cursor{display:inline-block;width:8px;height:15px;background:var(--ink2);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.askform textarea{width:100%;min-height:72px;padding:12px 14px;border:1px solid #cfc9bb;border-radius:10px;resize:vertical;background:#fff}
+.askrow{display:flex;gap:12px;align-items:flex-end}
+.askrow textarea{flex:1}
+.banner{border-radius:10px;padding:12px 14px;font-size:14px}
+.banner.off{background:var(--watch-bg);color:var(--watch)}
+.banner:empty{display:none}
+ul.ctx{margin:0;padding-left:18px;font-size:14px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+.empty{border:1px dashed #cfc9bb;border-radius:14px;padding:28px;text-align:center;color:var(--ink2)}
+footer{border-top:1px solid var(--line);padding:20px 0 32px;font-size:13px;color:var(--muted)}
+footer .wrap{display:flex;flex-direction:column;gap:6px}
+@media (max-width:700px){
+  header.top{position:static}
+  .brand span{display:none}
+  .tickerbadge{margin-left:0;max-width:100%}
+  h1{font-size:28px}
+  main{padding-top:20px}
+  .card{padding:18px}
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><b>Constellation</b><span>Ticker console · The AI Minute</span></a>
+    <nav class="views" aria-label="Stages">
+      <a href="#collect" data-view="collect"><span class="n">1</span>Collect</a>
+      <a href="#snapshot" data-view="snapshot" aria-disabled="true"><span class="n">2</span>Snapshot</a>
+      <a href="#measure" data-view="measure" aria-disabled="true"><span class="n">3</span>Measure</a>
+      <a href="#ask" data-view="ask" aria-disabled="true"><span class="n">4</span>Ask</a>
+    </nav>
+    <div class="tickerbadge" id="badge"></div>
+  </div>
+</header>
+
+<main class="wrap">
+<!-- ═════ 1 · COLLECT ═════ -->
+<section class="view" id="v-collect" aria-labelledby="h-collect">
+  <div>
+    <div class="eyebrow">Stage 1 · Collect</div>
+    <h1 id="h-collect">Start from a ticker.</h1>
+    <p class="lede">Five fiscal years of filed financials, pulled from the company's own XBRL at the SEC, mapped to the three statements and checked before anything is measured.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <form class="fetchform" id="fetchform" autocomplete="off">
+        <div class="field">
+          <label for="ticker">Ticker</label>
+          <input id="ticker" name="ticker" maxlength="10" spellcheck="false" placeholder="AMZN" pattern="[A-Za-z][A-Za-z0-9.\-]{0,9}" required>
+        </div>
+        <button class="btn" id="fetchbtn" type="submit">Fetch and build the snapshot</button>
+      </form>
+      <div class="status" id="fetchstatus" role="status" aria-live="polite"></div>
+      <div class="source">
+        <div><b>SEC EDGAR · XBRL companyfacts</b><span class="small">US filers' 10-K annual facts. Free and official. The latest filed value wins for each year, so restatements override.</span></div>
+      </div>
+      <div class="recent" id="recent"></div>
+    </div>
+    <div class="card" id="logcard" hidden>
+      <div class="mhead"><h3 id="logtitle">Fetch log</h3><span class="small" id="logtime"></span></div>
+      <ul class="log" id="log"></ul>
+    </div>
+  </div>
+  <div class="card" id="carry" hidden>
+    <div class="mhead"><h3 id="carrytitle">What stage 2 will carry forward</h3><a href="#snapshot" class="btn ghost">Open the statements</a></div>
+    <div class="grid g4" id="tiles"></div>
+  </div>
+  <div class="card">
+    <div class="mhead"><h3>Conventions, stated once and never varied per firm</h3></div>
+    <dl class="conv" id="conv">
+      <dt>Tax on EBIT</dt><dd>21% statutory</dd>
+      <dt>Invested capital</dt><dd>Operating route: operating working capital, property and equipment, operating-lease assets and goodwill, averaged over opening and closing</dd>
+      <dt>Leases</dt><dd>Capitalised, in invested capital and in debt</dd>
+      <dt>Excess cash</dt><dd>Cash and current marketable securities</dd>
+      <dt>WACC</dt><dd>9.0%, set by the curator</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ═════ 2 · SNAPSHOT ═════ -->
+<section class="view" id="v-snapshot" aria-labelledby="h-snapshot" hidden>
+  <div>
+    <div class="eyebrow">Stage 2 · Snapshot</div>
+    <h1 id="h-snapshot">The three statements, as filed</h1>
+    <p class="lede" id="snaplede"></p>
+  </div>
+  <div class="card" id="flagcard">
+    <div class="mhead"><h2>Worth a closer look</h2><span class="small">Flags computed from the filed figures. Each points at the cells it rests on; the 10-K's notes say why.</span></div>
+    <ul class="flaglist" id="flags"></ul>
+  </div>
+  <div class="mhead">
+    <span class="small">$ millions except EPS · expenses in parentheses · fiscal years end <span id="fyends"></span></span>
+    <label class="small"><input type="checkbox" id="showtags"> Show the XBRL tag behind each line</label>
+  </div>
+  <div id="tables" class="view"></div>
+</section>
+
+<!-- ═════ 3 · MEASURE ═════ -->
+<section class="view" id="v-measure" aria-labelledby="h-measure" hidden>
+  <div>
+    <div class="eyebrow">Stage 3 · Measure</div>
+    <h1 id="h-measure">Is the capital earning more than it costs, and can the balance sheet carry it?</h1>
+    <p class="lede" id="measurelede"></p>
+  </div>
+  <div id="withheld" class="withheld" hidden></div>
+  <div id="measured">
+    <div class="view">
+      <h2>A. Performance</h2>
+      <div class="grid g2">
+        <div class="card">
+          <div class="mhead"><h3>Return on invested capital</h3><span class="delta" id="roic-delta"></span></div>
+          <div class="big" id="roic-v"></div>
+          <p class="p" id="roic-t"></p>
+          <div id="roic-chart"></div>
+        </div>
+        <div class="card">
+          <div class="mhead"><h3>Economic profit</h3><span class="delta" id="ep-delta"></span></div>
+          <div class="big" id="ep-v"></div>
+          <p class="p" id="ep-t"></p>
+          <div id="ep-chart"></div>
+        </div>
+      </div>
+      <h2>B. Health</h2>
+      <div class="grid g2">
+        <div class="card">
+          <div class="mhead"><h3>Interest coverage</h3><span class="band" id="icr-band"></span></div>
+          <div class="big" id="icr-v"></div>
+          <p class="p" id="icr-t"></p>
+          <div id="icr-chart"></div>
+        </div>
+        <div class="card">
+          <div class="mhead"><h3>Debt to EBITDA</h3><span class="delta" id="lev-sub"></span></div>
+          <div class="big" id="lev-v"></div>
+          <p class="p" id="lev-t"></p>
+          <div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>With leases</span><span><i style="background:var(--s2)"></i>Debt only</span></div>
+          <div id="lev-chart"></div>
+        </div>
+      </div>
+      <div class="tbl-wrap"><table class="st" id="mtable"></table></div>
+      <h2>C. Valuation</h2>
+      <div class="card">
+        <div class="mhead"><h3>The price comes from outside the filings</h3><span class="small">The SEC carries no prices. Enter the market cap with its date; it stays in this browser.</span></div>
+        <form class="valin" id="valform" autocomplete="off">
+          <div class="field"><label for="mcap">Market cap, $ billions</label><input id="mcap" type="number" min="0" step="0.1" inputmode="decimal" placeholder="1000 = $1 trillion"></div>
+          <div class="field"><label for="mcapdate">As of</label><input id="mcapdate" type="date"></div>
+        </form>
+        <div id="valout"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 4 · ASK ═════ -->
+<section class="view" id="v-ask" aria-labelledby="h-ask" hidden>
+  <div>
+    <div class="eyebrow">Stage 4 · Ask</div>
+    <h1 id="h-ask">Ask about this read</h1>
+    <p class="lede">Answers come from the snapshot only and cite the lines they use. Click a citation to see the figure.</p>
+  </div>
+  <div class="askgrid">
+    <div class="card">
+      <div class="banner" id="askbanner" role="status" aria-live="polite"></div>
+      <div class="thread" id="thread" aria-live="polite"></div>
+      <div class="recent" id="sugg"></div>
+      <form class="askform" id="askform">
+        <label for="question" class="small" style="font-weight:600;display:block;margin-bottom:6px">Your question</label>
+        <div class="askrow">
+          <textarea id="question" maxlength="800" placeholder="Ask about a number, a line or a trend"></textarea>
+          <button class="btn" id="askbtn" type="submit">Send</button>
+        </div>
+        <div class="mhead" style="margin-top:8px">
+          <span class="small">The assistant explains the numbers. It gives no investment advice, price targets or valuations.</span>
+          <button class="chip" type="button" id="newconv">New conversation</button>
+        </div>
+      </form>
+    </div>
+    <aside class="view" style="gap:16px">
+      <div class="card">
+        <h3>Sent with each question</h3>
+        <ul class="ctx">
+          <li>The three statements and invested capital, five years</li>
+          <li>The measures and the conventions</li>
+          <li>The checks and the engine's notes</li>
+          <li>Up to six earlier turns of this conversation</li>
+        </ul>
+        <p class="small">The snapshot is cached at the model provider, so follow-ups within a few minutes are cheaper.</p>
+      </div>
+      <div class="card">
+        <h3>Model</h3>
+        <p class="p">Claude Opus 5.5, set on the server. If it declines, the API falls back to another model and the answer says which.</p>
+        <p class="small">Limits: 20 questions per device a day, and a monthly budget for the whole site.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<div class="empty" id="noticker" hidden>Fetch a ticker first: <a href="#collect">go to stage 1</a>.</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Research tool, not investment advice. Figures are SEC XBRL facts as filed; measures follow the conventions on stage 1.</span>
+    <span>Built for The AI Minute. The page holds no keys; the <span class="code">constellation</span> function does the reading.</span>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+
+<script type="module">
+const CN_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/constellation";
+import * as C from "./lib.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const store = {
+  get(k, fb = null) { try { const v = localStorage.getItem(k); return v === null ? fb : JSON.parse(v); } catch { return fb; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
+};
+function device() {
+  let d = null;
+  try { d = localStorage.getItem("aim_device"); } catch { /* none */ }
+  if (!d || !/^[A-Za-z0-9_-]{8,64}$/.test(d)) {
+    d = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+    try { localStorage.setItem("aim_device", d); } catch { /* none */ }
+  }
+  return d;
+}
+
+const state = { snap: null, cached: false, flags: [], history: [], busy: false, ctrl: null, live: null };
+
+// ── views ───────────────────────────────────────────────────────────────────
+const VIEWS = ["collect", "snapshot", "measure", "ask"];
+function show(view) {
+  if (!VIEWS.includes(view)) view = "collect";
+  const needs = view !== "collect" && !state.snap;
+  for (const v of VIEWS) $("v-" + v).hidden = needs || v !== view;
+  $("noticker").hidden = !needs;
+  for (const a of document.querySelectorAll("nav.views a")) {
+    if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+  if (view === "ask" && state.snap) refreshAsk();
+}
+let pending = null; // a cell to show once the view has changed
+window.addEventListener("hashchange", () => {
+  show(location.hash.slice(1));
+  if (pending) { const p = pending; pending = null; pulse(p); } else window.scrollTo(0, 0);
+});
+function go(view, cells = null) {
+  if (location.hash !== "#" + view) { pending = cells; location.hash = view; }
+  else { show(view); if (cells) pulse(cells); }
+}
+
+// ── collect ─────────────────────────────────────────────────────────────────
+function setStatus(cls, text) { const s = $("fetchstatus"); s.className = "status " + cls; s.textContent = text; }
+function renderRecent() {
+  const r = store.get("cn_recent", []);
+  $("recent").innerHTML = r.length ? `<span class="small">Recent</span>` + r.map((t) => `<button class="chip" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join("") : "";
+}
+$("recent").addEventListener("click", (e) => { const t = e.target.closest("[data-t]"); if (t) { $("ticker").value = t.dataset.t; fetchTicker(t.dataset.t); } });
+$("fetchform").addEventListener("submit", (e) => { e.preventDefault(); fetchTicker($("ticker").value); });
+
+async function fetchTicker(raw, force = false) {
+  const t = raw.trim().toUpperCase();
+  $("ticker").value = t;
+  if (!/^[A-Z][A-Z0-9.-]{0,9}$/.test(t)) { setStatus("err", C.refusalMessage(400, "ticker")); return false; }
+  const cached = (() => { try { return JSON.parse(sessionStorage.getItem("cn_snap_" + t) || "null"); } catch { return null; } })();
+  if (!force && cached && Date.now() - Date.parse(cached.snapshot.fetched_at) < 6 * 3600e3) { load(cached.snapshot, true); return true; }
+  $("fetchbtn").disabled = true;
+  setStatus("busy", `Reading ${t}'s filings at the SEC. A ticker not fetched today takes a few seconds.`);
+  try {
+    const r = await fetch(`${CN_URL}/filings/${encodeURIComponent(t)}`, { headers: { "X-Device-Id": device() } });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) { setStatus("err", C.refusalMessage(r.status, body.reason, body.error)); return false; }
+    C.checkSnapshot(body.snapshot);
+    try { sessionStorage.setItem("cn_snap_" + t, JSON.stringify({ snapshot: body.snapshot })); } catch { /* too big or private */ }
+    load(body.snapshot, body.cached);
+    return true;
+  } catch (e) {
+    setStatus("err", e instanceof TypeError ? "The console could not reach its server. Check the connection and try again." : String(e.message || e));
+    return false;
+  } finally { $("fetchbtn").disabled = false; }
+}
+
+function load(snap, cached) {
+  if (state.snap?.ticker !== snap.ticker) { state.history = []; state.ctrl?.abort(); $("thread").innerHTML = ""; }
+  state.snap = snap; state.cached = cached; state.flags = C.flags(snap);
+  const r = [snap.ticker, ...store.get("cn_recent", []).filter((x) => x !== snap.ticker)].slice(0, 6);
+  store.set("cn_recent", r); renderRecent();
+  const u = new URL(location.href); u.searchParams.set("t", snap.ticker); history.replaceState(null, "", u);
+  $("ticker").value = snap.ticker;
+  const y0 = snap.years[0], y1 = C.latest(snap);
+  $("badge").textContent = `${snap.ticker} · ${snap.name} · ${C.fy(y0)} to ${C.fy(y1)}`;
+  for (const a of document.querySelectorAll("nav.views a")) a.removeAttribute("aria-disabled");
+  setStatus(snap.measurable ? "ok" : "err", snap.measurable
+    ? `${snap.name}: ${snap.years.length} fiscal years read, all checks passed.`
+    : `${snap.name}: the statements were read, but a check failed, so the measures are withheld. The statements are still shown.`);
+  renderLog(); renderTiles(); renderSnapshot(); renderMeasure(); renderAskStatic();
+  document.title = `${snap.ticker} · Constellation · The AI Minute`;
+}
+
+function renderLog() {
+  const s = state.snap;
+  $("logcard").hidden = false;
+  $("logtitle").textContent = "Fetch log · " + s.ticker;
+  $("logtime").textContent = (state.cached ? "From the server's cache, read " : "Read ") + new Date(s.fetched_at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const li = (mk, cls, b, d) => `<li><span class="mk ${cls}" aria-hidden="true">${mk}</span><div><b>${b}</b><span class="d">${d}</span></div></li>`;
+  const rows = [
+    li("·", "info", `Ticker resolved to CIK ${esc(s.cik)}`, `${esc(s.name)} · <a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK=${esc(s.cik)}&amp;type=10-K" target="_blank" rel="noopener">its filings at the SEC</a>`),
+    li("·", "info", "Annual facts mapped to the three statements", `${C.fy(s.years[0])} to ${C.fy(C.latest(s))}, filed through ${esc(s.filed_through ?? "unknown")}`),
+    ...s.gates.map((g) => li(g.pass ? "\u2713" : "\u2717", g.pass ? "pass" : "fail", `Check: ${esc(g.label.charAt(0).toLowerCase() + g.label.slice(1))}${g.pass ? "" : " · failed"}`, esc(g.detail))),
+    ...s.notes.map((n) => li("!", "info", "Engine note", esc(n))),
+    li("·", "info", `${state.flags.length} flag${state.flags.length === 1 ? "" : "s"} raised from the figures`, ["high", "watch", "note"].map((l) => `${state.flags.filter((f) => f.level === l).length} ${l}`).join(", ")),
+    li("·", "info", "Prices: not from the SEC", "It carries none. Enter the market cap on stage 3 for the valuation."),
+  ];
+  $("log").innerHTML = rows.join("");
+}
+function renderTiles() {
+  const s = state.snap;
+  $("carry").hidden = false;
+  $("carrytitle").textContent = "What stage 2 will carry forward · " + C.fy(C.latest(s));
+  $("tiles").innerHTML = C.headline(s).map((t) => `<div class="tile"><div class="l">${esc(t.label)}</div><div class="v">${esc(t.value)}</div><div class="s">${esc(t.sub)}</div></div>`).join("");
+}
+
+// ── snapshot ────────────────────────────────────────────────────────────────
+const cellId = (code, key, year) => `c-${code}-${key}-${year}`;
+function renderSnapshot() {
+  const s = state.snap;
+  $("snaplede").textContent = `${s.name}, SEC CIK ${s.cik}. XBRL companyfacts from 10-K filings, the latest filed value for each year. Lines the engine derives are in italics.`;
+  $("fyends").textContent = s.years.map((y) => s.period_end[y]).join(", ");
+  const marks = {};
+  for (const f of state.flags) for (const c of f.cells) {
+    const id = cellId(c.code, c.key, c.year);
+    (marks[id] ??= { level: f.level, ns: [] }).ns.push(f.n);
+  }
+  $("flagcard").hidden = state.flags.length === 0;
+  $("flags").innerHTML = state.flags.map((f) => `<li class="flag ${f.level}"><div class="hd"><span class="fnum">${f.n}</span><span class="lvl ${f.level}">${f.level === "high" ? "\u25b2 High" : f.level === "watch" ? "\u25cf Watch" : "\u25a0 Note"}</span><h3>${esc(f.title)}</h3></div><p>${esc(f.text)}</p>${f.cells.length ? `<button type="button" data-cell="${cellId(f.cells[0].code, f.cells[0].key, f.cells[0].year)}" data-cells="${f.cells.map((c) => cellId(c.code, c.key, c.year)).join(" ")}">Show the figures</button>` : ""}</li>`).join("");
+  const head = `<thead><tr><th scope="col">Line</th>${s.years.map((y) => `<th scope="col">${C.fy(y)}</th>`).join("")}</tr></thead>`;
+  $("tables").innerHTML = Object.entries(C.TABLES).map(([code, t]) => {
+    const rows = s.statements[t.key].map((l) => {
+      const tagText = [...new Set(Object.values(l.tags || {}).filter(Boolean))].join(", ");
+      const cls = [l.total ? "total" : "", l.derived ? "derived" : ""].join(" ").trim();
+      const cells = s.years.map((y) => {
+        const id = cellId(code, l.key, y), m = marks[id];
+        return `<td id="${id}"${m ? ` class="fl ${m.level}" title="Flag ${m.ns.join(", ")}"` : ""}>${m ? `<span class="mk">${m.ns.join(",")}</span>` : ""}${esc(C.fmtCell(l, l.values[y]))}</td>`;
+      }).join("");
+      return `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${esc(l.derived && code !== "IC" ? l.label.replace(/, derived$/, "") : l.label)}${l.derived && code !== "IC" ? '<span class="dtag">derived</span>' : ""}<span class="tag">${esc(tagText || (l.derived ? "computed from the lines above" : "not filed"))}</span></th>${cells}</tr>`;
+    }).join("");
+    return `<div class="tbl-wrap"><table class="st"><caption>${esc(t.title)}<span class="small">[${code}]</span></caption>${head}<tbody>${rows}</tbody></table></div>`;
+  }).join("");
+}
+$("flags").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-cell]");
+  if (!b) return;
+  pulse(b.dataset.cells.split(" "));
+});
+$("showtags").addEventListener("change", (e) => $("tables").classList.toggle("showtags", e.target.checked));
+function pulse(ids) {
+  const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
+  if (!els.length) return;
+  els[0].scrollIntoView({ block: "center", inline: "center" });
+  for (const el of els) { el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse"); }
+}
+
+// ── measure ─────────────────────────────────────────────────────────────────
+const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+function renderMeasure() {
+  const s = state.snap, w = s.conventions.wacc, y = C.latest(s);
+  const L = C.linesByKey(s);
+  $("measurelede").textContent = `From the snapshot, ${C.fy(y)}: sales ${C.fmtM(L.revenue?.values[y])}, EBIT ${C.fmtM(L.ebit?.values[y])}, average invested capital ${s.measurable ? C.fmtM(s.measures[y].avg_ic) : "\u2013"}. $ millions · tax ${C.pct(s.conventions.tax_rate, 0)} · WACC ${C.pct(w)} · leases capitalised.`;
+  $("withheld").hidden = s.measurable;
+  $("measured").hidden = !s.measurable;
+  if (!s.measurable) {
+    $("withheld").innerHTML = `<b>Measures withheld.</b> A check failed, so ROIC, economic profit, coverage and leverage would rest on statements that do not hold together:<ul>${s.gates.filter((g) => !g.pass).map((g) => `<li>${esc(g.label)}: ${esc(g.detail)}</li>`).join("")}</ul>The statements are on stage 2 as filed.`;
+    return;
+  }
+  const r = C.measureRead(s), ys = s.years, M = (f) => ys.map((yy) => (s.measures[yy] ? f(s.measures[yy]) : null));
+  $("roic-v").textContent = r.roic.value; $("roic-delta").textContent = r.roic.delta; $("roic-t").textContent = r.roic.text;
+  $("ep-v").textContent = r.ep.value; $("ep-delta").textContent = r.ep.delta; $("ep-t").textContent = r.ep.text;
+  $("icr-v").textContent = r.icr.value; $("icr-band").textContent = r.icr.band.text; $("icr-band").className = "band " + r.icr.band.band; $("icr-t").textContent = r.icr.text;
+  $("lev-v").textContent = r.leverage.value; $("lev-sub").textContent = r.leverage.sub; $("lev-t").textContent = r.leverage.text;
+  $("roic-chart").innerHTML = C.lineChart({ years: ys, series: [{ name: "ROIC", values: M((m) => m.roic), color: C.COLORS.s1 }], fmt: (v) => C.pct(v), tickFmt: (v) => C.pct(v, 0), ref: { value: w, label: "WACC " + C.pct(w) }, label: `ROIC by year against a WACC of ${C.pct(w)}` });
+  $("ep-chart").innerHTML = C.barChart({ years: ys, values: M((m) => m.ep), fmt: (v) => C.fmtB(v), tickFmt: (v) => C.fmtB(v, 0), label: "Economic profit by year" });
+  $("icr-chart").innerHTML = C.barChart({ years: ys, values: M((m) => m.icr), fmt: (v) => C.times(v, 1), tickFmt: (v) => C.times(v, 0), ref: { value: 8, label: "8\u00d7 strong" }, label: "Interest coverage by year" });
+  $("lev-chart").innerHTML = C.lineChart({ years: ys, series: [
+    { name: "with leases", values: M((m) => m.lease_adj_debt_ebitda), color: C.COLORS.s1 },
+    { name: "debt only", values: M((m) => m.debt_ebitda), color: C.COLORS.s2 },
+  ], fmt: (v) => C.times(v), tickFmt: (v) => C.times(v, 1), label: "Debt to EBITDA by year, with and without leases" });
+  $("mtable").innerHTML = `<caption>Measures, every year<span class="small">[M] · the table behind the charts</span></caption><thead><tr><th scope="col">Line</th>${ys.map((yy) => `<th scope="col">${C.fy(yy)}</th>`).join("")}</tr></thead><tbody>` +
+    C.MEASURE_ROWS.map((row) => `<tr${row.key ? ' class="keyrow"' : ""}><th scope="row">${esc(row.label)}</th>${ys.map((yy) => `<td id="m-${slug(row.label)}-${yy}">${esc(s.measures[yy] ? row.fmt(row.get(s.measures[yy])) : "\u2013")}</td>`).join("")}</tr>`).join("") + "</tbody>";
+  const saved = store.get("cn_mcap_" + s.ticker, null);
+  $("mcap").value = saved ? saved.b : ""; $("mcapdate").value = saved ? saved.date : "";
+  renderValuation();
+}
+function renderValuation() {
+  const s = state.snap, b = parseFloat($("mcap").value), date = $("mcapdate").value;
+  if (!(b > 0)) { $("valout").innerHTML = `<p class="p">Enter a market cap to see enterprise value and the multiples on each year's figures.</p>`; return; }
+  store.set("cn_mcap_" + s.ticker, { b, date });
+  const v = C.valuation(s, b * 1e9);
+  const yr = v.rows;
+  const row = (label, f) => `<tr><th scope="row">${label}</th>${yr.map((r) => `<td>${esc(f(r))}</td>`).join("")}</tr>`;
+  $("valout").innerHTML = `
+    <div class="evbuild" aria-label="Enterprise value build"><span>Market cap ${esc(C.fmtB(v.marketCapUsd))}${date ? ` <span class="small">as of ${esc(date)}</span>` : ""}</span><span class="op">+</span><span>debt ${esc(C.fmtB(v.debt))}</span><span class="op">+</span><span>leases ${esc(C.fmtB(v.leases))}</span><span class="op">\u2212</span><span>cash and securities ${esc(C.fmtB(v.cash))}</span><span class="op">=</span><b>EV ${esc(C.fmtB(v.ev))}</b><span class="small">balance sheet at the end of ${C.fy(v.year)}</span></div>
+    <div class="tbl-wrap"><table class="st"><caption>Multiples at that EV, on each year's figures<span class="small">the same EV throughout, so the columns show how the figures moved</span></caption>
+      <thead><tr><th scope="col">Multiple</th>${yr.map((r) => `<th scope="col">${C.fy(r.year)}</th>`).join("")}</tr></thead><tbody>
+      ${row("EV / Sales", (r) => C.times(r.ev_sales, 1))}
+      ${row("EV / Gross profit", (r) => C.times(r.ev_gp, 1))}
+      ${row("EV / EBIT", (r) => C.times(r.ev_ebit, 1))}
+      ${row("EV / NOPAT", (r) => C.times(r.ev_nopat, 1))}
+      ${row("EV / Free cash flow", (r) => (r.fcf !== null && r.fcf <= 0 ? "n/m" : C.times(r.ev_fcf, 1)))}
+      ${row("Gross margin", (r) => C.pct(r.gross_margin))}
+    </tbody></table></div>
+    ${v.check ? `<div class="check ${v.check.sensitive ? "sens" : "same"}"><b>${v.check.sensitive ? "EV/GP and EV/FCF disagree." : "Cross-check."}</b> ${esc(v.check.text)}</div>` : ""}
+    <p class="small">Gross profit is sales less cost of sales as filed. Free cash flow is cash from operations less gross capex. n/m: not meaningful, the denominator is zero or negative.</p>`;
+}
+$("valform").addEventListener("input", () => renderValuation());
+$("valform").addEventListener("submit", (e) => e.preventDefault());
+
+// chart hover
+const tip = $("tip");
+document.addEventListener("pointerover", (e) => {
+  const h = e.target.closest?.(".hit");
+  if (!h) return;
+  tip.textContent = h.dataset.tip; tip.classList.add("on");
+});
+document.addEventListener("pointermove", (e) => { if (tip.classList.contains("on")) { tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; } });
+document.addEventListener("pointerout", (e) => { if (e.target.closest?.(".hit")) tip.classList.remove("on"); });
+
+// ── ask ─────────────────────────────────────────────────────────────────────
+function renderAskStatic() {
+  $("sugg").innerHTML = C.suggestions(state.snap).map((q) => `<button class="chip" type="button">${esc(q)}</button>`).join("");
+}
+$("sugg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { $("question").value = b.textContent; $("question").focus(); } });
+async function refreshAsk() {
+  try {
+    const r = await fetch(CN_URL + "/status");
+    const s = await r.json();
+    state.live = !!s.live;
+    $("askbanner").className = "banner" + (s.live ? "" : " off");
+    $("askbanner").textContent = s.live ? "" : C.refusalMessage(s.reason === "cap" ? 429 : 423, s.reason === "on" ? "unavailable" : s.reason);
+  } catch {
+    state.live = null;
+    $("askbanner").className = "banner off";
+    $("askbanner").textContent = "The console could not reach its server, so Ask may not work right now.";
+  }
+  if (!state.snap.measurable) {
+    $("askbanner").className = "banner off";
+    $("askbanner").textContent = C.refusalMessage(409, "gates");
+  }
+  syncAskButton();
+}
+function syncAskButton() { $("askbtn").disabled = state.busy || state.live === false || !state.snap?.measurable; }
+$("newconv").addEventListener("click", () => { state.ctrl?.abort(); state.history = []; $("thread").innerHTML = ""; });
+$("question").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("askform").requestSubmit(); });
+$("askform").addEventListener("submit", (e) => { e.preventDefault(); ask($("question").value.trim()); });
+
+function renderAnswer(el, text, streaming) {
+  const paras = text.split(/\n{2,}/);
+  el.querySelector(".body").innerHTML = paras.map((p, i) => "<p>" + C.parseCitations(p).map((seg) => {
+    if (seg.type === "text") return esc(seg.t).replace(/\n/g, "<br>");
+    const at = C.resolveCitation(state.snap, seg);
+    if (!at) return `<span class="cite dead" title="Not a line on this page">${esc(seg.raw.slice(1, -1))}</span>`;
+    const target = at.view === "measure" ? `m-${slug(at.label)}-${at.year}` : cellId(at.code, at.key, at.year);
+    return `<button type="button" class="cite" data-view="${at.view}" data-target="${target}">${esc(seg.raw.slice(1, -1))}</button>`;
+  }).join("") + (streaming && i === paras.length - 1 ? '<span class="cursor" aria-hidden="true"></span>' : "") + "</p>").join("");
+}
+$("thread").addEventListener("click", (e) => {
+  const b = e.target.closest("button.cite");
+  if (!b) return;
+  go(b.dataset.view, [b.dataset.target]);
+});
+
+async function ask(question, retried = false) {
+  if (!question || state.busy) return;
+  const s = state.snap;
+  state.busy = true; syncAskButton();
+  const thread = $("thread");
+  thread.insertAdjacentHTML("beforeend", `<div class="q">${esc(question)}</div>`);
+  const a = document.createElement("div");
+  a.className = "a";
+  a.innerHTML = `<div class="body"><p><span class="cursor" aria-hidden="true"></span></p></div><div class="meta"></div>`;
+  thread.appendChild(a);
+  a.scrollIntoView({ block: "nearest" });
+  $("question").value = "";
+  const ctrl = new AbortController(); state.ctrl = ctrl;
+  let text = "", model = null, fell = null, ended = false, failed = null;
+  try {
+    const r = await fetch(CN_URL + "/ask", {
+      method: "POST", signal: ctrl.signal,
+      headers: { "Content-Type": "application/json", "X-Device-Id": device() },
+      body: JSON.stringify({ ticker: s.ticker, question, history: state.history.slice(-6) }),
+    });
+    if (!r.ok || !r.body) {
+      const b = await r.json().catch(() => ({}));
+      if (b.reason === "no snapshot" && !retried) {
+        // the server's copy expired: read the filings again, then ask once more
+        a.remove(); thread.lastElementChild?.remove();
+        state.busy = false;
+        if (await fetchTicker(s.ticker, true)) return ask(question, true);
+        state.busy = false; syncAskButton(); return;
+      }
+      failed = C.refusalMessage(r.status, b.reason, b.error);
+      if (b.reason === "off" || b.reason === "cap") { state.live = false; refreshAsk(); }
+    } else {
+      const feed = C.sseParser(({ event, data }) => {
+        if (event === "meta") model = data.model;
+        else if (event === "text") { text += data.t; renderAnswer(a, text, true); }
+        else if (event === "fallback") fell = data;
+        else if (event === "refusal") failed = "The model declined this question" + (data.category ? ` (${data.category})` : "") + ". Try asking it another way.";
+        else if (event === "error") failed = "The answer stopped: the model service failed. Try again.";
+        else if (event === "done") { ended = true; model = data.model || model; if (data.stop_reason === "max_tokens") fell = { ...fell, truncated: true }; }
+      });
+      const reader = r.body.getReader(), dec = new TextDecoder();
+      for (;;) { const { value, done } = await reader.read(); if (done) break; feed(dec.decode(value, { stream: true })); }
+      if (!ended && !failed) failed = "The connection closed before the answer finished.";
+    }
+  } catch (e) {
+    failed = e.name === "AbortError" ? "Stopped." : "The console could not reach its server. Check the connection and try again.";
+  }
+  if (text) renderAnswer(a, text, false); else a.querySelector(".body").innerHTML = "";
+  if (failed) {
+    if (!text) a.classList.add("err");
+    a.querySelector(".body").insertAdjacentHTML("beforeend", `<p>${esc(failed)}</p>`);
+  } else {
+    state.history.push({ q: question, a: text.slice(0, 6000) });
+    state.history = state.history.slice(-6);
+  }
+  const meta = [];
+  if (model) meta.push("Answered by " + model + (fell && fell.to ? `, after ${fell.from} declined` : ""));
+  if (fell && fell.truncated) meta.push("cut at the length limit");
+  a.querySelector(".meta").textContent = meta.join(" · ");
+  state.busy = false; syncAskButton();
+}
+
+// ── start ───────────────────────────────────────────────────────────────────
+renderRecent();
+const qt = new URLSearchParams(location.search).get("t");
+show(location.hash.slice(1) || "collect");
+if (qt) fetchTicker(qt).then(() => show(location.hash.slice(1) || "collect"));
+</script>
+</body>
+</html>
