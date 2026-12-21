@@ -7,12 +7,14 @@
 // the workshop tools' codes, AI allowance and spend (see workshop.ts).
 // POST /admin {action: "constellation" | "constellation_set", ...} answers {constellation}:
 // the Constellation console's switch, monthly cap and spend (see constellation.ts).
+// POST /admin {action: "lens_*", ...} drafts, edits and approves Constellation lenses (see lenses.ts).
 
 import { corsHeaders, originAllowed } from "../_shared/cors.ts";
 import { deriveCode, newSalt } from "../_shared/classcode.ts";
 import { type Control, liveState } from "../ai/gate.ts";
 import { type WorkshopDb, workshopAction, WorkshopInputError } from "./workshop.ts";
 import { constellationAction, type ConstellationDb, ConstellationInputError } from "./constellation.ts";
+import { lensAction, type LensDeps, LensInputError } from "./lenses.ts";
 
 export type AdminDb = {
   control(): Promise<Control & { updated_at: string; updated_by: string | null }>;
@@ -31,6 +33,8 @@ export type AdminDeps = {
   pepper: string;
   dev: boolean;
   now?: () => Date;
+  // Constellation lens drafting and approval; absent, the lens actions answer 501.
+  lenses?: Omit<LensDeps, "now">;
 };
 
 const isoOrNull = (v: unknown, name: string) => {
@@ -83,6 +87,18 @@ export async function handleAdmin(req: Request, deps: AdminDeps): Promise<Respon
     } catch (e) {
       if (e instanceof ConstellationInputError) return json(400, { error: e.message });
       return json(500, { error: "constellation data unavailable" });
+    }
+  }
+
+  if (typeof body.action === "string" && body.action.startsWith("lens_")) {
+    if (!deps.lenses) return json(501, { error: "lenses not configured" });
+    try {
+      const now = (deps.now ?? (() => new Date()))();
+      return json(200, await lensAction(body, { ...deps.lenses, now }, email));
+    } catch (e) {
+      if (e instanceof LensInputError) return json(e.status, { error: e.message, ...e.extra });
+      console.error("admin lens action", e);
+      return json(500, { error: "lens data unavailable" });
     }
   }
 

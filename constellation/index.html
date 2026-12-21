@@ -161,7 +161,42 @@ svg.chart text{font-family:Inter,system-ui,sans-serif}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 #tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;padding:6px 9px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-120%);opacity:0;transition:opacity .08s}
 #tip.on{opacity:1}
+#tip.wrap{white-space:normal;max-width:380px;transform:translate(-50%,calc(-100% - 14px));line-height:1.4}
+.lensnote{border:1px dashed #cfc9bb;border-radius:12px;padding:16px;color:var(--ink2);font-size:14px;background:var(--sunk)}
+.lensmeta{font-size:12.5px;color:var(--muted)}
+.lenswarn{border:1px solid #e6d7a6;background:var(--watch-bg);color:var(--watch);border-radius:10px;padding:10px 12px;font-size:13px}
+.deltachip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;background:var(--sunk);color:var(--ink2)}
+.deltachip.up{background:var(--good-bg);color:var(--good)} .deltachip.down{background:var(--high-bg);color:var(--high)}
+.forcelist{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.forcelist li{display:grid;grid-template-columns:130px 70px 1fr;gap:10px;align-items:baseline;font-size:14px;color:var(--ink2);border-top:1px solid var(--line2);padding-top:8px}
+.forcelist b{color:var(--ink)}
+.moatgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.moattile{border:1px solid var(--line);border-left:6px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:#fff}
+.moattile.absent{border-style:dashed;border-left-width:1px;background:var(--sunk)}
+.moattile p{margin:0;font-size:13.5px;color:var(--ink2)}
+.mt-h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mt-s{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:2px 8px;border:1px dashed var(--muted);color:var(--muted)}
+.mt-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:auto}
+.synth{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.synth div{background:var(--sunk);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--muted)}
+.synth b{display:block;font:600 24px "Source Serif 4",Georgia,serif;color:var(--ink)}
+table.fences td,table.fences th{vertical-align:top}
+.mbt{display:grid;grid-template-columns:1fr 300px 48px;gap:12px;align-items:center;border-top:1px solid var(--line2);padding:10px 0;font-size:14px;color:var(--ink2)}
+.mbt b{font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.signal{display:inline-block;justify-self:start;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:1px 8px;margin-right:6px}
+.signal.filed{background:var(--good-bg);color:var(--good)} .signal.reported{background:var(--note-bg);color:var(--note)} .signal.inferred{background:var(--watch-bg);color:var(--watch)}
+.thesis{font:600 22px/1.35 "Source Serif 4",Georgia,serif;color:var(--ink);margin:0}
+.falsifier{border-left:4px solid var(--s2);background:var(--high-bg);padding:12px 14px;border-radius:0 10px 10px 0;font-size:14.5px;color:var(--ink)}
+.coh{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.coh li{display:grid;grid-template-columns:120px 90px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line2);font-size:14px;color:var(--ink2);align-items:baseline}
+.verdict{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:2px 8px;justify-self:start}
+.verdict.agrees{background:var(--good-bg);color:var(--good)} .verdict.tension{background:var(--high-bg);color:var(--high)} .verdict.open{background:var(--sunk);color:var(--muted)}
+@media (max-width:700px){.forcelist li,.coh li{grid-template-columns:1fr}.mbt{grid-template-columns:1fr}}
 table.st tr.keyrow th{font-weight:600}
+.capin{display:inline-flex;align-items:center;gap:6px}
+.capin input{width:110px}
+table.caps td, table.caps th{vertical-align:middle}
+svg.field{max-width:900px}
 .stressrow{display:grid;grid-template-columns:minmax(220px,1.1fr) 90px 2fr;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .stressrow:first-child{border-top:0}
 .stressrow .lbl{font-size:14px;font-weight:600}
@@ -228,8 +263,12 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
       <a href="#snapshot" data-view="snapshot" aria-disabled="true"><span class="n">2</span>Snapshot</a>
       <a href="#measure" data-view="measure" aria-disabled="true"><span class="n">3</span>Measure</a>
       <a href="#peers" data-view="peers" aria-disabled="true"><span class="n">4</span>Peers</a>
-      <a href="#bet" data-view="bet" aria-disabled="true"><span class="n">5</span>Bet</a>
-      <a href="#ask" data-view="ask" aria-disabled="true"><span class="n">6</span>Ask</a>
+      <a href="#arena" data-view="arena" aria-disabled="true"><span class="n">5</span>Arena</a>
+      <a href="#moat" data-view="moat" aria-disabled="true"><span class="n">6</span>Moat</a>
+      <a href="#bet" data-view="bet" aria-disabled="true"><span class="n">7</span>Bet</a>
+      <a href="#people" data-view="people" aria-disabled="true"><span class="n">8</span>People</a>
+      <a href="#thesis" data-view="thesis" aria-disabled="true"><span class="n">9</span>Thesis</a>
+      <a href="#ask" data-view="ask" aria-disabled="true"><span class="n">10</span>Ask</a>
     </nav>
     <div class="tickerbadge" id="badge"></div>
   </div>
@@ -371,14 +410,96 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
     <div class="recent" id="peerchips"></div>
   </div>
   <div id="peerout" class="view"></div>
+  <div class="card" id="fieldcard" hidden>
+    <div class="mhead"><h3>Football field: <span id="fieldtitle"></span></h3><span class="small">Market caps are typed in: the SEC carries no prices. They stay in this browser and in the page's link.</span></div>
+    <p class="p">Each bar is the market cap this company would have at its peers' multiples, from the lowest to the highest peer. Type each market cap in that company's own reporting currency; the multiples carry no currency, so peers in euros or kroner compare.</p>
+    <form id="capform" autocomplete="off"></form>
+    <div id="fieldout"></div>
+  </div>
 </section>
 
-<!-- ═════ 5 · BET ═════ -->
+<!-- ═════ 5 · ARENA ═════ -->
+<section class="view" id="v-arena" aria-labelledby="h-arena" hidden>
+  <div>
+    <div class="eyebrow">Stage 5 · Arena</div>
+    <h1 id="h-arena">Is there profit in this arena, and which way is value moving?</h1>
+    <p class="lede">L1 and L2 of the read: the industry's five forces, and whether value is migrating toward the company or away from it. Drafted from the annual report with Claude, checked and approved by the curator. Hover a citation for the filing's words.</p>
+  </div>
+  <div class="lensnote" id="arenanote" hidden></div>
+  <div id="arenaout" class="view" hidden>
+    <div class="lensmeta" id="arenameta"></div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="mhead"><h3>Five forces: <span id="arenaname"></span></h3><span id="l1chip"></span></div>
+        <div id="forces"></div>
+        <p class="small">Profit pool: <b id="profitpool"></b>. A dashed box was not examined from the filing.</p>
+      </div>
+      <div class="card">
+        <div class="mhead"><h3>Why each force scores as it does</h3></div>
+        <ul class="forcelist" id="forcelist"></ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Value vector</h3><span id="l2chip"></span></div>
+      <div id="vector"></div>
+      <p class="p" id="vectorwhy"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 6 · MOAT ═════ -->
+<section class="view" id="v-moat" aria-labelledby="h-moat" hidden>
+  <div>
+    <div class="eyebrow">Stage 6 · Moat</div>
+    <h1 id="h-moat">What keeps competitors out, and for how long?</h1>
+    <p class="lede">L3, by the moat audit: seven sub-dimensions, each reinforcing, neutral, eroding, a structural threat, or not examined. Only a reinforcing sub-dimension claims a fence, and every fence names the condition it breaks, its clock and a dated falsifier. The synthesis and the position map are computed from the states, never written by hand.</p>
+  </div>
+  <div class="lensnote" id="moatnote" hidden></div>
+  <div id="moatout" class="view" hidden>
+    <div class="lensmeta" id="moatmeta"></div>
+    <div class="card">
+      <div class="mhead"><h3>Seven sub-dimensions</h3><span id="l3chip"></span></div>
+      <div id="moattiles"></div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="mhead"><h3>Synthesis</h3><span class="small">Net index = reinforcing − eroding − 2 × structural threats</span></div>
+        <div class="synth" id="synth"></div>
+        <p class="small" id="halflife"></p>
+      </div>
+      <div class="card">
+        <div class="mhead"><h3>Position map</h3><span class="small" id="quadrant"></span></div>
+        <div id="posmap"></div>
+        <p class="small">Appropriability is the mean score of algorithm and IP, counter-positioning, switching costs and regulation; complementary assets, of data, network and scale. Reinforcing scores +1, neutral 0, eroding −1, structural threat −2; unexamined sub-dimensions are left out.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Fences claimed</h3><span class="small">Each falsifier is dated so the claim can be checked later</span></div>
+      <div class="tbl-wrap"><table class="st fences" id="fences"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 7 · BET ═════ -->
 <section class="view" id="v-bet" aria-labelledby="h-bet" hidden>
   <div>
-    <div class="eyebrow">Stage 5 · Bet</div>
+    <div class="eyebrow">Stage 7 · Bet</div>
     <h1 id="h-bet">Where is the capital going, and how much can go wrong before it stops paying?</h1>
-    <p class="lede">From the filings alone: what the company reinvests, what the new capital has earned, and how far profit can fall before three thresholds are crossed. Naming the bet in management's words, and its odds, needs the filing reader, which comes later.</p>
+    <p class="lede">L4 and L5: the bet in management's words with the conditions it needs, from the curator's approved read; then, from the filings alone, what the company reinvests, what the new capital has earned, and how far profit can fall before three thresholds are crossed.</p>
+  </div>
+  <div class="lensnote" id="betlensnote" hidden></div>
+  <div id="betlens" class="view" hidden>
+    <div class="card">
+      <div class="mhead"><h3>The bet, as the filing states it</h3><span id="l4chip"></span></div>
+      <p class="thesis" id="betstatement" style="font-size:19px"></p>
+      <div id="betcite"></div>
+      <div id="mbt"></div>
+      <p class="small" id="jointodds"></p>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Where it could break</h3><span id="l5chip"></span></div>
+      <ul class="forcelist" id="tensions"></ul>
+    </div>
   </div>
   <div id="betwithheld" class="withheld" hidden></div>
   <div id="betout" class="view">
@@ -408,10 +529,69 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
   </div>
 </section>
 
-<!-- ═════ 6 · ASK ═════ -->
+<!-- ═════ 8 · PEOPLE ═════ -->
+<section class="view" id="v-people" aria-labelledby="h-people" hidden>
+  <div>
+    <div class="eyebrow">Stage 8 · People</div>
+    <h1 id="h-people">Can these people carry the bet?</h1>
+    <p class="lede">L6: who leads, how they are paid, how they have spent the cash, and what the filing shows of the culture. Every culture signal says where it comes from: filed in the documents, reported by others, or inferred by the reader.</p>
+  </div>
+  <div class="lensnote" id="peoplenote" hidden></div>
+  <div id="peopleout" class="view" hidden>
+    <div class="lensmeta" id="peoplemeta"></div>
+    <div class="card">
+      <div class="mhead"><h3>Leadership</h3><span id="l6chip"></span></div>
+      <div class="tbl-wrap"><table class="st" id="leaders"></table></div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Incentives and capital allocation</h3></div>
+      <p class="p" id="incentives"></p>
+      <p class="p" id="capalloc"></p>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Culture signals</h3><span class="small"><span class="signal filed">filed</span><span class="signal reported">reported</span><span class="signal inferred">inferred</span></span></div>
+      <ul class="forcelist" id="culture"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 9 · THESIS ═════ -->
+<section class="view" id="v-thesis" aria-labelledby="h-thesis" hidden>
+  <div>
+    <div class="eyebrow">Stage 9 · Thesis</div>
+    <h1 id="h-thesis">What is the call, what moves it, and what would prove it wrong?</h1>
+    <p class="lede">The seven lenses as one bridge, from a base rate to a probability, each lens's signed contribution in percentage points against the peer set. A single source of evidence cannot carry the call past 65%. Below it, the read set against the filed figures and the price.</p>
+  </div>
+  <div class="lensnote" id="thesisnote" hidden></div>
+  <div id="thesisout" class="view" hidden>
+    <div class="lensmeta" id="thesismeta"></div>
+    <div class="card">
+      <div class="mhead"><h3>The thesis</h3><span class="small" id="horizon"></span></div>
+      <p class="thesis" id="thesisstmt"></p>
+      <p class="small" id="basis"></p>
+      <div class="falsifier" id="falsifier"></div>
+      <div class="lenswarn" id="threat" hidden></div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>The bridge</h3><span class="small" id="bridgesum"></span></div>
+      <div id="bridge"></div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Coherence with the financials</h3><span class="small">Computed from stages 3, 4 and 7 against the read</span></div>
+      <ul class="coh" id="coherence"></ul>
+    </div>
+    <div class="lenswarn" id="lenswarnings" hidden></div>
+    <div class="card">
+      <div class="mhead"><h3>Sources read</h3></div>
+      <div class="p" id="lenssources"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 10 · ASK ═════ -->
 <section class="view" id="v-ask" aria-labelledby="h-ask" hidden>
   <div>
-    <div class="eyebrow">Stage 6 · Ask</div>
+    <div class="eyebrow">Stage 10 · Ask</div>
     <h1 id="h-ask">Ask about this read</h1>
     <p class="lede">Answers come from the snapshot only and cite the lines they use. Click a citation to see the figure.</p>
   </div>
@@ -483,10 +663,10 @@ function device() {
   return d;
 }
 
-const state = { snap: null, cached: false, flags: [], history: [], busy: false, ctrl: null, live: null, peers: { list: [], snaps: {}, errors: {} } };
+const state = { lenses: null, lensesFor: null, snap: null, cached: false, flags: [], history: [], busy: false, ctrl: null, live: null, peers: { list: [], snaps: {}, errors: {} } };
 
 // ── views ───────────────────────────────────────────────────────────────────
-const VIEWS = ["collect", "snapshot", "measure", "peers", "bet", "ask"];
+const VIEWS = ["collect", "snapshot", "measure", "peers", "arena", "moat", "bet", "people", "thesis", "ask"];
 function show(view) {
   if (!VIEWS.includes(view)) view = "collect";
   const needs = view !== "collect" && !state.snap;
@@ -593,6 +773,8 @@ function load(snap, cached) {
     : `${snap.name}: the statements were read, but a check failed, so the measures are withheld. The statements are still shown.`);
   const fresh = state.peersFor !== snap.ticker;
   renderLog(); renderTiles(); renderSnapshot(); renderMeasure(); renderBet(); renderAskStatic();
+  if (state.lensesFor !== snap.ticker) { state.lenses = null; state.lensesFor = snap.ticker; fetchLenses(snap.ticker); }
+  renderLenses();
   if (fresh) { state.peersFor = snap.ticker; initPeers(); } else renderPeers();
   document.title = `${snap.ticker} · Constellation · The AI Minute`;
 }
@@ -630,6 +812,7 @@ function initPeers() {
   // A shared link's peers belong to the company it opened; later companies use their own saved set.
   const s = state.snap, fromUrl = state.urlPeersUsed ? null : new URL(location.href).searchParams.get("peers");
   state.urlPeersUsed = true;
+  readCapsFromUrl();
   const list = C.parsePeers(fromUrl ?? store.get("cn_peers_" + s.ticker, []).join(","), s.ticker);
   state.peers = { list, snaps: {}, errors: {} };
   $("peermatches").innerHTML = ""; peerStatus("", "");
@@ -704,6 +887,7 @@ function renderPeers() {
   $("peerlede").textContent = P.list.length
     ? `${s.name} against ${P.list.length} peer${P.list.length > 1 ? "s" : ""}, each in its own latest fiscal year. Ratios do not depend on the currency, so peers reporting in other currencies compare.`
     : `Add the companies ${s.name} competes with. Each is read from its own SEC filings and compared on the same ratios.`;
+  renderCapForm();
   if (rows.length < 2) {
     $("peerout").innerHTML = errs.length ? `<div class="withheld">${esc(errs.map((t) => `${t}: ${P.errors[t]}`).join(" "))}</div>` : "";
     return;
@@ -724,7 +908,172 @@ function renderPeers() {
   $("peerout").innerHTML = `<div class="tbl-wrap"><table class="st"><caption>The set, latest fiscal year of each<span class="small">${esc(notes.join(" "))}</span></caption>${head}<tbody>${body}</tbody></table></div><div class="grid g2">${cards}</div>`;
 }
 
-// ── stage 5 · bet ───────────────────────────────────────────────────────────
+// ── stage 4 · football field ────────────────────────────────────────────────
+// Market caps are typed in, one per company in its own currency, and shared with
+// stage 3's valuation (same storage key). The link carries them too.
+const capOf = (t) => { const c = store.get("cn_mcap_" + t, null); return c && c.b > 0 ? c : null; };
+function saveCapsToUrl() {
+  const s = state.snap, ts = [s.ticker, ...state.peers.list];
+  const caps = ts.map((t) => [t, capOf(t)]).filter(([, c]) => c).map(([t, c]) => `${t}:${c.b}`);
+  const u = new URL(location.href);
+  if (caps.length) u.searchParams.set("caps", caps.join(",")); else u.searchParams.delete("caps");
+  history.replaceState(null, "", u);
+}
+function readCapsFromUrl() {
+  if (state.urlCapsUsed) return;
+  state.urlCapsUsed = true;
+  const raw = new URL(location.href).searchParams.get("caps");
+  for (const part of String(raw ?? "").split(",")) {
+    const m = part.trim().match(/^([A-Z][A-Z0-9.-]{0,9}):(\d+(?:\.\d+)?)$/i);
+    if (m && +m[2] > 0) store.set("cn_mcap_" + m[1].toUpperCase(), { b: +m[2], date: (capOf(m[1].toUpperCase())?.date ?? "") });
+  }
+}
+function renderCapForm() {
+  const s = state.snap, P = state.peers;
+  const ts = [s.ticker, ...P.list.filter((t) => P.snaps[t])];
+  const key = ts.join(",");
+  if (state.capKey === key) return renderField();
+  state.capKey = key;
+  const ccy = (t) => (t === s.ticker ? s.currency : P.snaps[t].currency) ?? "USD";
+  $("capform").innerHTML = `<table class="st caps"><thead><tr><th scope="col">Company</th><th scope="col">Market cap, billions</th><th scope="col">As of</th></tr></thead><tbody>` +
+    ts.map((t) => { const c = capOf(t); return `<tr${t === s.ticker ? ' class="focus"' : ""}><th scope="row">${esc(t)}</th>` +
+      `<td><label class="capin"><input type="number" min="0" step="0.1" inputmode="decimal" data-cap="${esc(t)}" value="${c ? c.b : ""}" aria-label="${esc(t)} market cap in ${esc(ccy(t))} billions"><span>${esc(ccy(t))}</span></label></td>` +
+      `<td><input type="date" data-capdate="${esc(t)}" value="${esc(c?.date ?? "")}" aria-label="${esc(t)} market cap date"></td></tr>`; }).join("") + "</tbody></table>";
+  renderField();
+}
+$("capform").addEventListener("input", (e) => {
+  const t = e.target.dataset.cap ?? e.target.dataset.capdate;
+  if (!t) return;
+  const row = e.target.closest("tr");
+  const b = parseFloat(row.querySelector("[data-cap]").value), date = row.querySelector("[data-capdate]").value;
+  if (b > 0) store.set("cn_mcap_" + t, { b, date }); else store.set("cn_mcap_" + t, null);
+  saveCapsToUrl(); renderField();
+  if (t === state.snap.ticker) { $("mcap").value = b > 0 ? b : ""; $("mcapdate").value = date; renderValuation(); }
+});
+$("capform").addEventListener("submit", (e) => e.preventDefault());
+
+function renderField() {
+  const s = state.snap, P = state.peers;
+  const loaded = P.list.filter((t) => P.snaps[t]);
+  $("fieldcard").hidden = !loaded.length;
+  if (!loaded.length) return;
+  const own = capOf(s.ticker);
+  const f = C.footballField(s, loaded.map((t) => ({ snap: P.snaps[t], mcap: (capOf(t)?.b ?? 0) * 1e9 })), own ? own.b * 1e9 : null);
+  $("fieldtitle").textContent = `${s.ticker} at its peers' multiples`;
+  const shown = f.rows.filter((r) => r.value), skipped = f.rows.filter((r) => !r.value);
+  const notes = [];
+  if (f.missing.length) notes.push(`No market cap yet for ${f.missing.join(", ")}: ${f.missing.length > 1 ? "they are" : "it is"} left out until one is typed in.`);
+  if (!own) notes.push(`Type ${s.ticker}'s own market cap to draw its price on the field.`);
+  const head = `<thead><tr><th scope="col">Multiple</th><th scope="col">Peers' range</th><th scope="col">Median</th><th scope="col">${esc(s.ticker)} now</th><th scope="col">Implied market cap at the median</th><th scope="col">Middle half</th></tr></thead>`;
+  const body = shown.map((r) => `<tr><th scope="row">${esc(r.label)}<span class="peername">${esc(r.peers.map((p) => `${p.ticker} ${C.times(p.multiple, 1)}`).join(" · "))}</span></th>` +
+    `<td>${esc(C.times(r.multiples.low, 1))} to ${esc(C.times(r.multiples.high, 1))}</td><td>${esc(C.times(r.multiples.median, 1))}</td>` +
+    `<td>${r.own === null ? "\u2013" : esc(C.times(r.own, 1))}</td><td><b>${esc(C.fmtB(r.value.median))}</b></td><td>${esc(C.fmtB(r.value.q1))} to ${esc(C.fmtB(r.value.q3))}</td></tr>`).join("");
+  $("fieldout").innerHTML = (notes.length ? `<p class="p">${esc(notes.join(" "))}</p>` : "") +
+    (shown.length
+      ? `<div class="legend" aria-hidden="true"><span><i style="background:#bfdde6;height:10px"></i>Peers' full range</span><span><i style="background:var(--s1);height:10px"></i>Middle half</span><span><i style="background:var(--ink);width:3px;height:12px"></i>Median</span>${own ? '<span><i style="background:var(--s2)"></i>Market cap now</span>' : ""}</div>` +
+        C.fieldChart(f, `Implied market cap of ${s.ticker} at each peer multiple`) +
+        `<div class="tbl-wrap"><table class="st"><caption>The field in figures, ${esc(C.currency())}<span class="small">Each multiple is a peer's EV (its market cap plus debt and leases, less cash) over its latest-year figure, applied to ${esc(s.ticker)}'s ${C.fy(f.bases.year)} figure; ${esc(s.ticker)}'s own net debt and leases of ${esc(C.fmtB(f.bases.netDebt))} turn implied EV into market cap. P/E applies to net income directly.</span></caption>${head}<tbody>${body}</tbody></table></div>`
+      : `<p class="p">Type market caps for at least two peers to draw the field.</p>`) +
+    (skipped.length && shown.length ? `<p class="small">Left out: ${esc(skipped.map((r) => `${r.label} (${r.reason})`).join("; "))}.</p>` : "");
+  renderCoherence();
+}
+
+
+// ── stages 5 to 9 · the curator's lenses ────────────────────────────────────
+// The approved read, if the curator has published one: drafted from the filings
+// by Claude in the control room, gated and approved there. Never a draft.
+async function fetchLenses(t) {
+  try {
+    const r = await fetch(`${CN_URL}/lenses/${encodeURIComponent(t)}`);
+    const b = r.ok ? await r.json() : { lenses: null };
+    if (state.lensesFor !== t) return;
+    state.lenses = b.lenses && b.lenses.content && b.lenses.derived ? b.lenses : null;
+    state.lensesError = !r.ok;
+  } catch { if (state.lensesFor === t) { state.lenses = null; state.lensesError = true; } }
+  renderLenses();
+}
+const chip = (v) => `<span class="deltachip ${v > 0 ? "up" : v < 0 ? "down" : ""}" title="This lens's contribution to the thesis, in percentage points against the peer set">${esc(C.pts(v, Number.isInteger(v) ? 0 : 1))} pts</span>`;
+function lensMeta(L) {
+  const src = (L.sources || []).map((f) => `${f.form} filed ${f.date}`).join(" and ");
+  return `Approved read, version ${L.version}, ${new Date(L.approved_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · from the ${esc(src || "filings")} · drafted by ${esc(L.model || "the curator")}, checked and approved by the curator · basis: ${esc((L.peers || []).join(", ") || "the industry")}`;
+}
+function renderLenses() {
+  const s = state.snap; if (!s) return;
+  const L = state.lenses;
+  const note = state.lensesError ? "The approved read could not be loaded just now. The figures on the other stages are unaffected."
+    : `No approved read of ${esc(s.name)} yet. Each read is drafted from the company's latest annual report and proxy statement with Claude, then checked against the method's gate and approved by the curator before it appears here. Stages 2 to 4 and the figures on stage 7 work without it.`;
+  for (const id of ["arena", "moat", "people", "thesis"]) { $(id + "note").hidden = !!L; $(id + "note").innerHTML = note; $(id + "out").hidden = !L; }
+  $("betlensnote").hidden = !!L; $("betlensnote").innerHTML = L ? "" : `No approved read of the bet yet: below are the figures alone.`;
+  $("betlens").hidden = !L;
+  if (!L) return;
+  const c = L.content, d = L.derived, warn = L.gate?.warnings ?? [], meta = lensMeta(L);
+  for (const id of ["arena", "moat", "people", "thesis"]) $(id + "meta").innerHTML = meta;
+
+  // arena
+  $("arenaname").textContent = c.arena.arena_name;
+  $("l1chip").innerHTML = chip(c.arena.delta_l1); $("l2chip").innerHTML = chip(c.arena.delta_l2);
+  $("forces").innerHTML = C.forcesDiagram(c.arena.forces, c.arena.arena_name);
+  $("profitpool").textContent = c.arena.profit_pool;
+  $("forcelist").innerHTML = c.arena.forces.map((f) => `<li><b>${esc(f.force.replace("_", " ").replace(/^./, (x) => x.toUpperCase()))}</b><span>${esc(f.intensity.replace("_", " "))}</span><span>${esc(f.why)} ${C.citeChip(f.cite, warn)}</span></li>`).join("");
+  $("vector").innerHTML = C.vectorDiagram(c.arena.value_vector);
+  $("vectorwhy").innerHTML = `${esc(c.arena.value_vector.why)} ${C.citeChip(c.arena.value_vector.cite, warn)}`;
+
+  // moat
+  $("l3chip").innerHTML = chip(c.moat.delta_l3);
+  $("moattiles").innerHTML = C.moatTiles(c.moat.dims, warn);
+  const y = d.synthesis;
+  $("synth").innerHTML = [["Net index", (y.net_index > 0 ? "+" : "") + y.net_index], ["Reinforcing", y.reinforcing], ["Neutral", y.neutral], ["Eroding", y.eroding], ["Structural threats", y.structural_threat], ["Not examined", y.absent]]
+    .map(([k, v]) => `<div>${esc(k)}<b>${esc(v)}</b></div>`).join("");
+  $("halflife").textContent = `Half-life withheld: ${c.moat.half_life.why}${c.moat.half_life.would_change ? " What would change that: " + c.moat.half_life.would_change : ""}`;
+  $("quadrant").textContent = d.position.quadrant ? `Quadrant: ${d.position.quadrant}` : "Not enough examined to place";
+  $("posmap").innerHTML = C.positionMap(d.position, s.ticker);
+  $("fences").innerHTML = d.fences.length
+    ? `<thead><tr><th scope="col">Sub-dimension</th><th scope="col">The fence</th><th scope="col">Falsifier</th><th scope="col">By</th></tr></thead><tbody>` +
+      d.fences.map((f) => `<tr><th scope="row">${esc(C.DIM_LABEL[f.dim])}</th><td>${esc(C.fenceLine(f))}</td><td>${esc(f.falsifier)}</td><td>${esc(f.falsifier_by)}</td></tr>`).join("") + "</tbody>"
+    : `<tbody><tr><td>No sub-dimension is reinforcing, so no fence is claimed.</td></tr></tbody>`;
+
+  // bet
+  $("l4chip").innerHTML = chip(c.bet.delta_l4); $("l5chip").innerHTML = chip(c.bet.delta_l5);
+  $("betstatement").textContent = c.bet.statement;
+  $("betcite").innerHTML = C.citeChip(c.bet.cite, warn);
+  $("mbt").innerHTML = `<div class="small" style="margin-bottom:4px">What must be true, with the reader's odds</div>` +
+    c.bet.must_be_true.map((m) => `<div class="mbt"><span>${esc(m.claim)} ${C.citeChip(m.cite, warn)}</span>${C.oddsBar(m.odds, m.claim)}<b>${Math.round(m.odds * 100)}%</b></div>`).join("");
+  $("jointodds").textContent = d.joint_odds === null ? "" : `All of them together: ${Math.round(d.joint_odds * 100)}%, if they were independent. They rarely are, so read this as a floor on how much has to go right.`;
+  $("tensions").innerHTML = c.bet.tensions.map((t) => `<li><b>${esc(t.kind.replace(/_/g, " "))}</b><span></span><span>${esc(t.tension)} ${C.citeChip(t.cite, warn)}</span></li>`).join("") || `<li>No tension named.</li>`;
+
+  // people
+  $("l6chip").innerHTML = chip(c.people.delta_l6);
+  $("leaders").innerHTML = `<thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Since</th><th scope="col">Source</th></tr></thead><tbody>` +
+    c.people.leaders.map((l) => `<tr><th scope="row">${esc(l.name)}</th><td>${esc(l.role)}</td><td>${esc(l.since || "\u2013")}</td><td>${C.citeChip(l.cite, warn)}</td></tr>`).join("") + "</tbody>";
+  $("incentives").innerHTML = `<b>Pay.</b> ${esc(c.people.incentives.summary)} ${C.citeChip(c.people.incentives.cite, warn)}`;
+  $("capalloc").innerHTML = `<b>Capital allocation.</b> ${esc(c.people.capital_allocation)}`;
+  $("culture").innerHTML = c.people.culture_signals.map((x) => `<li><span class="signal ${esc(x.tier)}">${esc(x.tier)}</span><span></span><span>${esc(x.signal)} ${C.citeChip(x.cite, warn)}</span></li>`).join("") || `<li>No signal recorded.</li>`;
+
+  // thesis
+  const t = c.thesis;
+  $("thesisstmt").textContent = t.statement;
+  $("horizon").textContent = `Horizon: ${t.horizon}`;
+  $("basis").textContent = `Basis: ${t.basis}`;
+  $("falsifier").innerHTML = `<b>Wrong if</b> ${esc(t.falsifier)}, <b>by ${esc(t.falsifier_by)}</b>.`;
+  $("threat").hidden = !t.structural_threat; $("threat").innerHTML = t.structural_threat ? `<b>Structural threat.</b> ${esc(t.structural_threat)}` : "";
+  $("bridgesum").textContent = `${t.base_rate}% base rate ${d.bridge.sum >= 0 ? "+" : "\u2212"} ${Math.abs(d.bridge.sum)} pts = ${t.probability}%`;
+  $("bridge").innerHTML = C.bridgeChart(d.bridge);
+  renderCoherence();
+  $("lenswarnings").hidden = !warn.length;
+  $("lenswarnings").innerHTML = warn.length ? `<b>${warn.length} note${warn.length > 1 ? "s" : ""} from the gate.</b><ul style="margin:6px 0 0;padding-left:18px">${warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : "";
+  $("lenssources").innerHTML = (L.sources || []).map((f) => `<div><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.form)} filed ${esc(f.date)}</a> · accession ${esc(f.accession)}<br><span class="small">${(f.sections || []).map((x) => `${esc(x.label)}: ${x.read.toLocaleString()} of ${x.chars.toLocaleString()} characters read`).join(" · ")}</span></div>`).join("") || "\u2013";
+}
+function renderCoherence() {
+  const L = state.lenses, s = state.snap; if (!L || !s) return;
+  let field = null;
+  const own = capOf(s.ticker), P = state.peers;
+  const peers = P.list.filter((t) => P.snaps[t]).map((t) => ({ snap: P.snaps[t], mcap: (capOf(t)?.b ?? 0) * 1e9 }));
+  if (own && peers.length) field = C.footballField(s, peers, own.b * 1e9);
+  $("coherence").innerHTML = C.coherence(s, L.content, L.derived, field)
+    .map((x) => `<li><b>${esc(x.lens)}</b><span class="verdict ${x.verdict}">${x.verdict}</span><span>${esc(x.text)}</span></li>`).join("");
+}
+
+// ── stage 7 · bet ───────────────────────────────────────────────────────────
 function renderBet() {
   const s = state.snap, b = C.betLens(s);
   $("betwithheld").hidden = !!b; $("betout").hidden = !b;
@@ -879,12 +1228,12 @@ $("valform").addEventListener("submit", (e) => e.preventDefault());
 // chart hover
 const tip = $("tip");
 document.addEventListener("pointerover", (e) => {
-  const h = e.target.closest?.(".hit");
+  const h = e.target.closest?.(".hit, [data-tip]");
   if (!h) return;
-  tip.textContent = h.dataset.tip; tip.classList.add("on");
+  tip.textContent = h.dataset.tip; tip.classList.toggle("wrap", h.dataset.tip.length > 60); tip.classList.add("on");
 });
 document.addEventListener("pointermove", (e) => { if (tip.classList.contains("on")) { tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; } });
-document.addEventListener("pointerout", (e) => { if (e.target.closest?.(".hit")) tip.classList.remove("on"); });
+document.addEventListener("pointerout", (e) => { if (e.target.closest?.(".hit, [data-tip]")) tip.classList.remove("on"); });
 
 // ── ask ─────────────────────────────────────────────────────────────────────
 function renderAskStatic() {

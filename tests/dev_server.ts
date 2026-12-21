@@ -8,6 +8,8 @@
 //                       the real Constellation handler, in-memory tables, the live SEC
 //                       (SEC_USER_AGENT must be set); fake model unless REAL=1
 //   /_dev/constellation the Constellation usage rows
+//   /constellation/lenses/:ticker  approved lens records; AMZN is seeded with the test sample.
+//                       The control room drafts with a fake model (the sample, after a pause) unless REAL=1.
 //   /prepared-plant/... the real Prepared Plant handler, in-memory tables; facilitator code "dev-facilitator"
 //   /_dev/plant-demo    a sealed six-team room with round 1 open (?setup: before sealing opens round 1); prints the codes
 //                       ?done: golden game 0 played to 2040, with made-up estimates, facts and taps, for the debrief
@@ -28,6 +30,10 @@ import { MemPlantDb } from "./prepared_plant_memdb.ts";
 import { GOLDEN, playGolden } from "./prepared_plant_play.ts";
 import { handle as handleConstellation, type StreamModel } from "../supabase/functions/constellation/handler.ts";
 import { final, MemConstellation } from "./constellation_memdb.ts";
+import { approvedOf, MemLenses } from "./constellation_lensdb.ts";
+import { sampleLenses } from "./constellation_lens_sample.ts";
+import { derive, gate } from "../supabase/functions/constellation/lenses.ts";
+import type { DraftModel } from "../supabase/functions/constellation/reader.ts";
 
 const PORT = Number(Deno.env.get("PORT") ?? 8787);
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -97,6 +103,23 @@ if (Deno.env.get("REAL") === "1") {
 
 const TYPES: Record<string, string> = { html: "text/html; charset=utf-8", js: "text/javascript", json: "application/json", css: "text/css", png: "image/png", jpeg: "image/jpeg", jpg: "image/jpeg" };
 
+// Lens records: the sample, approved for AMZN, so the page's lens stages can be seen.
+const lensMem = new MemLenses();
+lensMem.capUsd = 25;
+{
+  const c = sampleLenses(), g = gate(c);
+  await lensMem.db().insert({
+    ticker: "AMZN", version: 1, status: "approved", content: c, derived: derive(c), gate: { ...g, warnings: ["Sample record for local testing: the judgments are illustrative."] },
+    peers: ["WMT", "COST", "MSFT"], model: "claude-opus-5-5", cost_usd: 0.42, created_by: "admin@example.com",
+    approved_at: new Date().toISOString(), approved_by: "admin@example.com",
+    sources: [{ form: "10-K", accession: "0001018724-26-000004", date: "2026-02-06", url: "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001018724&type=10-K", sections: [] }],
+  });
+}
+const fakeDraft: DraftModel = async () => {
+  await new Promise((r) => setTimeout(r, 4000));
+  return { text: JSON.stringify(sampleLenses()), final: final({ usage: { input: 60_000, cacheWrite: 0, cacheRead: 0, output: 8_000 } }) };
+};
+
 Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
   const url = new URL(req.url);
   if (url.pathname === "/ai" || url.pathname.startsWith("/ai/")) {
@@ -148,13 +171,13 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
     return handlePlant(new Request(req, { headers }), { db: plantDb, facilitatorCode: "dev-facilitator", pepper: PEPPER, allowedOrigins: url.origin });
   }
   // the function's routes; the rest of /constellation/ is the console page itself
-  if (/^\/constellation\/(status|ask|lookup|filings\/[^/]+)\/?$/.test(url.pathname) || (req.method === "OPTIONS" && url.pathname.startsWith("/constellation/"))) {
+  if (/^\/constellation\/(status|ask|lookup|filings\/[^/]+|lenses\/[^/]+)\/?$/.test(url.pathname) || (req.method === "OPTIONS" && url.pathname.startsWith("/constellation/"))) {
     // A browser sends no Origin on a same-origin GET; the function is cross-origin in
     // production, where it always gets one. Supply it here so the page works locally.
     const headers = new Headers(req.headers);
     if (!headers.get("Origin")) headers.set("Origin", url.origin);
     return handleConstellation(new Request(req, { headers }), {
-      store: cnDb.store(), streamModel: cnModel, fetch: (u, i) => fetch(u, i),
+      store: { ...cnDb.store(), approvedLenses: (t: string) => Promise.resolve(approvedOf(lensMem, t)) }, streamModel: cnModel, fetch: (u, i) => fetch(u, i),
       secUserAgent: Deno.env.get("SEC_USER_AGENT") ?? "", dev: true,
     });
   }
@@ -162,6 +185,10 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
   if (url.pathname === "/admin-fn") {
     return handleAdmin(req, {
       db: { ...db.admin(), constellation: cnDb.admin() }, adminEmail: "admin@example.com", pepper: PEPPER, dev: true,
+      lenses: {
+        db: lensMem.db(), fetch: (u, i) => fetch(u, i), secUserAgent: Deno.env.get("SEC_USER_AGENT") ?? "",
+        draftModel: fakeDraft, waitUntil: (p) => { p.catch((e) => console.error(e)); },
+      },
       userEmail: (jwt) => Promise.resolve(({ "dev-admin": "admin@example.com", "dev-other": "student@example.com" } as Record<string, string>)[jwt] ?? null),
     });
   }
