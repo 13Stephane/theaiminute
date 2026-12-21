@@ -199,3 +199,34 @@ Deno.test("every button that calls the game master is gold", () => {
   assertEquals(buttons.length, 7);
   for (const b of buttons) assert(b.startsWith('<button class="ai" '), b);
 });
+
+Deno.test("21 teams: the console's debrief notes take every table; a team's own call stays capped", async () => {
+  // A pessimistic table: every charter line at its 400-character limit, long results each round.
+  const table = (i: number) => ({
+    team: "Team " + i, case: "Power-to-X", route: "Pipeline",
+    charter: { l1: "a".repeat(400), l2: "b".repeat(400), l3: "c".repeat(400), route: "pipeline", locked: true },
+    rounds: [1, 2, 3].map((r) => ({ years: "20" + (25 + 2 * r), moves: ["x".repeat(40), "y".repeat(40)], decided: "all", people_moment: "p".repeat(400), results: Array(6).fill("r".repeat(200)) })),
+    position_path: [2, 3, 3, 4], final: { Position: 4, Trust: 3, Tokens: 1 }, verdict: "strong", flags: { blind: false, broken: 0, noPromise: 0, capped: false },
+  });
+  const all = Array.from({ length: 21 }, (_, i) => table(i + 1));
+  assert(JSON.stringify(all).length > 40000, "the test must exceed the old limit");
+  const ok = await setup({ reply: "Notes." }).send("POST", "/api/ai", { task: "console", data: { tables: all } });
+  assertEquals(ok.status, 200);
+  const team = await setup().send("POST", "/api/ai", { task: "feedback", data: { tables: all }, team: "north" }, { code: T });
+  assertEquals(team.status, 413);
+  const huge = await setup().send("POST", "/api/ai", { task: "console", data: { x: "z".repeat(160001) } });
+  assertEquals(huge.status, 413);
+});
+
+Deno.test("21 teams: setup and the console allow up to 24, and new teams spread evenly over the cases", () => {
+  const page = Deno.readTextFileSync(new URL("../artifacts/six-moves.html", import.meta.url));
+  assertEquals(page.match(/const MAX_TEAMS = (\d+);/)?.[1], "24");
+  assert(!/length>=6\b|length<6\b/.test(page), "no six-team limit left");
+  const src = page.slice(page.indexOf("function leastUsedCase("), page.indexOf("function setupView("));
+  const CASES = { ptx: {}, mistral: {}, quantum: {} };
+  const leastUsedCase = new Function("CASES", src + "; return leastUsedCase;")(CASES);
+  const teams: { case: string }[] = [{ case: "ptx" }, { case: "mistral" }, { case: "quantum" }];
+  while (teams.length < 21) teams.push({ case: leastUsedCase(teams) });
+  const n = (k: string) => teams.filter((t) => t.case === k).length;
+  assertEquals([n("ptx"), n("mistral"), n("quantum")], [7, 7, 7]);
+});

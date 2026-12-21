@@ -495,7 +495,7 @@ const RELEASE_REASONS=["The team chose other moves","Not enough tokens","Trust i
 // Put your Worker's address between the quotes, for example "https://six-moves.yourname.workers.dev".
 // Left empty, the page runs in preview mode on this computer only, and nothing is saved.
 const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/six-moves";
-const BUILD = "v7.1"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
+const BUILD = "v7.1.1"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
 const POLL_MS = 4000;
 let aiOn=false, canEdit=false, mode="connecting", dbError=null, role=null, polling=null;
 let settings=null, teams={}, debrief=null, loadedSettings=false, loadedTeams=false, versions={}, lastJSON="";
@@ -595,16 +595,19 @@ function afterRender(){
   document.querySelectorAll("[data-autosize]").forEach(t=>{t.style.height="auto"; t.style.height=(t.scrollHeight+2)+"px"});
 }
 // ---------- setup & home ----------
+const MAX_TEAMS = 24;
+// The case with the fewest teams, first in case order on a tie: added teams spread evenly.
+function leastUsedCase(list){ const keys=Object.keys(CASES); let best=keys[0], low=Infinity; for(const k of keys){ const n=list.filter(t=>t.case===k).length; if(n<low){low=n; best=k} } return best }
 function setupView(){
   if(!(canEdit||mode==="preview")) return '<div class="empty"><h1>Six Moves</h1><p>The facilitators have not set up this game yet. Keep this page open; it will update when they do.</p></div>';
   const rows=ui.setupDraft||(ui.setupDraft=[{name:"Team 1",case:"ptx"},{name:"Team 2",case:"mistral"},{name:"Team 3",case:"quantum"}]);
-  let s='<div class="empty"><h1>Set up the game</h1><p>Name each team and give it a case. Anything from one to six teams works. If two teams share a case, the console compares their routes. You can rename, add or remove teams, and draw the hidden answers, later in the console.</p><div class="setup">';
+  let s='<div class="empty"><h1>Set up the game</h1><p>Name each team and give it a case. Anything from one to 24 teams works; a new team takes the case with the fewest teams. If two teams share a case, the console compares their routes. You can rename, add or remove teams, and draw the hidden answers, later in the console.</p><div class="setup">';
   s+=rows.map((t,i)=>'<div class="setuprow"><input id="setup-name-'+i+'" data-setup-name="'+i+'" value="'+esc(t.name)+'" maxlength="40" aria-label="Team '+(i+1)+' name"><select id="setup-case-'+i+'" data-setup-case="'+i+'" aria-label="Team '+(i+1)+' case">'+Object.values(CASES).map(c=>'<option value="'+c.key+'"'+(c.key===t.case?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select><button class="link danger" data-action="setup-remove" data-i="'+i+'"'+(rows.length<=1?" disabled":"")+'>Remove</button></div>').join("");
-  s+='</div><div class="actions"><button class="ghost" data-action="setup-add"'+(rows.length>=6?" disabled":"")+'>Add a team</button><button class="primary" data-action="create-game">Create the game</button></div></div>';
+  s+='</div><div class="actions"><button class="ghost" data-action="setup-add"'+(rows.length>=MAX_TEAMS?" disabled":"")+'>Add a team</button><button class="primary" data-action="create-game">Create the game</button></div></div>';
   return s;
 }
 function homeView(){
-  let s='<section class="home"><h1>Choose your team</h1><p class="lead">Open your team’s page on the laptop at your table. Each team has its own link; the facilitators can see every table from the console.</p><div class="teamgrid">';
+  let s='<section class="home"><h1>Choose your team</h1><p class="lead">Choose your team’s card, on the laptop at your table. The next day, come back the same way: your work is saved. The facilitators can see every table from the console.</p><div class="teamgrid">';
   for(const t of settings.teams){
     const doc=teamDoc(t.id); const cs=CASES[t.case]; const rep=replay(cs,doc,settings);
     s+='<a class="teamcard" href="#/team/'+encodeURIComponent(t.id)+'"><span class="case">'+esc(cs.name)+'</span><strong>'+esc(t.name)+'</strong><span class="muted">'+esc(statusOf(t,doc,rep))+'</span></a>';
@@ -831,7 +834,7 @@ function consoleView(){
     s+='<div class="drawrow"><span><b>'+esc(cs.name)+'</b> <small class="muted">favourable '+Math.round(cs.p*100)+'%</small></span><span>'+(d?(ui.reveal?(d.fav?"Favourable":"Unfavourable")+(k==="quantum"?(d.bindBad?" · rival wins":" · rival fails"):""):"Drawn"):"Not drawn")+'</span><span class="seg">'+'<button data-action="draw" data-case="'+k+'">Draw</button><button data-action="set-draw" data-case="'+k+'" data-v="1">Favourable</button><button data-action="set-draw" data-case="'+k+'" data-v="0">Unfavourable</button></span></div>' }
   s+='</div></div>';
   // teams
-  s+='<div class="panel"><div class="ph"><h3>Teams</h3><button class="ghost small" data-action="add-team">Add a team</button></div><table class="teamtab"><thead><tr><th>Team</th><th>Case</th><th>Status</th><th>Link</th><th></th></tr></thead><tbody>';
+  s+='<div class="panel"><div class="ph"><h3>Teams</h3><button class="ghost small" data-action="add-team"'+(settings.teams.length>=MAX_TEAMS?" disabled":"")+'>Add a team</button></div><table class="teamtab"><thead><tr><th>Team</th><th>Case</th><th>Status</th><th>Link</th><th></th></tr></thead><tbody>';
   settings.teams.forEach((t,i)=>{ const doc=teamDoc(t.id); const rep=replay(CASES[t.case],doc,settings);
     s+='<tr><td><input data-team-name="'+i+'" value="'+esc(t.name)+'" maxlength="40"></td><td><select data-team-case="'+i+'"'+((doc.turns||[]).length?" disabled":"")+'>'+Object.values(CASES).map(c=>'<option value="'+c.key+'"'+(c.key===t.case?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select></td><td>'+esc(statusOf(t,doc,rep))+'</td><td><a href="#/team/'+encodeURIComponent(t.id)+'">Open</a> · <button class="link" data-action="copy-link" data-id="'+esc(t.id)+'">Copy link</button></td><td><button class="link danger" data-action="reset-team" data-id="'+esc(t.id)+'">Reset</button>'+(!(doc.charter&&doc.charter.locked)&&!(doc.turns||[]).length?' · <button class="link danger" data-action="remove-team" data-id="'+esc(t.id)+'">Remove</button>':'')+'</td></tr>' });
   s+='</tbody></table></div>';
@@ -1467,7 +1470,7 @@ document.addEventListener("click",async e=>{
     case "sign-out": signOut(""); break;
     case "new-game": openDialog('<h2>Start a new game?</h2><p>Every team, round, bridge and note will be deleted, and new hidden answers will be drawn at setup. This cannot be undone.</p>',async()=>{ if(mode==="live") await api("POST","/api/reset"); settings=null; teams={}; debrief=null; versions={}; lastJSON=""; ui=freshUI(); location.hash="#/"; render() },"Delete and start again"); break;
     case "create-game": { const rows=(ui.setupDraft||[]).map(t=>({name:String(t.name||"").trim(),case:t.case})).filter(t=>t.name); if(!rows.length){toast("Name at least one team.",true); break} const list=rows.map((t,i)=>({id:"team-"+(i+1),name:t.name,case:t.case})); const salt=newSalt(), draws={}; for(const k of Object.keys(CASES)) draws[k]={code:encodeDraw({fav:Math.random()<CASES[k].p,bindBad:Math.random()<0.5},salt)}; try{await saveSettings({cohort:"ELPIS · Leading Industrial Science",openRound:2,bridgeOpen:false,teams:list,draws,salt}); ui.setupDraft=null}catch(x){writeFailed(x)} break; }
-    case "setup-add": { const r=ui.setupDraft||[]; if(r.length<6) r.push({name:"Team "+(r.length+1),case:"ptx"}); render(); break; }
+    case "setup-add": { const r=ui.setupDraft||[]; if(r.length<MAX_TEAMS) r.push({name:"Team "+(r.length+1),case:leastUsedCase(r)}); render(); break; }
     case "setup-remove": { const r=ui.setupDraft||[]; if(r.length>1) r.splice(+b.dataset.i,1); render(); break; }
     case "remove-team": { const tid=b.dataset.id; openDialog('<h2>Remove this team?</h2><p>The team, its charter and any submitted rounds will be deleted. This cannot be undone.</p>',async()=>{const s=JSON.parse(JSON.stringify(settings)); s.teams=s.teams.filter(t=>t.id!==tid); await saveSettings(s); if(teams[tid]) await deleteTeam(tid)},"Remove the team"); break; }
     case "bridge-open": { const s=JSON.parse(JSON.stringify(settings)); s.bridgeOpen=b.dataset.v==="1"?true:(b.dataset.v==="draft"||b.dataset.v==="after"?b.dataset.v:false); try{await saveSettings(s)}catch(x){writeFailed(x)} break; }
@@ -1528,7 +1531,7 @@ document.addEventListener("click",async e=>{
     case "draw": { const k=b.dataset.case; const cs2=CASES[k]; const doDraw=async()=>{const s=JSON.parse(JSON.stringify(settings)); s.draws=s.draws||{}; s.salt=s.salt||newSalt(); s.draws[k]={code:encodeDraw({fav:Math.random()<cs2.p,bindBad:Math.random()<0.5},s.salt)}; await saveSettings(s); toast(cs2.name+": hidden answer drawn.")};
       if((settings.draws||{})[k]) openDialog('<h2>Draw again for '+esc(cs2.name)+'?</h2><p>Teams on this case would play a different world from the one already drawn.</p>',doDraw,"Draw again"); else { try{await doDraw()}catch(x){writeFailed(x)} } break; }
     case "set-draw": { const k=b.dataset.case; const s=JSON.parse(JSON.stringify(settings)); s.draws=s.draws||{}; s.salt=s.salt||newSalt(); const prev=getDraw(settings,k); const prevBind=prev?prev.bindBad:Math.random()<0.5; s.draws[k]={code:encodeDraw({fav:b.dataset.v==="1",bindBad:prevBind},s.salt)}; try{await saveSettings(s); toast(CASES[k].name+": hidden answer set.")}catch(x){writeFailed(x)} break; }
-    case "add-team": { const s=JSON.parse(JSON.stringify(settings)); const n=s.teams.length+1; let tid="team-"+n; while(s.teams.some(t=>t.id===tid)) tid+="x"; s.teams.push({id:tid,name:"Team "+n,case:"ptx"}); try{await saveSettings(s)}catch(x){writeFailed(x)} break; }
+    case "add-team": { if(settings.teams.length>=MAX_TEAMS) break; const s=JSON.parse(JSON.stringify(settings)); const n=s.teams.length+1; let tid="team-"+n; while(s.teams.some(t=>t.id===tid)) tid+="x"; s.teams.push({id:tid,name:"Team "+n,case:leastUsedCase(s.teams)}); try{await saveSettings(s)}catch(x){writeFailed(x)} break; }
     case "copy-link": { const url=location.href.split("#")[0]+"#/team/"+encodeURIComponent(b.dataset.id); try{await navigator.clipboard.writeText(url); toast("Link copied.")}catch(x){ openDialog('<h2>Link for this team</h2><p class="muted">Copy it and open it on the team’s laptop.</p><input class="urlbox" readonly value="'+esc(url)+'">',async()=>{},"Done") } break; }
     case "reset-team": { const tid=b.dataset.id; openDialog('<h2>Reset this team?</h2><p>Its charter and every submitted round will be deleted. This cannot be undone.</p>',async()=>{await deleteTeam(tid)},"Reset the team"); break; }
     case "gen-console": genConsole(); break;

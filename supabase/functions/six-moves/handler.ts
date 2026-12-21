@@ -81,10 +81,11 @@ type Task = {
   system: () => string;
   user: (d: Record<string, unknown>) => string;
   check?: (o: any) => unknown;
+  maxInput?: number; // characters of JSON the task accepts; 40000 unless set
 };
 
 // Shown by /api/health and on the console, to tell what is live. Raise it with BUILD in artifacts/six-moves.html on every deploy.
-export const BUILD = "v7.1";
+export const BUILD = "v7.1.1";
 
 export const TASKS: Record<string, Task> = {
   feedback: {
@@ -102,7 +103,8 @@ export const TASKS: Record<string, Task> = {
     check: (o) => o && Array.isArray(o.moments) && o.hypothesis,
   },
   console: {
-    role: "facilitator", maxTokens: 3000, json: false,
+    // Every table in one call: 21 teams of about 2,000 characters each need room.
+    role: "facilitator", maxTokens: 3000, json: false, maxInput: 160000,
     system: () => GM_RULES + " You are now writing for the two facilitators, not the teams.",
     user: (d) => "All tables (JSON):\n" + JSON.stringify(d) +
       "\n\nWrite debrief notes in plain text, no markdown headings: first, only if two or more teams played the same case, a few short sentences per such case on where their routes differed and whether it was a choice or a draw (otherwise skip this part); then three moments across all tables worth raising with the whole room (a promise, a people moment, a commitment), each with the team name; then one question for the room. At most 450 words. No ranking of teams.",
@@ -309,7 +311,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       const task = TASKS[taskName];
       if (task.role === "facilitator" && role !== "facilitator") return reply({ error: "Only facilitators can do this." }, 403);
       const data = body.data && typeof body.data === "object" ? body.data : {};
-      if (JSON.stringify(data).length > 40000) return reply({ error: "Too large." }, 413);
+      if (JSON.stringify(data).length > (task.maxInput ?? 40000)) return reply({ error: "Too large." }, 413);
       const who = role === "facilitator" ? "console" : (ID_RE.test(String(body.team || "")) ? String(body.team) : "anon");
 
       // The live room's spend control: switch, window, budget, then the per-team hour.
