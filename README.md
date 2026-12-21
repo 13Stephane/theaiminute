@@ -117,7 +117,7 @@ then commit and push `main`. The page is at `https://www.theaiminute.blog/artifa
 
 **On Tuesday evening**, set the control-room window to cover the evening work, not the default 08:30–16:30, then set the budget, rotate and copy the class code, switch on. Give the code in the room, not on the slide (the deck travels further than the room). Each call is estimated at one to two cents (about 1,000 input tokens and up to about 1,500 output; not yet measured on real calls).
 
-## Constellation: the ticker console's backend
+## Constellation: the ticker console
 
 `supabase/functions/constellation/` takes a ticker, pulls five fiscal years of filed facts from SEC EDGAR, builds the three statements and invested capital, runs three gates (required lines filed, the balance sheet balances, invested capital reconciles on both routes), and only then computes ROIC, economic profit, interest coverage and debt to EBITDA. Ask answers questions about that snapshot with Claude, streamed, citing the lines it uses.
 
@@ -138,7 +138,15 @@ then commit and push `main`. The page is at `https://www.theaiminute.blog/artifa
 3. Deploy: `supabase functions deploy constellation --no-verify-jwt` and `supabase functions deploy admin`.
 4. In the control room, set the cap and switch Ask on.
 
-**Locally:** `SEC_USER_AGENT="Name you@example.com" deno run --allow-net --allow-read --allow-env --allow-run=git tests/dev_server.ts` serves `/constellation/...` with in-memory tables, the live SEC and a fake model (`REAL=1` for Claude). The tests run the engine on Amazon's filed facts (`tests/fixtures/amzn_companyfacts.json`) and check it against the figures computed separately for the mockup.
+**The console** is the static page at `constellation/index.html`, served at theaiminute.blog/constellation/. It holds no keys and calls the function by one URL, `CN_URL`. Four stages:
+- **Collect:** the ticker, the fetch log and the gates.
+- **Snapshot:** the three statements and invested capital, with flags computed from the figures (a capex surge, non-operating items, leases above debt, negative working capital and others) highlighted on the cells they rest on.
+- **Measure:** ROIC against WACC, economic profit, interest coverage and leverage, charted with the table behind them. Valuation from a market cap the reader enters: EV, multiples at that EV on each year's figures, and the EV/GP against EV/FCF cross-check.
+- **Ask:** streamed answers whose citations, such as `[CF FY2025 Purchases of property and equipment]`, jump to the cell. If the server's snapshot has expired, the page fetches it again and retries once.
+
+The logic is in `constellation/lib.js`, tested in `tests/constellation_console.test.ts`; `?t=AMZN` opens a ticker.
+
+**Locally:** `SEC_USER_AGENT="Name you@example.com" deno run --allow-net --allow-read --allow-env --allow-run=git tests/dev_server.ts` serves the function's routes with in-memory tables, the live SEC and a fake model that streams a cited answer (`REAL=1` for Claude). Open `http://127.0.0.1:8787/constellation/?live&t=AMZN` for the console wired to them. The tests run the engine on Amazon's filed facts (`tests/fixtures/amzn_companyfacts.json`) and check it against the figures computed separately for the mockup.
 
 **Known limits.** US GAAP filers only (IFRS 20-F filers have no `us-gaap` facts). Lines a company tags with its own extension, such as Amazon's fulfillment and technology costs, show as one derived line. Insurers and banks fail the required-lines gate, since they file no current assets. When a company files no standard depreciation total, EBITDA stays blank and a note says why.
 
