@@ -50,6 +50,6 @@ export async function resolveCik(fetcher: Fetch, userAgent: string, ticker: stri
 
 export async function companyFacts(fetcher: Fetch, userAgent: string, cik: string): Promise<CompanyFacts> {
   const facts = await get(fetcher, factsUrl(cik), userAgent) as CompanyFacts;
-  if (!facts?.facts?.["us-gaap"]) throw new EdgarError("no US GAAP facts filed (IFRS filers are not covered yet)", 422);
+  if (!facts?.facts?.["us-gaap"] && !facts?.facts?.["ifrs-full"]) throw new EdgarError("no US GAAP or IFRS facts filed", 422);
   return facts;
 }
