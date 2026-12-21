@@ -1,7 +1,8 @@
 // SEC EDGAR: ticker to CIK, then the company's XBRL facts. Free and keyless,
 // but the SEC asks every client to send a User-Agent naming who it is and a
 // contact address, and to stay under 10 requests a second. One fresh ticker
-// costs two requests; snapshots are then cached for a day.
+// costs two requests (one when the ticker list is already held); snapshots
+// are then cached for a day.
 
 import type { CompanyFacts } from "./snapshot.ts";
 
@@ -39,12 +40,28 @@ async function get(fetcher: Fetch, url: string, userAgent: string): Promise<unkn
   }
 }
 
-export async function resolveCik(fetcher: Fetch, userAgent: string, ticker: string): Promise<{ cik: string; name: string }> {
+export type TickerRow = { cik: string; ticker: string; name: string };
+
+// The SEC's ticker list changes daily at most; an instance keeps it for six
+// hours, per fetcher so tests with their own fake SEC never share a copy.
+const LIST_TTL_MS = 6 * 3_600_000;
+const lists = new WeakMap<Fetch, { at: number; rows: TickerRow[] }>();
+
+export async function tickerList(fetcher: Fetch, userAgent: string, now = Date.now()): Promise<TickerRow[]> {
+  const hit = lists.get(fetcher);
+  if (hit && now - hit.at < LIST_TTL_MS) return hit.rows;
   const map = await get(fetcher, TICKERS_URL, userAgent) as Record<string, { cik_str: number; ticker: string; title: string }>;
+  const rows = Object.values(map).filter((r) => r?.ticker).map((r) => ({
+    cik: String(r.cik_str).padStart(10, "0"), ticker: r.ticker.toUpperCase(), name: r.title,
+  }));
+  lists.set(fetcher, { at: now, rows });
+  return rows;
+}
+
+export async function resolveCik(fetcher: Fetch, userAgent: string, ticker: string): Promise<{ cik: string; name: string }> {
   const want = secTicker(ticker);
-  for (const row of Object.values(map)) {
-    if (row.ticker?.toUpperCase() === want) return { cik: String(row.cik_str).padStart(10, "0"), name: row.title };
-  }
+  const row = (await tickerList(fetcher, userAgent)).find((r) => r.ticker === want);
+  if (row) return { cik: row.cik, name: row.name };
   throw new EdgarError(`no SEC filer with ticker ${want}`, 404);
 }
 

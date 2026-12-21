@@ -4,6 +4,8 @@
 //
 // GET  /constellation/status            {live, reason}: whether Ask is open
 // GET  /constellation/filings/:ticker   {snapshot, cached} + X-Device-Id
+// GET  /constellation/lookup?q=…        {query, kind, issuer, candidates} + X-Device-Id:
+//                                       SEC filers by company name or ISIN
 // POST /constellation/ask               {ticker, question, history} + X-Device-Id
 //                                       answers as server-sent events
 //
@@ -14,6 +16,7 @@
 
 import { corsHeaders, originAllowed } from "../_shared/cors.ts";
 import { companyFacts, EdgarError, type Fetch, resolveCik, userAgentOk } from "./edgar.ts";
+import { lookup, LookupError } from "./lookup.ts";
 import { INSTRUCTIONS, renderPacket } from "./packet.ts";
 import { type FinalUsage, priceCall, RATE_CARD } from "./pricing.ts";
 import { buildSnapshot, SCHEMA, type Snapshot, SnapshotError } from "./snapshot.ts";
@@ -26,6 +29,7 @@ export const MAX_TOKENS = 4000;
 export const LIMITS = {
   ask: { limit: 20, windowSeconds: 86_400 },      // questions per device per day
   filings: { limit: 30, windowSeconds: 3_600 },   // fresh SEC fetches per device per hour
+  lookup: { limit: 60, windowSeconds: 3_600 },    // name and ISIN searches per device per hour
 } as const;
 export const SNAPSHOT_MAX_AGE_SECONDS = 86_400;
 const MAX_BODY = 48 * 1024;
@@ -36,7 +40,7 @@ const TICKER_RE = /^[A-Za-z][A-Za-z0-9.-]{0,9}$/;
 export type Control = { enabled: boolean; monthly_cap_usd: number };
 
 export type UsageRow = {
-  kind: "filings" | "ask";
+  kind: "filings" | "ask" | "lookup";
   ticker: string | null;
   device: string | null;
   status: number;            // 0 while in flight
@@ -148,7 +152,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const filings = route.match(/^filings\/([^/]+)$/);
   if (req.method === "GET" && filings) return await handleFilings(req, decodeURIComponent(filings[1]), deps, json);
   if (req.method === "POST" && route === "ask") return await handleAsk(req, deps, json, cors, now);
-  if (route === "status" || route === "ask" || filings) return json(405, { error: "method not allowed" });
+  if (req.method === "GET" && route === "lookup") return await handleLookup(req, deps, json);
+  if (route === "status" || route === "ask" || route === "lookup" || filings) return json(405, { error: "method not allowed" });
   return json(404, { error: "no such route" });
 }
 
@@ -203,6 +208,44 @@ async function handleFilings(
     }
   } catch (e) {
     console.error("constellation filings:", e);
+    return json(503, { error: "unavailable", reason: "unavailable" });
+  }
+}
+
+async function handleLookup(req: Request, deps: Deps, json: (s: number, b: unknown) => Response): Promise<Response> {
+  const t0 = Date.now();
+  const origin = req.headers.get("origin");
+  const deviceHdr = req.headers.get("x-device-id");
+  const device = deviceHdr && DEVICE_RE.test(deviceHdr) ? deviceHdr : null;
+  const q = (new URL(req.url).searchParams.get("q") ?? "").trim();
+  // The query itself is not logged, as questions are not: only its kind and the result count.
+  const row = (status: number, reason: string | null) => ({ ...blankRow("lookup", null, device), status, reason, latency_ms: Date.now() - t0 });
+  const reject = async (status: number, reason: string, error = reason) => {
+    try { await deps.store.log(row(status, reason)); } catch { /* logging must not mask the answer */ }
+    return json(status, { error, reason });
+  };
+  try {
+    if (!originAllowed(origin, deps.dev)) return await reject(403, "origin");
+    if (!device) return await reject(400, "device");
+    if (q.length < 2 || q.length > 80) return json(400, { error: "type a company name or an ISIN", reason: "lookup query" });
+    if (!userAgentOk(deps.secUserAgent)) {
+      return await reject(500, "misconfigured", "SEC_USER_AGENT must name the site and give a contact email");
+    }
+    const { limit, windowSeconds } = LIMITS.lookup;
+    const id = await deps.store.reserve(device, "lookup", limit, windowSeconds, row(0, null));
+    if (id === null) return await reject(429, "rate");
+    try {
+      const result = await lookup(deps.fetch, deps.secUserAgent, q);
+      await deps.store.finish(id, { status: 200, latency_ms: Date.now() - t0, inputs: { kind: result.kind, found: result.candidates.length } });
+      return json(200, result);
+    } catch (e) {
+      const status = e instanceof LookupError || e instanceof EdgarError ? e.status : 502;
+      const msg = String((e as Error)?.message ?? e).slice(0, 200);
+      await deps.store.finish(id, { status, reason: msg, latency_ms: Date.now() - t0 });
+      return json(status, { error: msg, reason: "lookup" });
+    }
+  } catch (e) {
+    console.error("constellation lookup:", e);
     return json(503, { error: "unavailable", reason: "unavailable" });
   }
 }
