@@ -1,0 +1,2857 @@
+{
+ "about": "Seeded Six Moves games and the traced Power-to-X team from the factory review. Expected results come from the page's script; tests/six_moves_engine.test.ts replays them through the server's engine module.",
+ "games": [
+  {
+   "name": "traced Power-to-X team (review)",
+   "case": "ptx",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana (CTO)",
+     "Bo (CFO)",
+     "Cy (CCO)"
+    ],
+    "charter": {
+     "route": "pipeline",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "monkey"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "kind": "card",
+       "target": "book",
+       "owner": 1
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "refocus"
+       },
+       {
+        "id": "book"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 1,
+      "promise": {
+       "kind": "card",
+       "target": "room",
+       "owner": 2
+      },
+      "due": {}
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "partner"
+       },
+       {
+        "id": "pivot",
+        "opt": "pivot",
+        "route": "local"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "due": {
+       "type": "release",
+       "reason": "tokens ran short"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 4,
+    "T": 3,
+    "R": 2,
+    "tok": 0,
+    "ended": true,
+    "total": 82,
+    "verdict": "Won the market, lost the room",
+    "checks": [
+     "earned",
+     "earned",
+     "earned",
+     "earned",
+     "earned"
+    ],
+    "lines": [
+     1,
+     6,
+     4
+    ]
+   }
+  },
+  {
+   "name": "ptx seeded 1",
+   "case": "ptx",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "local",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "reward"
+       },
+       {
+        "id": "pivot",
+        "opt": "stop"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "coinvest"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 1,
+    "P": 2,
+    "T": 3,
+    "R": 4,
+    "tok": 4,
+    "ended": true,
+    "total": 46,
+    "verdict": "Honourable stop",
+    "checks": [
+     "lost",
+     "earned",
+     "lost",
+     "earned",
+     "earned"
+    ],
+    "lines": [
+     2
+    ]
+   }
+  },
+  {
+   "name": "ptx seeded 2",
+   "case": "ptx",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "pipeline",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "golocal"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "pivot"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "partner"
+       },
+       {
+        "id": "room"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "hold"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "reward"
+       }
+      ],
+      "agreed": "all",
+      "pm": 2,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 4,
+    "R": 4,
+    "tok": 0,
+    "ended": true,
+    "total": 44,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     3,
+     6,
+     5
+    ]
+   }
+  },
+  {
+   "name": "ptx seeded 3",
+   "case": "ptx",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "local",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "build"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 0,
+       "kind": "decision",
+       "target": 2
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "club"
+       }
+      ],
+      "agreed": "all",
+      "pm": 2,
+      "promise": {
+       "none": true
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "reward"
+       }
+      ],
+      "agreed": "all",
+      "pm": 0
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 5,
+    "T": 4,
+    "R": 1,
+    "tok": 1,
+    "ended": true,
+    "total": 60,
+    "verdict": "Won the market, lost the room",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     1,
+     6,
+     3
+    ]
+   }
+  },
+  {
+   "name": "ptx seeded 4",
+   "case": "ptx",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "pipeline",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "room"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "none": true
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "coinvest"
+       },
+       {
+        "id": "club"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "pivot"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "allin"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 4,
+    "R": 4,
+    "tok": 3,
+    "ended": true,
+    "total": 54,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "earned",
+     "earned",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     3,
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "name": "ptx seeded 5",
+   "case": "ptx",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "pipeline",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "refocus"
+       },
+       {
+        "id": "reward"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "none": true
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "club"
+       }
+      ],
+      "agreed": "all",
+      "pm": 2,
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "pivot"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "monkey"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 0,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 4,
+    "R": 1,
+    "tok": 4,
+    "ended": true,
+    "total": 54,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "earned",
+     "earned",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     4,
+     4,
+     3
+    ]
+   }
+  },
+  {
+   "name": "ptx seeded 6",
+   "case": "ptx",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "pipeline",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "hold"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 0,
+       "kind": "card",
+       "target": "secure"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "refocus"
+       },
+       {
+        "id": "coinvest"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 1,
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "book"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "room"
+       }
+      ],
+      "agreed": "all",
+      "pm": 0,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 2,
+    "T": 4,
+    "R": 2,
+    "tok": 7,
+    "ended": true,
+    "total": 36,
+    "verdict": "Stalled",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     2,
+     6,
+     3
+    ]
+   }
+  },
+  {
+   "name": "ptx seeded 7",
+   "case": "ptx",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "local",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "reward"
+       },
+       {
+        "id": "book"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "owner": 2,
+       "kind": "decision",
+       "target": 1
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "refocus"
+       },
+       {
+        "id": "coinvest"
+       }
+      ],
+      "agreed": "all",
+      "pm": 0,
+      "promise": {
+       "owner": 0,
+       "kind": "card",
+       "target": "allin"
+      },
+      "due": {
+       "type": "decided",
+       "choice": "No"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "build"
+       },
+       {
+        "id": "room"
+       }
+      ],
+      "agreed": "all",
+      "pm": 1,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 4,
+    "R": 4,
+    "tok": 4,
+    "ended": true,
+    "total": 34,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "lost",
+     "earned",
+     "lost",
+     "lost",
+     "lost"
+    ],
+    "lines": [
+     3,
+     7,
+     5
+    ]
+   }
+  },
+  {
+   "name": "ptx seeded 8",
+   "case": "ptx",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "pipeline",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "coinvest"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "monkey"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "build"
+       },
+       {
+        "id": "allin"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "allin"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "club"
+       }
+      ],
+      "agreed": "all",
+      "pm": 2,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 4,
+    "R": 1,
+    "tok": 1,
+    "ended": true,
+    "total": 44,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     2,
+     5,
+     3
+    ]
+   }
+  },
+  {
+   "name": "ptx seeded 9",
+   "case": "ptx",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "pipeline",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "refocus"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 0,
+       "kind": "decision",
+       "target": 1
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "coinvest"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 1,
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "pivot"
+      },
+      "due": {
+       "type": "decided",
+       "choice": "Yes"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "partner"
+       },
+       {
+        "id": "club"
+       }
+      ],
+      "agreed": "all",
+      "pm": 0,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 4,
+    "T": 4,
+    "R": 1,
+    "tok": 6,
+    "ended": true,
+    "total": 52,
+    "verdict": "Won the market, lost the room",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     3,
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "name": "ptx seeded 10",
+   "case": "ptx",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "pipeline",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "room"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 0,
+       "kind": "decision",
+       "target": 1
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "allin"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 1,
+      "promise": {
+       "owner": 0,
+       "kind": "card",
+       "target": "golocal"
+      },
+      "due": {
+       "type": "decided",
+       "choice": "Yes"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "coinvest"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 0,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 1,
+    "T": 4,
+    "R": 3,
+    "tok": 3,
+    "ended": true,
+    "total": 28,
+    "verdict": "Stalled",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     2,
+     5,
+     3
+    ]
+   }
+  },
+  {
+   "name": "mistral seeded 1",
+   "case": "mistral",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "industrial",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "allin"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "owner": 1,
+       "kind": "decision",
+       "target": 1
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "refocus"
+       },
+       {
+        "id": "secure",
+        "opt": "partner"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "promise": {
+       "owner": 0,
+       "kind": "card",
+       "target": "monkey"
+      },
+      "due": {
+       "type": "decided",
+       "choice": "Commit"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "room"
+       }
+      ],
+      "agreed": "all",
+      "pm": 1,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 5,
+    "T": 4,
+    "R": 3,
+    "tok": 2,
+    "ended": true,
+    "total": 60,
+    "verdict": "Strong position, not the story you wrote",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     2,
+     6,
+     4
+    ]
+   }
+  },
+  {
+   "name": "mistral seeded 2",
+   "case": "mistral",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "industrial",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "allin"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "allin"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "refocus"
+       },
+       {
+        "id": "secure",
+        "opt": "partner"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 0,
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "sovereign"
+      },
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "reward"
+       },
+       {
+        "id": "deep"
+       }
+      ],
+      "agreed": "all",
+      "pm": 1
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 1,
+    "T": 4,
+    "R": 2,
+    "tok": 5,
+    "ended": true,
+    "total": 18,
+    "verdict": "Stalled",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "lost",
+     "lost"
+    ],
+    "lines": [
+     1,
+     6,
+     4
+    ]
+   }
+  },
+  {
+   "name": "mistral seeded 3",
+   "case": "mistral",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "industrial",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "deep"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "none": true
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "partner"
+       },
+       {
+        "id": "compute"
+       }
+      ],
+      "agreed": "all",
+      "pm": 1,
+      "promise": {
+       "owner": 2,
+       "kind": "decision",
+       "target": 0
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "room"
+       },
+       {
+        "id": "reward"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "due": {
+       "type": "decided",
+       "choice": "Open"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 5,
+    "T": 5,
+    "R": 3,
+    "tok": 5,
+    "ended": true,
+    "total": 80,
+    "verdict": "Breakthrough seized",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "earned"
+    ],
+    "lines": [
+     2,
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "name": "mistral seeded 4",
+   "case": "mistral",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "sovereign",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "secure",
+        "opt": "partner"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "refocus"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "refocus"
+       },
+       {
+        "id": "sovereign"
+       }
+      ],
+      "agreed": "all",
+      "pm": 1,
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "open"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "room"
+       },
+       {
+        "id": "reward"
+       }
+      ],
+      "agreed": "all",
+      "pm": 1
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 4,
+    "T": 4,
+    "R": 3,
+    "tok": 5,
+    "ended": true,
+    "total": 52,
+    "verdict": "Strong position, not the story you wrote",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     2,
+     6,
+     4
+    ]
+   }
+  },
+  {
+   "name": "mistral seeded 5",
+   "case": "mistral",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "industrial",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "build"
+       },
+       {
+        "id": "reward"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "owner": 2,
+       "kind": "decision",
+       "target": 1
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "compute"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "promise": {
+       "owner": 0,
+       "kind": "card",
+       "target": "pivot"
+      },
+      "due": {
+       "type": "decided",
+       "choice": "Commit"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "room"
+       }
+      ],
+      "agreed": "all",
+      "pm": 2
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 5,
+    "T": 5,
+    "R": 5,
+    "tok": 0,
+    "ended": true,
+    "total": 60,
+    "verdict": "Strong position, not the story you wrote",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     2,
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "name": "mistral seeded 6",
+   "case": "mistral",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "industrial",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "secure",
+        "opt": "partner"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "secure"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "reward"
+       },
+       {
+        "id": "sovereign"
+       }
+      ],
+      "agreed": "all",
+      "pm": 1,
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "reward"
+      },
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "room"
+       },
+       {
+        "id": "allin"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 4,
+    "R": 5,
+    "tok": 0,
+    "ended": true,
+    "total": 54,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "earned",
+     "earned",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     2,
+     6,
+     5
+    ]
+   }
+  },
+  {
+   "name": "mistral seeded 7",
+   "case": "mistral",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "industrial",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "refocus"
+       },
+       {
+        "id": "allin"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "refocus"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "room"
+       },
+       {
+        "id": "compute"
+       }
+      ],
+      "agreed": "all",
+      "pm": 2,
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "refocus"
+      },
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "partner"
+       },
+       {
+        "id": "sovereign"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 5,
+    "R": 5,
+    "tok": 0,
+    "ended": true,
+    "total": 34,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "lost",
+     "lost"
+    ],
+    "lines": [
+     3,
+     5,
+     5
+    ]
+   }
+  },
+  {
+   "name": "mistral seeded 8",
+   "case": "mistral",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "industrial",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "secure",
+        "opt": "build"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "owner": 0,
+       "kind": "card",
+       "target": "pivot"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "deep"
+       },
+       {
+        "id": "sovereign"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "promise": {
+       "none": true
+      },
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "refocus"
+       },
+       {
+        "id": "reward"
+       }
+      ],
+      "agreed": "all",
+      "pm": 1
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 4,
+    "R": 4,
+    "tok": 3,
+    "ended": true,
+    "total": 74,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "earned",
+     "earned",
+     "lost",
+     "earned",
+     "earned"
+    ],
+    "lines": [
+     2,
+     7,
+     4
+    ]
+   }
+  },
+  {
+   "name": "mistral seeded 9",
+   "case": "mistral",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "industrial",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "room"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "owner": 1,
+       "kind": "decision",
+       "target": 2
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "refocus"
+       },
+       {
+        "id": "open"
+       }
+      ],
+      "agreed": "all",
+      "pm": 2,
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "hold"
+      },
+      "due": {
+       "type": "decided",
+       "choice": "Yes"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "partner"
+       },
+       {
+        "id": "reward"
+       }
+      ],
+      "agreed": "all",
+      "pm": 2
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 4,
+    "T": 4,
+    "R": 4,
+    "tok": 5,
+    "ended": true,
+    "total": 42,
+    "verdict": "Strong position, not the story you wrote",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "lost",
+     "lost"
+    ],
+    "lines": [
+     1,
+     7,
+     4
+    ]
+   }
+  },
+  {
+   "name": "mistral seeded 10",
+   "case": "mistral",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "industrial",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "reward"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "pivot"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "room"
+       },
+       {
+        "id": "pivot",
+        "opt": "stop"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 1,
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "open"
+      },
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 2,
+    "P": 2,
+    "T": 4,
+    "R": 3,
+    "tok": 5,
+    "ended": true,
+    "total": 56,
+    "verdict": "Honourable stop",
+    "checks": [
+     "earned",
+     "earned",
+     "lost",
+     "earned",
+     "earned"
+    ],
+    "lines": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "name": "quantum seeded 1",
+   "case": "quantum",
+   "draw": {
+    "fav": true,
+    "bindBad": true
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "customer",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "qinspired"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 0,
+       "kind": "card",
+       "target": "qinspired"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "refocus"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 0,
+      "promise": {
+       "owner": 1,
+       "kind": "decision",
+       "target": 0
+      },
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "agnostic"
+       }
+      ],
+      "agreed": "all",
+      "pm": 1,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 2,
+    "T": 4,
+    "R": 1,
+    "tok": 6,
+    "ended": true,
+    "total": 46,
+    "verdict": "Stalled",
+    "checks": [
+     "earned",
+     "earned",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     3,
+     7,
+     4
+    ]
+   }
+  },
+  {
+   "name": "quantum seeded 2",
+   "case": "quantum",
+   "draw": {
+    "fav": false,
+    "bindBad": true
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "customer",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "refocus"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "none": true
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "hold"
+       }
+      ],
+      "agreed": "all",
+      "pm": 2,
+      "promise": {
+       "owner": 2,
+       "kind": "decision",
+       "target": 1
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "qinspired"
+       },
+       {
+        "id": "anchor"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 2,
+    "T": 4,
+    "R": 1,
+    "tok": 6,
+    "ended": true,
+    "total": 36,
+    "verdict": "Stalled",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "name": "quantum seeded 3",
+   "case": "quantum",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "product",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "agnostic"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "none": true
+      }
+     },
+     {
+      "round": 2,
+      "cards": [],
+      "agreed": "all",
+      "pm": 2,
+      "promise": {
+       "none": true
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "pivot",
+        "opt": "pivot",
+        "route": "customer"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 1
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 3,
+    "R": 2,
+    "tok": 2,
+    "ended": true,
+    "total": 54,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "lost",
+     "earned",
+     "lost",
+     "earned",
+     "earned"
+    ],
+    "lines": [
+     2,
+     3,
+     2
+    ]
+   }
+  },
+  {
+   "name": "quantum seeded 4",
+   "case": "quantum",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "customer",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "build"
+       },
+       {
+        "id": "bind"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "monkey"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "qinspired"
+       }
+      ],
+      "agreed": "all",
+      "pm": 1,
+      "promise": {
+       "owner": 1,
+       "kind": "decision",
+       "target": 1
+      },
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "pivot",
+        "opt": "stop"
+       },
+       {
+        "id": "anchor"
+       }
+      ],
+      "agreed": "all",
+      "pm": 2,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 5,
+    "R": 3,
+    "tok": 2,
+    "ended": true,
+    "total": 54,
+    "verdict": "Honourable stop",
+    "checks": [
+     "earned",
+     "earned",
+     "lost",
+     "lost",
+     "earned"
+    ],
+    "lines": [
+     2,
+     6,
+     5
+    ]
+   }
+  },
+  {
+   "name": "quantum seeded 5",
+   "case": "quantum",
+   "draw": {
+    "fav": true,
+    "bindBad": true
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "customer",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "monkey"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "owner": 1,
+       "kind": "decision",
+       "target": 2
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "room"
+       },
+       {
+        "id": "agnostic"
+       }
+      ],
+      "agreed": "all",
+      "pm": 0,
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "reward"
+      },
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "partner"
+       },
+       {
+        "id": "reward"
+       }
+      ],
+      "agreed": "all",
+      "pm": 0
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 4,
+    "T": 4,
+    "R": 5,
+    "tok": 2,
+    "ended": true,
+    "total": 62,
+    "verdict": "Strong position, not the story you wrote",
+    "checks": [
+     "earned",
+     "earned",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     1,
+     5,
+     4
+    ]
+   }
+  },
+  {
+   "name": "quantum seeded 6",
+   "case": "quantum",
+   "draw": {
+    "fav": false,
+    "bindBad": true
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "customer",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "reward"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "none": true
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "pivot",
+        "opt": "pivot",
+        "route": "customer"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "refocus"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "room"
+       },
+       {
+        "id": "anchor"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 0
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 2,
+    "T": 3,
+    "R": 5,
+    "tok": 0,
+    "ended": true,
+    "total": 46,
+    "verdict": "Stalled",
+    "checks": [
+     "earned",
+     "lost",
+     "earned",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     3,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "name": "quantum seeded 7",
+   "case": "quantum",
+   "draw": {
+    "fav": true,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "customer",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "hold"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "monkey"
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "pivot",
+        "opt": "pivot",
+        "route": "customer"
+       },
+       {
+        "id": "qinspired"
+       }
+      ],
+      "agreed": "all",
+      "pm": 1,
+      "promise": {
+       "owner": 2,
+       "kind": "card",
+       "target": "reward"
+      },
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "anchor"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 2,
+    "T": 3,
+    "R": 1,
+    "tok": 3,
+    "ended": true,
+    "total": 36,
+    "verdict": "Stalled",
+    "checks": [
+     "earned",
+     "lost",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     2,
+     6,
+     4
+    ]
+   }
+  },
+  {
+   "name": "quantum seeded 8",
+   "case": "quantum",
+   "draw": {
+    "fav": false,
+    "bindBad": false
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "customer",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "build"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 0,
+       "kind": "decision",
+       "target": 1
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "refocus"
+       },
+       {
+        "id": "qinspired"
+       }
+      ],
+      "agreed": "all",
+      "pm": 2,
+      "promise": {
+       "none": true
+      },
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "hold"
+       }
+      ],
+      "agreed": "all",
+      "pm": 0
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 4,
+    "R": 3,
+    "tok": 5,
+    "ended": true,
+    "total": 64,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "earned",
+     "earned",
+     "earned",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     1,
+     8,
+     3
+    ]
+   }
+  },
+  {
+   "name": "quantum seeded 9",
+   "case": "quantum",
+   "draw": {
+    "fav": true,
+    "bindBad": true
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "product",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "hold"
+       },
+       {
+        "id": "secure",
+        "opt": "build"
+       }
+      ],
+      "agreed": "ceo",
+      "promise": {
+       "owner": 1,
+       "kind": "decision",
+       "target": 1
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "agnostic"
+       },
+       {
+        "id": "anchor"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 0,
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "secure"
+      },
+      "due": {
+       "type": "decided",
+       "choice": "Decline"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "room"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 0,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 4,
+    "R": 5,
+    "tok": 0,
+    "ended": true,
+    "total": 54,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "earned",
+     "earned",
+     "lost",
+     "earned",
+     "lost"
+    ],
+    "lines": [
+     2,
+     6,
+     5
+    ]
+   }
+  },
+  {
+   "name": "quantum seeded 10",
+   "case": "quantum",
+   "draw": {
+    "fav": false,
+    "bindBad": true
+   },
+   "team": {
+    "players": [
+     "Ana",
+     "Bo",
+     "Cy"
+    ],
+    "charter": {
+     "route": "customer",
+     "locked": true
+    },
+    "turns": [
+     {
+      "round": 1,
+      "cards": [
+       {
+        "id": "secure",
+        "opt": "partner"
+       },
+       {
+        "id": "agnostic"
+       }
+      ],
+      "agreed": "all",
+      "promise": {
+       "owner": 1,
+       "kind": "decision",
+       "target": 1
+      }
+     },
+     {
+      "round": 2,
+      "cards": [
+       {
+        "id": "room"
+       },
+       {
+        "id": "anchor"
+       }
+      ],
+      "agreed": "ceo",
+      "pm": 2,
+      "promise": {
+       "owner": 1,
+       "kind": "card",
+       "target": "secure"
+      },
+      "due": {
+       "type": "decided",
+       "choice": "Decline"
+      }
+     },
+     {
+      "round": 3,
+      "cards": [
+       {
+        "id": "monkey"
+       },
+       {
+        "id": "qinspired"
+       }
+      ],
+      "agreed": "all",
+      "pm": 0,
+      "due": {
+       "type": "release",
+       "reason": "Not enough tokens"
+      }
+     }
+    ]
+   },
+   "expect": {
+    "rounds": 3,
+    "P": 3,
+    "T": 4,
+    "R": 5,
+    "tok": 3,
+    "ended": true,
+    "total": 84,
+    "verdict": "Loved but not paid",
+    "checks": [
+     "earned",
+     "earned",
+     "earned",
+     "earned",
+     "earned"
+    ],
+    "lines": [
+     2,
+     5,
+     5
+    ]
+   }
+  }
+ ]
+}
