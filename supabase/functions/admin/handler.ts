@@ -8,6 +8,7 @@
 // POST /admin {action: "constellation" | "constellation_set", ...} answers {constellation}:
 // the Constellation console's switch, monthly cap and spend (see constellation.ts).
 // POST /admin {action: "lens_*", ...} drafts, edits and approves Constellation lenses (see lenses.ts).
+// POST /admin {action: "rating_*", ...} enters staff and customer ratings by hand (see ratings.ts).
 
 import { corsHeaders, originAllowed } from "../_shared/cors.ts";
 import { deriveCode, newSalt } from "../_shared/classcode.ts";
@@ -15,6 +16,7 @@ import { type Control, liveState } from "../ai/gate.ts";
 import { type WorkshopDb, workshopAction, WorkshopInputError } from "./workshop.ts";
 import { constellationAction, type ConstellationDb, ConstellationInputError } from "./constellation.ts";
 import { lensAction, type LensDeps, LensInputError } from "./lenses.ts";
+import { ratingAction, RatingInputError, type RatingsDb } from "./ratings.ts";
 
 export type AdminDb = {
   control(): Promise<Control & { updated_at: string; updated_by: string | null }>;
@@ -24,6 +26,7 @@ export type AdminDb = {
   recent(n: number): Promise<Record<string, unknown>[]>;
   workshop?: WorkshopDb;
   constellation?: ConstellationDb;
+  ratings?: RatingsDb;
 };
 
 export type AdminDeps = {
@@ -99,6 +102,17 @@ export async function handleAdmin(req: Request, deps: AdminDeps): Promise<Respon
       if (e instanceof LensInputError) return json(e.status, { error: e.message, ...e.extra });
       console.error("admin lens action", e);
       return json(500, { error: "lens data unavailable" });
+    }
+  }
+
+  if (typeof body.action === "string" && body.action.startsWith("rating_")) {
+    if (!deps.db.ratings) return json(501, { error: "ratings not configured" });
+    try {
+      return json(200, await ratingAction(body, deps.db.ratings, email, (deps.now ?? (() => new Date()))()));
+    } catch (e) {
+      if (e instanceof RatingInputError) return json(400, { error: e.message });
+      console.error("admin rating action", e);
+      return json(500, { error: "ratings data unavailable" });
     }
   }
 

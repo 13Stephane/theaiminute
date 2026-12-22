@@ -2,7 +2,7 @@
 // the tables have no policies, so nothing else can read or write them).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import type { ApprovedLenses, Control, Store, UsageRow } from "./handler.ts";
+import type { ApprovedLenses, PublicRating, Control, Store, UsageRow } from "./handler.ts";
 import type { Snapshot } from "./snapshot.ts";
 
 export function supabaseStore(url: string, serviceKey: string): Store {
@@ -42,6 +42,11 @@ export function supabaseStore(url: string, serviceKey: string): Store {
       const r = rows?.[0];
       // Readers see the warnings (unverified quotes, coverage gaps), not the curator's error list.
       return r ? { ...r, gate: { warnings: (r.gate as { warnings?: string[] })?.warnings ?? [] } } : null;
+    },
+    async ratings(tickers) {
+      return (must(await db.from("constellation_ratings")
+        .select("ticker, audience, source, rating, scale, culture, reviews, as_of, url, note")
+        .in("ticker", tickers).order("as_of", { ascending: false }).order("id", { ascending: false }).limit(500)) ?? []) as PublicRating[];
     },
     async saveSnapshot(s) {
       must(await db.from("constellation_filings").upsert({

@@ -31,6 +31,7 @@ import { GOLDEN, playGolden } from "./prepared_plant_play.ts";
 import { handle as handleConstellation, type StreamModel } from "../supabase/functions/constellation/handler.ts";
 import { final, MemConstellation } from "./constellation_memdb.ts";
 import { approvedOf, MemLenses } from "./constellation_lensdb.ts";
+import { MemRatings } from "./constellation_ratingsdb.ts";
 import { sampleLenses } from "./constellation_lens_sample.ts";
 import { derive, gate } from "../supabase/functions/constellation/lenses.ts";
 import type { DraftModel } from "../supabase/functions/constellation/reader.ts";
@@ -105,6 +106,7 @@ const TYPES: Record<string, string> = { html: "text/html; charset=utf-8", js: "t
 
 // Lens records: the sample, approved for AMZN, so the page's lens stages can be seen.
 const lensMem = new MemLenses();
+const ratingMem = new MemRatings();
 lensMem.capUsd = 25;
 {
   const c = sampleLenses(), g = gate(c);
@@ -171,20 +173,20 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
     return handlePlant(new Request(req, { headers }), { db: plantDb, facilitatorCode: "dev-facilitator", pepper: PEPPER, allowedOrigins: url.origin });
   }
   // the function's routes; the rest of /constellation/ is the console page itself
-  if (/^\/constellation\/(status|ask|lookup|filings\/[^/]+|lenses\/[^/]+)\/?$/.test(url.pathname) || (req.method === "OPTIONS" && url.pathname.startsWith("/constellation/"))) {
+  if (/^\/constellation\/(status|ask|lookup|ratings|filings\/[^/]+|lenses\/[^/]+)\/?$/.test(url.pathname) || (req.method === "OPTIONS" && url.pathname.startsWith("/constellation/"))) {
     // A browser sends no Origin on a same-origin GET; the function is cross-origin in
     // production, where it always gets one. Supply it here so the page works locally.
     const headers = new Headers(req.headers);
     if (!headers.get("Origin")) headers.set("Origin", url.origin);
     return handleConstellation(new Request(req, { headers }), {
-      store: { ...cnDb.store(), approvedLenses: (t: string) => Promise.resolve(approvedOf(lensMem, t)) }, streamModel: cnModel, fetch: (u, i) => fetch(u, i),
+      store: { ...cnDb.store(), approvedLenses: (t: string) => Promise.resolve(approvedOf(lensMem, t)), ratings: (t: string[]) => Promise.resolve(ratingMem.publicRows(t)) }, streamModel: cnModel, fetch: (u, i) => fetch(u, i),
       secUserAgent: Deno.env.get("SEC_USER_AGENT") ?? "", dev: true,
     });
   }
   if (url.pathname === "/_dev/constellation") return Response.json(cnDb.rows);
   if (url.pathname === "/admin-fn") {
     return handleAdmin(req, {
-      db: { ...db.admin(), constellation: cnDb.admin() }, adminEmail: "admin@example.com", pepper: PEPPER, dev: true,
+      db: { ...db.admin(), constellation: cnDb.admin(), ratings: ratingMem.db() }, adminEmail: "admin@example.com", pepper: PEPPER, dev: true,
       lenses: {
         db: lensMem.db(), fetch: (u, i) => fetch(u, i), secUserAgent: Deno.env.get("SEC_USER_AGENT") ?? "",
         draftModel: fakeDraft, waitUntil: (p) => { p.catch((e) => console.error(e)); },
