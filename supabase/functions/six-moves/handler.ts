@@ -85,7 +85,7 @@ type Task = {
 };
 
 // Shown by /api/health and on the console, to tell what is live. Raise it with BUILD in artifacts/six-moves.html on every deploy.
-export const BUILD = "v7.1.3";
+export const BUILD = "v7.1.4";
 
 export const TASKS: Record<string, Task> = {
   feedback: {

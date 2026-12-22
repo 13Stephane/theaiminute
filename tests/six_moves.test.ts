@@ -265,3 +265,16 @@ Deno.test("five players: HR joins and the CEO stays CEO; three players and the c
   const role = page.slice(page.indexOf("const ROLE="), page.indexOf("const SEATS="));
   assert(role.includes('Lead:{label:"CEO"') && !role.includes("HR"));
 });
+
+Deno.test("five roles: HR answers the people moment, the CEO settles disagreement, and three-player wording stays", () => {
+  const page = Deno.readTextFileSync(new URL("../artifacts/six-moves.html", import.meta.url));
+  const at = page.indexOf("const GLOSS=");
+  const src = page.slice(at, page.indexOf("// ---------- team view"));
+  const words = new Function("esc", src + "; return glossaryView;")((x: string) => x) as (five: boolean) => string;
+  const three = words(false), five = words(true);
+  assert(three.includes("<dt>CEO of the round</dt>") && three.includes("the CEO of the round chooses a response") && !three.includes("<dt>HR</dt>"));
+  assert(five.includes("<dt>CEO</dt>") && five.includes("<dt>HR</dt>") && five.includes("HR chooses a response after hearing the others"));
+  assert(!five.includes("CEO of the round"), "nothing left of the rotating CEO");
+  assertEquals(page.split("fiveSeats(doc)?{roles:AI_ROLES5}:{}").length - 1, 2, "feedback, debrief and facilitator notes know HR decided");
+  assert(page.includes('five?"We disagreed, the CEO decided":"The CEO decided"'));
+});
