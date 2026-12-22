@@ -17,6 +17,7 @@ import { type WorkshopDb, workshopAction, WorkshopInputError } from "./workshop.
 import { constellationAction, type ConstellationDb, ConstellationInputError } from "./constellation.ts";
 import { lensAction, type LensDeps, LensInputError } from "./lenses.ts";
 import { ratingAction, RatingInputError, type RatingsDb } from "./ratings.ts";
+import { analystAction, type AnalystDb, AnalystInputError } from "./analyst.ts";
 
 export type AdminDb = {
   control(): Promise<Control & { updated_at: string; updated_by: string | null }>;
@@ -27,6 +28,7 @@ export type AdminDb = {
   workshop?: WorkshopDb;
   constellation?: ConstellationDb;
   ratings?: RatingsDb;
+  analyst?: AnalystDb;
 };
 
 export type AdminDeps = {
@@ -105,6 +107,16 @@ export async function handleAdmin(req: Request, deps: AdminDeps): Promise<Respon
     }
   }
 
+  if (typeof body.action === "string" && body.action.startsWith("analyst_")) {
+    if (!deps.db.analyst) return json(501, { error: "analyst views not configured" });
+    try {
+      return json(200, await analystAction(body, deps.db.analyst, email, (deps.now ?? (() => new Date()))()));
+    } catch (e) {
+      if (e instanceof AnalystInputError) return json(400, { error: e.message });
+      console.error("admin analyst action", e);
+      return json(500, { error: "analyst data unavailable" });
+    }
+  }
   if (typeof body.action === "string" && body.action.startsWith("rating_")) {
     if (!deps.db.ratings) return json(501, { error: "ratings not configured" });
     try {

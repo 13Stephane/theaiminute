@@ -1053,3 +1053,58 @@ export function ratingsTables(rows, tickers) {
     return `<h4 class="ratingh">${title}</h4><div class="tbl-wrap"><table class="st"><thead><tr><th>Company and source</th><th>Rating</th>${staff ? "<th>Culture and values</th>" : ""}<th>Reviews</th><th>Looked up</th></tr></thead><tbody>${body}</tbody></table></div>${none}`;
   }).join("");
 }
+
+// ── what the price implies (reverse DCF) ───────────────────────────────────
+// The steady NOPAT growth over `years` that makes the discounted cash flow equal
+// today's enterprise value. Growth is paid for by reinvesting growth / ronic of
+// NOPAT; a shrinking firm releases nothing. After `years`, growth is `terminal`.
+export function dcfValue(nopat, g, { wacc, ronic, terminal, years }) {
+  let pv = 0, n = nopat;
+  for (let t = 1; t <= years; t++) {
+    n *= 1 + g;
+    pv += (n * (1 - Math.max(g, 0) / ronic)) / (1 + wacc) ** t;
+  }
+  return pv + (n * (1 + terminal) * (1 - terminal / ronic)) / (wacc - terminal) / (1 + wacc) ** years;
+}
+export const RONIC_CAP = 0.3, IMPLIED_YEARS = 10;
+export function impliedExpectations(s, marketCap, opts = {}) {
+  const v = valuation(s, marketCap);
+  if (!v) return { status: "no_cap" };
+  const ys = s.years, m = s.measures[ys[ys.length - 1]];
+  if (!m || !(m.nopat > 0)) return { status: "no_profit" };
+  const wacc = opts.wacc ?? s.conventions.wacc;
+  const ronic = opts.ronic ?? Math.min(m.roic ?? RONIC_CAP, RONIC_CAP);
+  const terminal = opts.terminal ?? 0.025, years = opts.years ?? IMPLIED_YEARS;
+  // Below the cost of capital growth destroys value, and no single growth solves.
+  if (!(ronic > wacc && wacc > terminal && terminal >= 0)) return { status: "bad_inputs", wacc, ronic, terminal };
+  const at = (g) => dcfValue(m.nopat, g, { wacc, ronic, terminal, years });
+  const first = s.measures[ys[0]], span = ys.length - 1;
+  const out = {
+    status: "ok", ev: v.ev, nopat: m.nopat, wacc, ronic, terminal, years,
+    year: ys[ys.length - 1], from: ys[0],
+    history: span > 0 && first && first.nopat > 0 ? (m.nopat / first.nopat) ** (1 / span) - 1 : null,
+    steadyShare: m.nopat / wacc / v.ev, // the part of EV that today's profit, held flat for ever, would justify
+  };
+  let lo = -0.5, hi = 1;
+  if (v.ev < at(lo)) return { ...out, status: "below" };
+  if (v.ev > at(hi)) return { ...out, status: "above" };
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (at(mid) < v.ev) lo = mid; else hi = mid;
+  }
+  return { ...out, g: (lo + hi) / 2 };
+}
+
+// ── analyst views, typed in by the curator ─────────────────────────────────
+export function analystTable(rows) {
+  if (!rows.length) return `<p class="small">No analyst view entered for this company yet.</p>`;
+  const money = (v, c) => (v === null || v === undefined ? "–" : `${esc(c)} ${Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 })}`);
+  const link = (u) => (/^https:\/\//i.test(u) ? esc(u) : "#");
+  const body = rows.map((r) => {
+    const range = r.target_low !== null && r.target_high !== null ? `<span class="peername">${money(r.target_low, r.currency)} to ${money(r.target_high, r.currency)}</span>` : "";
+    const up = r.target_mean !== null && r.price > 0 ? `<span class="peername">${signed(r.target_mean / r.price - 1)} on ${money(r.price, r.currency)}</span>` : "";
+    return `<tr><th scope="row">${esc(r.source)}<span class="peername">${esc([r.forecast, r.note].filter(Boolean).join(" · "))}</span></th><td>${esc(r.rating || "–")}</td><td>${r.analysts ?? "–"}</td>` +
+      `<td>${money(r.target_mean, r.currency)}${range}${up}</td><td><a href="${link(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.as_of)}</a></td></tr>`;
+  }).join("");
+  return `<div class="tbl-wrap"><table class="st"><thead><tr><th>Source and forecast</th><th>Rating</th><th>Analysts</th><th>Price target</th><th>Looked up</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}

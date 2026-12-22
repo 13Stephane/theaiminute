@@ -8,6 +8,7 @@
 //                                       SEC filers by company name or ISIN
 // GET  /constellation/lenses/:ticker     {lenses}: the newest lens record that passes the gate, approved or not, or null
 // GET  /constellation/ratings?tickers=A,B {ratings}: staff and customer ratings the curator entered
+// GET  /constellation/analyst?ticker=A    {views}: analyst views the curator entered
 // POST /constellation/ask               {ticker, question, history} + X-Device-Id
 //                                       answers as server-sent events
 //
@@ -38,6 +39,10 @@ const MAX_BODY = 48 * 1024;
 const MAX_QUESTION = 800, MAX_ANSWER = 6000, MAX_TURNS = 6;
 const DEVICE_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const TICKER_RE = /^[A-Za-z][A-Za-z0-9.-]{0,9}$/;
+export type PublicView = {
+  source: string; rating: string; analysts: number | null; target_low: number | null; target_mean: number | null;
+  target_high: number | null; price: number | null; currency: string; forecast: string; as_of: string; url: string; note: string;
+};
 export type PublicRating = {
   ticker: string; audience: "staff" | "customers"; source: string; rating: number; scale: number;
   culture: number | null; reviews: number | null; as_of: string; url: string; note: string;
@@ -75,6 +80,7 @@ export interface Store {
   // The lens record readers see for a ticker (see pickRead).
   publishedLenses?(ticker: string): Promise<PublishedLenses | null>;
   ratings?(tickers: string[]): Promise<PublicRating[]>;
+  analyst?(ticker: string): Promise<PublicView[]>;
 }
 
 // Approval is not required: readers get the newest version whose gate has no
@@ -207,7 +213,18 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       return json(503, { error: "ratings unavailable" });
     }
   }
-  if (route === "ratings" || route === "status" || route === "ask" || route === "lookup" || filings || lens) return json(405, { error: "method not allowed" });
+  if (req.method === "GET" && route === "analyst") {
+    const t = (new URL(req.url).searchParams.get("ticker") ?? "").toUpperCase();
+    if (!TICKER_RE.test(t)) return json(400, { error: "ticker: one company" });
+    if (!deps.store.analyst) return json(200, { views: [] });
+    try {
+      return json(200, { views: await deps.store.analyst(t) });
+    } catch (e) {
+      console.error("constellation analyst:", e);
+      return json(503, { error: "analyst views unavailable" });
+    }
+  }
+  if (route === "analyst" || route === "ratings" || route === "status" || route === "ask" || route === "lookup" || filings || lens) return json(405, { error: "method not allowed" });
   return json(404, { error: "no such route" });
 }
 

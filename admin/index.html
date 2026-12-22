@@ -71,7 +71,7 @@
   .off-row td{color:var(--muted)}
   details summary{cursor:pointer;font:600 12.5px "Calibri";color:var(--teal);margin-top:12px}
   /* constellation lenses */
-  #rtCard input,#rtCard select,#lnCard input[type=text]{background:#fff;border:1px solid #CFC6B5;border-radius:9px;padding:7px 10px;font:500 14px "Calibri";color:var(--ink)}
+  #avCard input,#rtCard input,#rtCard select,#lnCard input[type=text]{background:#fff;border:1px solid #CFC6B5;border-radius:9px;padding:7px 10px;font:500 14px "Calibri";color:var(--ink)}
   #lnRows tr{cursor:pointer} #lnRows tr:hover td{background:#EFE8DA} #lnRows tr.sel td{background:var(--gold-soft)}
   .pill{display:inline-block;border-radius:999px;padding:1px 8px;font:700 11px "Calibri";text-transform:uppercase;letter-spacing:.05em}
   .pill.draft{background:var(--gold-soft);color:var(--teal)} .pill.approved{background:var(--on);color:#fff}
@@ -255,6 +255,33 @@
           <tbody id="rtRows"><tr><td colspan="8" style="color:var(--muted)">Loading…</td></tr></tbody>
         </table></div>
         <div class="msg" id="rtMsg"></div>
+      </div>
+
+      <div class="card full" id="avCard">
+        <h2>Analyst views <small>typed in by you from a public page · shown on the Thesis stage with date and link</small></h2>
+        <div class="row" style="margin-top:0">
+          <span><label class="f" for="avTicker">Ticker</label><input type="text" id="avTicker" placeholder="NVO" style="width:80px;text-transform:uppercase"></span>
+          <span><label class="f" for="avSource">Source</label><input type="text" id="avSource" placeholder="StockAnalysis" style="width:140px"></span>
+          <span><label class="f" for="avRating">Consensus rating</label><input type="text" id="avRating" placeholder="Hold" style="width:100px"></span>
+          <span><label class="f" for="avAnalysts">Analysts</label><input type="text" id="avAnalysts" inputmode="numeric" style="width:70px"></span>
+          <span><label class="f" for="avLow">Target low</label><input type="text" id="avLow" inputmode="decimal" style="width:80px"></span>
+          <span><label class="f" for="avMean">Target average</label><input type="text" id="avMean" inputmode="decimal" style="width:90px"></span>
+          <span><label class="f" for="avHigh">Target high</label><input type="text" id="avHigh" inputmode="decimal" style="width:80px"></span>
+          <span><label class="f" for="avPrice">Share price then</label><input type="text" id="avPrice" inputmode="decimal" style="width:90px"></span>
+          <span><label class="f" for="avCurrency">Currency</label><input type="text" id="avCurrency" value="USD" maxlength="3" style="width:64px"></span>
+        </div>
+        <div class="row">
+          <span><label class="f" for="avForecast">Sales or earnings forecast</label><input type="text" id="avForecast" maxlength="300" placeholder="FY2027 sales +3%" style="width:240px"></span>
+          <span><label class="f" for="avDate">Looked up on</label><input type="date" id="avDate"></span>
+          <span><label class="f" for="avUrl">Link to the page</label><input type="text" id="avUrl" placeholder="https://…" style="width:260px"></span>
+          <span><label class="f" for="avNote">Note</label><input type="text" id="avNote" maxlength="300" style="width:180px"></span>
+          <span style="align-self:flex-end"><button class="btn small" id="avAdd">Add view</button></span>
+        </div>
+        <div class="scroll" style="margin-top:10px"><table>
+          <thead><tr><th>Ticker</th><th>Source</th><th>Rating</th><th class="num">Target</th><th>Looked up</th><th></th></tr></thead>
+          <tbody id="avRows"><tr><td colspan="6" style="color:var(--muted)">Loading…</td></tr></tbody>
+        </table></div>
+        <div class="msg" id="avMsg"></div>
       </div>
 
       <div class="card full">
@@ -624,6 +651,39 @@ $("rtRows").onclick=async e=>{
 };
 $("rtDate").value=new Date().toLocaleDateString("en-CA");
 
+/* ---- analyst views ---- */
+let avOff=false,avLoaded=false;
+async function avCall(body){
+  const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON},body:JSON.stringify(body)});
+  const b=await r.json().catch(()=>({}));
+  if(r.status===501||(r.status===400&&b.error==="unknown action")){avOff=true;$("avMsg").textContent="Analyst views aren’t set up yet: run the analyst migration and redeploy the admin function.";return null;}
+  if(!r.ok){$("avMsg").textContent="Analyst views: "+(b.error||("status "+r.status));return null;}
+  $("avMsg").textContent="";
+  $("avRows").innerHTML=b.views.map(v=>`<tr><td><b>${esc(v.ticker)}</b></td><td><a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.source)}</a></td><td>${esc(v.rating)}</td>
+    <td class="num">${v.target_mean===null?"":esc(v.currency+" "+Number(v.target_mean))}</td><td>${esc(v.as_of)}</td><td><button class="btn small ghost" data-avdel="${v.id}">Remove</button></td></tr>`).join("")
+    ||`<tr><td colspan="6" style="color:var(--muted)">No analyst views yet.</td></tr>`;
+  return b;
+}
+async function avRefresh(){
+  if(avOff||!session||avLoaded)return;
+  avLoaded=!!await avCall({action:"analyst_list"}).catch(()=>null);
+}
+$("avAdd").onclick=async()=>{
+  const v=id=>$(id).value.trim();
+  $("avAdd").disabled=true;
+  try{
+    const b=await avCall({action:"analyst_add",ticker:v("avTicker"),source:v("avSource"),rating:v("avRating"),analysts:v("avAnalysts"),target_low:v("avLow"),target_mean:v("avMean"),target_high:v("avHigh"),price:v("avPrice"),currency:v("avCurrency"),forecast:v("avForecast"),as_of:v("avDate"),url:v("avUrl"),note:v("avNote")});
+    if(b)for(const id of["avRating","avAnalysts","avLow","avMean","avHigh","avPrice","avForecast","avUrl","avNote"])$(id).value="";
+  }catch(e){$("avMsg").textContent="Couldn’t reach the control function for analyst views.";}
+  finally{$("avAdd").disabled=false;}
+};
+$("avRows").onclick=async e=>{
+  const id=e.target.dataset&&e.target.dataset.avdel;
+  if(!id||!confirm("Remove this view? It disappears from the page."))return;
+  await avCall({action:"analyst_delete",id:Number(id)}).catch(()=>{$("avMsg").textContent="Couldn’t reach the control function for analyst views.";});
+};
+$("avDate").value=new Date().toLocaleDateString("en-CA");
+
 /* ---- wiring ---- */
 $("switch").onclick=()=>act($("switch"),{action:"set",enabled:!state.control.enabled});
 $("today").onclick=()=>{dayPreset(0);windowDirty=true;};
@@ -665,10 +725,10 @@ async function enter(s){
   if(!s){clearInterval(poll);return;}
   $("meEmail").textContent=s.user&&s.user.email||"";
   try{await admin({action:"state"});}catch(e){$("msg").textContent="Couldn’t reach the control function.";}
-  wsRefresh(); cnRefresh(); lnRefresh(); rtRefresh();
+  wsRefresh(); cnRefresh(); lnRefresh(); rtRefresh(); avRefresh();
   clearInterval(poll);
   let tick=0;
-  poll=setInterval(()=>{if(document.hidden)return;admin({action:"state"}).catch(()=>{});if(++tick%3===0){wsRefresh();cnRefresh();lnRefresh();rtRefresh();}},5000);
+  poll=setInterval(()=>{if(document.hidden)return;admin({action:"state"}).catch(()=>{});if(++tick%3===0){wsRefresh();cnRefresh();lnRefresh();rtRefresh();avRefresh();}},5000);
 }
 sb.auth.onAuthStateChange((_e,s)=>{if((s&&s.access_token)!==(session&&session.access_token))enter(s);});
 sb.auth.getSession().then(({data})=>enter(data.session));

@@ -120,6 +120,17 @@ Deno.serve((req) =>
       return data.user.email;
     },
     db: {
+      analyst: {
+        async list(n) {
+          return must(await db.from("constellation_analyst").select("*").order("ticker").order("as_of", { ascending: false }).order("id", { ascending: false }).limit(n)) ?? [];
+        },
+        async insert(row) {
+          must(await db.from("constellation_analyst").insert(row));
+        },
+        async remove(id) {
+          must(await db.from("constellation_analyst").delete().eq("id", id));
+        },
+      },
       ratings: {
         async list(ticker, n) {
           let q = db.from("constellation_ratings").select("*").order("ticker").order("as_of", { ascending: false }).order("id", { ascending: false }).limit(n);
