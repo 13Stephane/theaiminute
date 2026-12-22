@@ -297,3 +297,15 @@ Deno.test("five roles: HR answers the people moment, the CEO settles disagreemen
   assertEquals(page.split("fiveSeats(doc)?{roles:AI_ROLES5}:{}").length - 1, 2, "feedback, debrief and facilitator notes know HR decided");
   assert(page.includes('five?"We disagreed, the CEO decided":"The CEO decided"'));
 });
+
+Deno.test("a card with options shows what each option costs and gives", () => {
+  const page = Deno.readTextFileSync(new URL("../artifacts/six-moves.html", import.meta.url));
+  const line = page.match(/function optsHtml\(c\)\{.*\}/)![0];
+  const optsHtml = new Function("esc", line + "; return optsHtml;")((x: string) => x) as (c: unknown) => string;
+  const data = JSON.parse(page.match(/^const GAME_DATA = (\{.*\});?$/m)![1]);
+  const withOptions = data.common.filter((c: { options?: unknown }) => c.options);
+  assertEquals(withOptions.map((c: { id: string }) => c.id).sort(), ["pivot", "secure"]);
+  for (const c of withOptions) for (const o of c.options) assert(optsHtml(c).includes(o.text), c.name + ": " + o.label);
+  assertEquals(optsHtml({ id: "monkey" }), "", "a card without options is as before");
+  assert(page.includes("+optsHtml(c)+"), "the card uses it");
+});

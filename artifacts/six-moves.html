@@ -101,6 +101,7 @@ a{color:var(--brand-2)} button{font:inherit}
 .gc .gcbtn:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 .gtop{display:flex;align-items:flex-start;gap:8px} .gtop .gname{flex:1;min-width:0} .gico{flex:none;width:30px;height:30px;color:var(--seat);margin-top:-2px} .gico svg{width:100%;height:100%;display:block} .gname{font-family:var(--serif);font-weight:700;font-size:1.02rem} .gcost{font-size:.8rem;color:var(--warn);white-space:nowrap}
 .badges{display:flex;flex-wrap:wrap;gap:4px} .b{font-style:normal;font-size:.72rem;padding:1px 8px;border-radius:999px;border:1px solid var(--line)} .b.commit{border-color:var(--gold);color:var(--warn)} .b.measure{border-color:var(--cto);color:var(--cto)} .b.tempt{border-color:var(--cfo);color:var(--cfo)}
+.gopts{display:flex;flex-direction:column;gap:4px;font-size:.84rem}
 .gdo{font-size:.84rem} .gidea{font-size:.76rem;font-style:italic;color:var(--brand-2);margin-top:auto} .gcatch{font-size:.8rem;color:var(--muted)} .gcatch b{color:var(--bad);font-weight:600}
 .gc .seg{padding:0 10px 8px;margin:0} .gc .seg button{font-size:.82rem;min-height:34px;padding:4px 10px}
 .why{font-size:.76rem;color:var(--muted);padding:0 12px 8px}
@@ -501,7 +502,7 @@ const RELEASE_REASONS=["The team chose other moves","Not enough tokens","Trust i
 // Put your Worker's address between the quotes, for example "https://six-moves.yourname.workers.dev".
 // Left empty, the page runs in preview mode on this computer only, and nothing is saved.
 const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/six-moves";
-const BUILD = "v7.2"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
+const BUILD = "v7.2.1"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
 const POLL_MS = 4000;
 let aiOn=false, canEdit=false, mode="connecting", dbError=null, role=null, polling=null;
 let myTeam=null, serverReplays={}, teamCodes={};
@@ -738,7 +739,7 @@ function roundForm(id,cs,doc,rep,r){
         if(ui.sel.length>=2) why="Two moves already chosen.";
       }
       const disabled=used||(!on&&why);
-      s+='<div class="gc '+role.cls+(on?" on":"")+(disabled?" off":"")+'"><button class="gcbtn" data-action="toggle-card" data-id="'+c.id+'"'+(disabled?" disabled":"")+' aria-pressed="'+on+'"><span class="gtop">'+icon(c.id)+'<span class="gname">'+esc(c.name)+'</span><span class="gcost">'+costLabel(c,r,st)+'</span></span><span class="badges">'+(c.commit?'<i class="b commit">'+(c.id==="pivot"?"Pivot needs Trust 3":"Commitment · Trust 3")+'</i>':'')+(c.measure?'<i class="b measure">Measures the question</i>':'')+(c.tempt?'<i class="b tempt">Temptation</i>':'')+'</span><span class="gdo">'+esc(c.does)+'</span><span class="gcatch"><b>The catch.</b> '+esc(c.catch)+'</span>'+(c.concept?'<span class="gidea">Idea: '+esc(c.concept)+'</span>':'')+'</button>';
+      s+='<div class="gc '+role.cls+(on?" on":"")+(disabled?" off":"")+'"><button class="gcbtn" data-action="toggle-card" data-id="'+c.id+'"'+(disabled?" disabled":"")+' aria-pressed="'+on+'"><span class="gtop">'+icon(c.id)+'<span class="gname">'+esc(c.name)+'</span><span class="gcost">'+costLabel(c,r,st)+'</span></span><span class="badges">'+(c.commit?'<i class="b commit">'+(c.id==="pivot"?"Pivot needs Trust 3":"Commitment · Trust 3")+'</i>':'')+(c.measure?'<i class="b measure">Measures the question</i>':'')+(c.tempt?'<i class="b tempt">Temptation</i>':'')+'</span><span class="gdo">'+esc(c.does)+'</span>'+optsHtml(c)+'<span class="gcatch"><b>The catch.</b> '+esc(c.catch)+'</span>'+(c.concept?'<span class="gidea">Idea: '+esc(c.concept)+'</span>':'')+'</button>';
       if(on&&c.options){s+='<div class="seg">'+c.options.map(o=>'<button data-action="card-opt" data-id="'+c.id+'" data-opt="'+o.id+'" aria-pressed="'+(ui.sel[selIdx].opt===o.id)+'">'+esc(o.label)+'</button>').join("")+'</div>'}
       if(on&&ui.sel[selIdx].opt==="pivot"){const other=Object.keys(cs.routes).filter(k=>k!==st.route); s+='<div class="seg">'+other.map(k=>'<button data-action="pivot-route" data-route="'+k+'" aria-pressed="'+(ui.sel[selIdx].route===k)+'">Pivot to '+esc(cs.routes[k].label.toLowerCase())+'</button>').join("")+'</div>'}
       if(used) s+='<span class="why">Already played</span>'; else if(why&&!on) s+='<span class="why">'+esc(why)+'</span>';
@@ -768,6 +769,8 @@ function roundForm(id,cs,doc,rep,r){
   s+='<div class="actions sticky"><button class="primary" data-action="review-turn"'+(ready.ok?"":" disabled")+'>Review round '+r+'</button><span class="muted small">'+esc(ready.msg)+'</span></div>';
   return '<div class="form">'+s+'</div>';
 }
+// What each option costs and gives, in the words of the printed card.
+function optsHtml(c){ return c.options?'<span class="gopts">'+c.options.map(o=>'<span><b>'+esc(o.label)+'</b> · '+esc(o.text)+'</span>').join("")+'</span>':"" }
 function turnReady(cs,st,r,prev){
   const chk=checkSelection(cs,st,r,ui.sel);
   if(ui.sel.length===0) return {ok:false,msg:"Choose your moves."};
