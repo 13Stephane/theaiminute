@@ -57,6 +57,9 @@ function left(deadline, now = Date.now()) {
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 }
 
+// The time left in the pause between rounds, on every page that shows it.
+const pauseLeft = (p) => { const t = left(p.until); return t === "0:00" ? "Time is up" : t; };
+
 function toast(msg, bad) {
   let t = $("#toast");
   if (!t) {

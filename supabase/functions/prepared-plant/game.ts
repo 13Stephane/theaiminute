@@ -436,6 +436,19 @@ function header(rules: Rules, b: Bundle, w: World | null) {
   };
 }
 
+// The pause after rounds 1 and 2: two questions each table answers aloud.
+// Nothing is typed, sent or stored. It informs and never blocks: the
+// facilitator can open the next round at any time. It counts from the moment
+// the round's last step was applied, so every screen shows the same time.
+export const PAUSE_SECONDS = 120;
+export const PAUSE_QUESTIONS = ["What did one of us know that didn't reach the decision?", "What will the next lead do differently?"];
+export function pauseOf(b: Bundle): { until: string; questions: string[] } | null {
+  const { phase, round } = b.room;
+  if (phase !== "resolved" || round >= 3) return null;
+  const end = b.log.findLast((l) => l.kind === "step" && l.data.round === round && l.data.step === STEPS[STEPS.length - 1]);
+  return end ? { until: new Date(new Date(end.at).getTime() + PAUSE_SECONDS * 1000).toISOString(), questions: PAUSE_QUESTIONS } : null;
+}
+
 // The wall's view. Never a hidden band, a sealed pathway, a stance, a memo, a
 // slip or a submission's content.
 export function wallView(rules: Rules, b: Bundle) {
@@ -488,6 +501,7 @@ export function wallView(rules: Rules, b: Bundle) {
     movesYear,
     // between rounds: what the round did, with counts of teams paid and never names
     recap: w && b.room.phase === "resolved" ? wallRecap(rules, w, b.room.round) : null,
+    pause: pauseOf(b),
     feedstock: { users: cropUsers, threshold: rules.params.crowd_threshold },
     rentals: w
       ? {
@@ -645,6 +659,7 @@ export function teamView(rules: Rules, b: Bundle, teamId: string, seat: string |
       size: me.size,
       seats: seatsFor(me.size),
       lead: leadFor(me.size, r),
+      nextLead: r >= 1 && r < 3 ? leadFor(me.size, r + 1) : null,
       joined: b.seats.filter((s) => s.team_id === teamId).map((s) => s.seat),
       sealed: !!me.sealed_at,
       path: t?.path ?? me.path,

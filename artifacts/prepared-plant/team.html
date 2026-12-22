@@ -31,7 +31,7 @@
 .hc .cost{font-size:12px;font-weight:700;background:var(--gold);color:var(--gold-ink);border-radius:10px;padding:2px 8px;white-space:nowrap}
 .hc.off{background:var(--off);opacity:.6}
 .hc .who{font-size:11px;color:var(--muted)}
-.tgt{background:#fff;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.tgt{scroll-margin:12px;background:#fff;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .status{font-size:13px;text-align:center;margin-top:8px}
 .big{width:100%;min-height:52px;border:none;border-radius:12px;font-size:16px;font-weight:700;background:var(--ink);color:var(--cream)}
@@ -240,9 +240,10 @@ const act = {
       draft.slots.push({ id, card: h.card, seat: h.owner, target: h.id === "Retire" ? "retire" : h.targets.length === 1 && h.pick ? h.targets[0].id : undefined, amount: h.card === "Bid" ? 1 : undefined });
     } else { toast("Three actions a round. Take one back first."); return; }
     changed();
+    showOptions(h.card);
   },
   unplace(i) { draft.slots.splice(i, 1); changed(); },
-  target(i, v) { draft.slots[i].target = v; changed(); },
+  target(i, v) { draft.slots[i].target = v; changed(); showOptions(draft.slots[i].card); },
   amount(i, d) {
     const h = handOf("Bid");
     draft.slots[i].amount = Math.max(0, Math.min(h.amount.max, (draft.slots[i].amount || 0) + d));
@@ -373,23 +374,33 @@ function slotsView(editable) {
   return `<div class="sec"><div class="cap">This round: three different actions</div><div class="grid3">${[0, 1, 2].map(slot).join("")}</div></div>`;
 }
 
+// A card low on the screen opens its options below the edge: bring them into
+// view. At once, because the next redraw would cut a smooth scroll short.
+function showOptions(card) { const o = $("#opt-" + card); if (o) o.scrollIntoView({ block: "nearest" }); }
+
+// What the lead still picks for the action in slot i. It opens right under the card that was tapped.
+function slotOptions(i) {
+  const s = draft.slots[i], h = me().hand.find((c) => c.id === s.id);
+  if (!h || (!h.pick && s.card !== "Bid")) return "";
+  const chips = h.targets.map((t) => `<button type="button" class="chip${s.target === t.id ? " on" : ""}" onclick="act.target(${i},'${esc(t.id)}')">${esc(t.label)}${t.cost ? " · " + t.cost : ""}${t.gain ? " · +" + t.gain : ""}</button>`).join("");
+  const amt = s.card === "Bid" ? `<div style="display:flex;align-items:center;gap:10px"><span class="small">Sealed bid</span>
+    <button type="button" class="chip" onclick="act.amount(${i},-1)" aria-label="Bid one less">−</button><b>${s.amount}</b>
+    <button type="button" class="chip" onclick="act.amount(${i},1)" aria-label="Bid one more">+</button></div>` : "";
+  const plant = s.card === "Build" && s.target === "S" ? plantStart() : "";
+  return `<div class="tgt" id="opt-${s.card}" style="margin-left:14px;border-left:4px solid ${FAM[h.family]}"><b>${esc(h.label)}: ${s.target ? "your choice" : "pick one"}</b><div class="chips">${chips}</div>${amt}${plant}</div>`;
+}
+
+const plantStart = () => `<b>A new plant starts</b><div class="chips">
+      <button type="button" class="chip${draft.plant_state === "idle" ? " on" : ""}" onclick="act.opt('plant_state','idle')">Idle · ready to serve, pays upkeep</button>
+      <button type="button" class="chip${draft.plant_state === "dayjob" ? " on" : ""}" onclick="act.opt('plant_state','dayjob')">Day job · earns, not ready</button></div>`;
+
+// Choices that belong to no tabled card: the event's offers and alliance offers.
 function targets() {
-  const parts = draft.slots.map((s, i) => {
-    const h = me().hand.find((c) => c.id === s.id);
-    if (!h || (!h.pick && s.card !== "Bid")) return "";
-    const chips = h.targets.map((t) => `<button type="button" class="chip${s.target === t.id ? " on" : ""}" onclick="act.target(${i},'${esc(t.id)}')">${esc(t.label)}${t.cost ? " · " + t.cost : ""}${t.gain ? " · +" + t.gain : ""}</button>`).join("");
-    const amt = s.card === "Bid" ? `<div style="display:flex;align-items:center;gap:10px"><span class="small">Sealed bid</span>
-      <button type="button" class="chip" onclick="act.amount(${i},-1)" aria-label="Bid one less">−</button><b>${s.amount}</b>
-      <button type="button" class="chip" onclick="act.amount(${i},1)" aria-label="Bid one more">+</button></div>` : "";
-    return `<div class="tgt"><b>${esc(h.label)}</b><div class="chips">${chips}</div>${amt}</div>`;
-  }).join("");
+  const tabled = Object.values(me().tabled).flat();
+  const parts = draft.slots.map((s, i) => tabled.includes(s.card) ? "" : slotOptions(i)).join("");
   const st = me().state, ev = S.event ? S.event.id : null, stance = me().stance;
   const opts = [];
-  if (draft.slots.some((s) => s.card === "Build" && s.target === "S") || (ev === "abroad" && st.comp.S === null)) {
-    opts.push(`<div class="tgt"><b>A new plant starts</b><div class="chips">
-      <button type="button" class="chip${draft.plant_state === "idle" ? " on" : ""}" onclick="act.opt('plant_state','idle')">Idle · ready to serve, pays upkeep</button>
-      <button type="button" class="chip${draft.plant_state === "dayjob" ? " on" : ""}" onclick="act.opt('plant_state','dayjob')">Day job · earns, not ready</button></div></div>`);
-  }
+  if (ev === "abroad" && st.comp.S === null && !draft.slots.some((s) => s.card === "Build" && s.target === "S")) opts.push(`<div class="tgt">${plantStart()}</div>`);
   if (ev === "abroad" && st.comp.S === null) opts.push(`<div class="tgt"><b>${esc(S.event.title)}</b><div class="chips"><button type="button" class="chip${draft.foreign ? " on" : ""}" onclick="act.opt('foreign',${!draft.foreign})">Take the plant abroad</button></div></div>`);
   if (ev === "us" && st.comp.S === "own" && st.plant.loc === "eu") opts.push(`<div class="tgt"><b>${esc(S.event.title)}</b><div class="chips"><button type="button" class="chip${draft.us ? " on" : ""}" onclick="act.opt('us',${!draft.us})">Move the plant to the US</button></div></div>`);
   if (stance !== "ARC" && stance !== "DIS" && !st.corp && !st.ally) {
@@ -421,7 +432,7 @@ function tableView() {
   const all = [];
   for (const [s, cards] of Object.entries(me().tabled)) for (const c of cards) { const h = handOf(c); if (h) all.push({ h, s }); }
   return `<div class="sec" style="gap:6px"><div class="cap">On the table</div>
-    ${all.length ? all.map(({ h, s }) => cardButton(h, { on: draft.slots.some((x) => x.card === h.card), click: `act.place('${h.id}')`, who: "Tabled by " + seatName(s), onLabel: "· placed" })).join("") : '<div class="small muted">No seat has tabled a card yet.</div>'}
+    ${all.length ? all.map(({ h, s }) => { const i = draft.slots.findIndex((x) => x.card === h.card); return cardButton(h, { on: i >= 0, click: `act.place('${h.id}')`, who: "Tabled by " + seatName(s), onLabel: "· placed" }) + (i >= 0 ? slotOptions(i) : ""); }).join("") : '<div class="small muted">No seat has tabled a card yet.</div>'}
   </div>`;
 }
 
@@ -488,6 +499,14 @@ function recapView(fold) {
     : `<div class="sec"><div class="cap">Your round in ${c.year}</div>${body}</div>`;
 }
 
+function pauseView() {
+  const p = S.pause;
+  if (!p) return "";
+  return `<div class="sec"><div class="memo" id="pause"><div style="display:flex;justify-content:space-between;gap:12px"><b>Talk about it at your table</b><b class="pauseLeft">${pauseLeft(p)}</b></div>
+    <ol style="margin:8px 0;padding-left:20px;font-size:16px">${p.questions.map((q) => `<li style="margin-top:6px">${esc(q)}</li>`).join("")}</ol>
+    ${me().nextLead ? `<div>Next lead: <b>${esc(seatName(me().nextLead))}</b></div>` : ""}<div class="small muted">Nothing to type or send.</div></div></div>`;
+}
+
 function movesView() {
   if (!S.moves.length) return "";
   return `<div class="sec"><div class="cap">On the wall${S.movesYear && S.movesYear !== year() ? " in " + S.movesYear : " this round"}</div>
@@ -513,7 +532,7 @@ function render() {
       body += memos() + estimate();
       body += isLead() ? slotsView(true) + targets() + handView() + tableView() + leadStatus(lockLeft) : slotsView(false) + handView();
     } else if (ph === "locked" || ph === "resolving") body += slotsView(false) + lockView();
-    else if (ph === "resolved") body += recapView(false) + `<div class="sec"><div class="card">${S.room.round < 3 ? `Round ${S.room.round} is resolved. The next round opens soon.` : "The last round is resolved. The 2040 reckoning is next."}</div></div>`;
+    else if (ph === "resolved") body += recapView(false) + pauseView() + `<div class="sec"><div class="card">${S.room.round < 3 ? `Round ${S.room.round} is resolved. The next round opens soon.` : "The last round is resolved. The 2040 reckoning is next."}</div></div>`;
     else if (ph === "done") body += `<div class="sec"><div class="card">The 2040 reckoning is done. The debrief follows.</div></div>` + recapView(true);
     if (ph !== "resolved" && ph !== "done") body += recapView(true);
     body += movesView();
@@ -522,7 +541,7 @@ function render() {
     `<div class="foot"><button onclick="act.changeSeat()">Change seat</button><button onclick="signOut('')">Leave</button></div><div class="stamp">Build ${BUILD}</div>`;
 }
 
-setInterval(() => { const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline) + " to lock"; }, 1000);
+setInterval(() => { const p = $(".pauseLeft"); if (p && S && S.pause) p.textContent = pauseLeft(S.pause); const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline) + " to lock"; }, 1000);
 render();
 if (codes) pull();
 poll(pull);

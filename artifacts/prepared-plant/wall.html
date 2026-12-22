@@ -12,7 +12,7 @@
 <style>
 html,body{height:100%;overflow:hidden}
 #fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--cream)}
-#stage{width:1920px;height:1080px;flex:none;transform-origin:center center;padding:56px 72px;display:flex;flex-direction:column;gap:36px}
+#stage{position:relative;width:1920px;height:1080px;flex:none;transform-origin:center center;padding:56px 72px;display:flex;flex-direction:column;gap:36px}
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
 .kicker{font-size:24px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
 .year{font-family:var(--serif);font-size:96px;font-weight:700;line-height:1}
@@ -36,6 +36,13 @@ html,body{height:100%;overflow:hidden}
 .recap .hit b{font-size:36px} .recap .hit span{font-size:28px}
 .recap .m{font-size:28px;line-height:1.35}
 .recap.big .m{font-size:36px} .recap.big .hit b{font-size:44px} .recap.big .hit span{font-size:32px}
+.recap.tight .hit{padding:10px 28px} .recap.tight .col{gap:12px}
+.pause{flex:none;background:#fff;border-left:10px solid var(--gold);border-radius:16px;padding:20px 32px;display:flex;align-items:center;gap:48px}
+.pause ol{flex:1;margin:0;padding-left:36px;font-size:34px;line-height:1.35;font-weight:600}
+.room{position:absolute;left:72px;right:72px;bottom:8px;height:40px;display:flex;align-items:center;gap:20px;font-size:24px;color:var(--muted)}
+.room b{color:var(--ink);letter-spacing:.08em}
+.room .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room button{margin-left:auto;flex:none;height:40px;padding:0 18px;border:1px solid var(--dash);border-radius:10px;background:transparent;font-size:22px;color:var(--muted)}
 .gate{max-width:420px;margin:120px auto;display:flex;flex-direction:column;gap:12px}
 </style>
 </head>
@@ -51,18 +58,23 @@ const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six"];
 
 async function pull() {
   if (!codes) return;
+  const asked = codes;
   try {
     const s = await api(codes, "GET", "/api/state");
+    if (codes !== asked) return; // the wall left this room while the answer was on its way
     if (s.role !== "wall") { store.del("wall.codes"); codes = null; err = "That is not a room code."; render(); return; }
     if (!err && JSON.stringify(s) === shown) return;
     S = s; err = ""; shown = JSON.stringify(s);
   } catch (e) {
+    if (codes !== asked) return;
     if (e.status === 401) { store.del("wall.codes"); codes = null; err = "That code was not recognised."; }
     else err = e.message;
   }
   render();
 }
 function enter(ev) { ev.preventDefault(); const c = $("#rc").value.trim(); if (!c) return; codes = { code: c }; store.set("wall.codes", codes); pull(); }
+
+function changeRoom() { store.del("wall.codes"); codes = null; S = null; err = ""; shown = ""; render(); $("#rc").focus(); }
 
 function needCard(n) {
   if (n.landed) {
@@ -76,13 +88,13 @@ function needCard(n) {
 const teamsPaid = (n) => n === 0 ? "No team" : n === 1 ? "One team" : (WORDS[n] || n) + " teams";
 // Between rounds. Teams paid are counted, never named: a name would give away its pathway.
 function recapView() {
-  const c = S.recap, many = S.moves.length > 12;
-  return `<div class="recap${S.moves.length <= 7 ? " big" : ""}"><div class="col"><h2>${c.landed.length ? "Landed in " + c.year : "Nothing landed in " + c.year}</h2>
+  const c = S.recap, p = S.pause, room = p ? 7 : 12, many = S.moves.length > room; // the questions take the bottom of the screen
+  return `<div class="recap${c.landed.length > 3 ? " tight" : S.moves.length <= (p ? 5 : 7) ? " big" : ""}"><div class="col"><h2>${c.landed.length ? "Landed in " + c.year : "Nothing landed in " + c.year}</h2>
       ${c.landed.map((n) => `<div class="hit"><b>${esc(n.name)}</b><span>${n.paid ? teamsPaid(n.paid) + (n.paid === 1 ? " was" : " were") + " ready and paid" : "Nobody was ready"}</span></div>`).join("")}
       ${c.late.map((n) => `<div class="m"><b>${esc(n.name)}</b>, landed last round: ${teamsPaid(n.paid).toLowerCase()} paid late</div>`).join("")}
       ${c.waiting.length ? `<div class="m" style="color:var(--muted)">Still to come: ${esc(c.waiting.join(", "))}</div>` : ""}</div>
     <div class="col"><h2>What the room saw</h2>
-      ${S.moves.length ? S.moves.slice(0, many ? 11 : 12).map((m) => `<div class="m">${esc(m)}</div>`).join("") + (many ? `<div class="m" style="color:var(--muted)">And ${S.moves.length - 11} more</div>` : "") : '<div class="m" style="color:var(--muted)">No public moves this round.</div>'}</div></div>`;
+      ${S.moves.length ? S.moves.slice(0, many ? room - 1 : room).map((m) => `<div class="m">${esc(m)}</div>`).join("") + (many ? `<div class="m" style="color:var(--muted)">And ${S.moves.length - room + 1} more</div>` : "") : '<div class="m" style="color:var(--muted)">No public moves this round.</div>'}</div></div>${p ? `<div class="pause" id="pause"><ol>${p.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol><div style="text-align:right"><div class="kicker">At your table</div><div class="clock pauseLeft">${pauseLeft(p)}</div></div></div>` : ""}`;
 }
 
 function stageView() {
@@ -106,6 +118,7 @@ function stageView() {
         <div style="display:flex;flex-direction:column;gap:12px"><span class="h">Rental slots taken</span>
           <span class="m">Plant ${S.rentals.S.used} of ${S.rentals.S.slots} · Channel ${S.rentals.C.used} of ${S.rentals.C.slots}</span></div>
       </div></div>`}
+    <div class="room"><span class="nm">${esc(r.name)}</span><span style="flex:none">Room code <b>${esc(codes.code.toUpperCase())}</b></span><button type="button" onclick="changeRoom()">Change room</button></div>
   </div></div>`;
 }
 
@@ -128,7 +141,7 @@ function render() {
   app.innerHTML = stageView();
   fit();
 }
-setInterval(() => { const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline); }, 1000);
+setInterval(() => { const p = $(".pauseLeft"); if (p && S && S.pause) p.textContent = pauseLeft(S.pause); const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline); }, 1000);
 render();
 if (codes) pull();
 poll(pull);

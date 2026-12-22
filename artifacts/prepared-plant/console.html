@@ -35,6 +35,8 @@ th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute
 .die.hit{background:var(--pivot)}
 .prompt{background:var(--learn-soft);color:var(--learn-ink);border-radius:12px;padding:14px 18px;font-size:14px;line-height:1.5}
 .codes{font-family:var(--serif);font-size:28px;font-weight:700;letter-spacing:.08em}
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));column-gap:28px;margin:8px 0}
+.cr{display:flex;justify-content:space-between;align-items:baseline;gap:14px;border-bottom:1px solid var(--line);padding:6px 0;font-weight:600}
 .form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .wrap{max-width:1100px;margin:0 auto;padding:28px}
 .botTag{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:var(--learn-soft);color:var(--learn-ink);font-weight:600}
@@ -204,7 +206,7 @@ function missingText(xs) {
 
 function primaryLabel() {
   const r = S.room;
-  if (r.phase === "setup") return S.teams.every((t) => t.sealed) ? "Open round 1 (2029)" : "Waiting for every team to seal";
+  if (r.phase === "setup") return S.teams.every((t) => t.sealed) ? "Open round 1 (2029)" : "Waiting for " + S.teams.filter((t) => !t.sealed).map((t) => t.name).slice(0, 3).join(", ") + (S.teams.filter((t) => !t.sealed).length > 3 ? " and " + (S.teams.filter((t) => !t.sealed).length - 3) + " more" : "") + " to seal";
   if (r.phase === "plan") return "Lock the round";
   if (r.phase === "resolved") return r.round < 3 ? `Open round ${r.round + 1} (${[2029, 2033, 2037][r.round]})` : "The 2040 reckoning";
   if (r.phase === "done") return "The game is over";
@@ -213,6 +215,13 @@ function primaryLabel() {
     return (before ? "Apply the moves" : "Finish the round") + (from === to ? ` (step ${to})` : ` (steps ${from} to ${to})`);
   }
   return r.next === "shocks" ? "Roll the dice on the wall" : `Apply step ${r.applied + 1}: ${STEP_TEXT[r.next].split(/[,;]/)[0].replace(/^The /, "the ").replace(/^(Pivots|Builds|Team|Mandate|Make|Tests|Plant|Grants)/, (x) => x.toLowerCase())}`;
+}
+
+// Read across a room: the codes on the phones' first screen, one large line per table.
+function codesPanel() {
+  const row = (name, code) => `<div class="cr"><span>${esc(name)}</span><span class="codes">${esc(code)}</span></div>`;
+  return `<section class="panel" id="codes"><h2>Codes</h2><div class="small muted">Every phone types the room code and its table's code. The wall needs the room code only.</div>
+    <div class="cg">${row("Room", S.codes.room)}${S.teamsFull.filter((t) => !t.bot).map((t) => row(t.name, S.codes.teams[t.id])).join("")}</div><div class="small muted">Seed ${S.seed}</div></section>`;
 }
 
 function roomView() {
@@ -266,6 +275,7 @@ function roomView() {
     <div class="phases" aria-label="Round phases">${phases.map((p) => `<span class="${p === cur ? "on" : ""}">${p}${p === "Plan" && lockLeft ? ` <span id="clock">${lockLeft}</span>` : ""}</span>`).join("")}</div></div>
   ${S.event ? `<div class="event"><b>Event drawn for ${S.year}: ${esc(S.event.title.toLowerCase())}.</b><span>${esc(S.event.text)}</span></div>` : ""}
   <div class="cols"><div class="main">
+    ${r.phase === "setup" ? codesPanel() : ""}
     <section class="panel"><h2>Teams · sealed choices visible to you only</h2><div style="overflow-x:auto"><table style="min-width:720px">
       <thead><tr><th>Team</th><th>Pathway · stance</th><th>Tokens</th><th>Actions sent</th><th>Status</th></tr></thead><tbody>${teamRows}</tbody></table></div>
       ${teams.some((t) => !t.bot) ? `<details id="dd" style="margin-top:12px"><summary class="small" style="cursor:pointer">Delete one player's entries</summary><div class="form" style="margin-top:8px"><label class="field"><span>Player</span><select id="ds"><option value="">Pick</option>${teams.filter((t) => !t.bot).flatMap((t) => t.seats.map((s) => `<option value="${esc(t.id)}|${s}">${esc(t.name)} · ${SEAT_NAMES[s]}</option>`)).join("")}</select></label><button class="btn" onclick="act.delSeat()" ${busy ? "disabled" : ""}>Delete entries</button></div></details>` : ""}</section>
@@ -274,6 +284,7 @@ function roomView() {
       <div class="form"><button class="btn ${r.next === "shocks" && ["locked", "resolving"].includes(r.phase) ? "gold" : "primary"}" onclick="act.next()" ${disabled ? "disabled" : ""}>${esc(primaryLabel())}</button>
         ${r.round ? `<button class="btn" onclick="act.replay(false)" ${busy ? "disabled" : ""}>Replay the round</button>` : ""}
         ${["locked", "resolving", "resolved"].includes(r.phase) ? `<button class="btn" onclick="act.replay(true)" ${busy ? "disabled" : ""}>Rewind the round</button>` : ""}</div>
+      ${S.pause ? `<div class="prompt" id="pause"><b>The tables are talking: <span class="pauseLeft">${pauseLeft(S.pause)}</span>.</b> Their two questions are on the wall and the phones. You can open the next round at any time.</div>` : ""}
       <label class="small" style="display:flex;gap:8px;align-items:center;min-height:36px"><input id="one" type="checkbox"${single ? " checked" : ""} onchange="act.single(this.checked)" style="width:18px;height:18px"><span>One step at a time, to explain each one</span></label>
       ${["locked", "resolving"].includes(r.phase) && r.applied <= S.steps.indexOf("shocks") ? (S.missing.length
         ? `<div class="prompt" id="missing"><b>Still missing. These close when the dice roll.</b>${teams.filter((t) => S.missing.some((x) => x.team === t.id)).map((t) => `<div style="margin-top:6px"><b>${esc(t.name)}.</b> ${esc(missingText(S.missing.filter((x) => x.team === t.id)))}</div>`).join("")}</div>`
@@ -289,7 +300,7 @@ function roomView() {
     <section class="panel"><h2>What to ask each team</h2><p class="small muted">Only this console shows this. It compares what a team paid for with what it knew at the time, so a team that won can be here too.</p>
       ${(S.mistakes || []).some((x) => x.found.length) ? S.mistakes.filter((x) => x.found.length).map((x) => `<div style="border-top:1px solid var(--line);padding:12px 0"><b>${esc(nameOf(x.team))}</b>${x.found.map((f) => `<p style="margin:6px 0 0"><b>${esc(f.title)}.</b> ${esc(f.evidence)}<br>Ask: ${esc(f.ask)}</p>`).join("")}</div>`).join("") : '<p>None of the three mistakes showed up in this game.</p>'}</section>` : ""}
   </div><div class="side">
-    <section class="panel"><h2>Codes</h2><div class="small muted">Room code, for the wall and every phone</div><div class="codes">${esc(S.codes.room)}</div><div class="small muted">Seed ${S.seed} · team codes in the table</div></section>
+    ${r.phase === "setup" ? "" : codesPanel()}
     ${r.round ? `<section class="panel" style="display:flex;flex-direction:column;gap:4px"><h2 style="margin:0">Shock rolls · ${S.year}</h2>
       <div class="small muted">Odds include the hidden band. Teams never see this column.</div>${odds}</section>` : ""}
     <section class="panel" style="display:flex;flex-direction:column;gap:8px"><h2 style="margin:0">Pools waiting</h2>
@@ -314,7 +325,7 @@ function render() {
   for (const [id, v] of keep) if (v != null && $("#" + id)) $("#" + id).value = v;
   for (const id of open) if ($("#" + id)) $("#" + id).open = true;
 }
-setInterval(() => { const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline); }, 1000);
+setInterval(() => { const p = $(".pauseLeft"); if (p && S && S.pause) p.textContent = pauseLeft(S.pause); const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline); }, 1000);
 render();
 if (codes) pull();
 // the console polls only on a room; the setup form must not be redrawn under the cursor

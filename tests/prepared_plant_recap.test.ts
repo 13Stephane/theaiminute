@@ -132,3 +132,28 @@ Deno.test("a team's summary waits for the end of the round and stays its own; th
   assertEquals((await get(north)).me.recap.year, 2029); // still there to read while planning
   assertEquals((await get({ code })).recap, null);
 });
+
+Deno.test("the pause: two questions and two minutes after rounds 1 and 2, never after 3, and it never blocks", async () => {
+  const { send, id, north, south, code, db } = await room("r4");
+  const get = async (who: Record<string, string>) => (await send("GET", "/api/state", undefined, who)).json;
+  assertEquals((await get(north)).pause, null);
+  const leads: string[] = [];
+  for (const r of [1, 2, 3]) {
+    if (r > 1) {
+      assertEquals((await send("POST", "/api/round/open", { room: id })).status, 200); // at once: the time is not up
+      assertEquals((await get(north)).pause, null);
+      assertEquals((await get(north)).me.lead, leads[r - 2]); // the lead the phone announced
+      await send("POST", "/api/round/lock", { room: id, round: r });
+    }
+    await send("POST", "/api/console/step", { room: id, expect: `${r}.0`, through: true });
+    await send("POST", "/api/console/roll", { room: id, expect: `${r}.8` });
+    await send("POST", "/api/console/step", { room: id, expect: `${r}.9`, through: true });
+    const n = await get(north), w = await get({ code });
+    if (r === 3) { assertEquals([n.pause, w.pause, n.me.nextLead], [null, null, null]); continue; }
+    assertEquals(n.pause.questions.length, 2);
+    assertEquals([w.pause, (await get(south)).pause], [n.pause, n.pause]); // one clock for the whole room
+    const end = db.tables.events_log.filter((e) => e.kind === "step").at(-1)!;
+    assertEquals(new Date(n.pause.until).getTime() - new Date(end.at as string).getTime(), 120_000);
+    leads.push(n.me.nextLead);
+  }
+});
