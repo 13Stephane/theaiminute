@@ -74,12 +74,14 @@ let seat = codes ? store.get(seatKey()) : null;
 // Never redraw under a finger: the button would be gone before its click arrives,
 // which on a phone is a moment after the finger lifts. A scroll cancels the
 // pointer instead of lifting it.
-let liftTimer = null;
+let liftTimer = null, stale = false;
+// Every redraw the person did not ask for goes through here.
+function redraw() { if (pointerDown) stale = true; else render(); }
 document.addEventListener("pointerdown", () => { clearTimeout(liftTimer); pointerDown = true; });
 for (const ev of ["pointerup", "pointercancel"]) {
   document.addEventListener(ev, () => {
     clearTimeout(liftTimer);
-    liftTimer = setTimeout(() => { pointerDown = false; if (S && JSON.stringify(S) !== lastJSON) render(); }, 120);
+    liftTimer = setTimeout(() => { pointerDown = false; if (stale) render(); }, 120);
   });
 }
 
@@ -94,10 +96,10 @@ async function pull() {
     if (restored && !err && JSON.stringify(s) === lastJSON) return; // nothing new: leave the page alone
     err = "";
     S = s;
-    if (!pointerDown) render();
+    redraw();
   } catch (e) {
     if (e.status === 401) signOut("That code was not recognised.");
-    else { err = e.message; render(); }
+    else { err = e.message; redraw(); }
   }
 }
 function signOut(msg) { store.del("team.codes"); codes = null; S = null; seat = null; draft = null; local = {}; restored = false; err = msg || ""; render(); }
@@ -189,7 +191,7 @@ async function saveDraft() {
   const d = draft; // the seat or the round can change while this is on its way
   if (!d) return;
   const m = missing(draft);
-  if (m) { draft.msg = m; render(); return; }
+  if (m) { draft.msg = m; redraw(); return; }
   const cards = draft.slots.map((s) => {
     const c = { seat: s.seat, card: s.card };
     if (s.target) c.target = s.target;
@@ -562,6 +564,7 @@ function movesView() {
 }
 
 function render() {
+  stale = false;
   const app = $("#app");
   if (!codes) { app.innerHTML = codeView(); return; }
   if (!S) { app.innerHTML = `<div class="sec" style="padding-top:48px">${err ? `<p class="err">${esc(err)}</p>` : "Connecting…"}</div>`; return; }
