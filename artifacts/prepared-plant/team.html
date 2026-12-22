@@ -193,6 +193,7 @@ const act = {
     seat = s;
     store.set(seatKey(), s);
     draft = null;
+    render(); // a seat already on a phone changes nothing on the server, so no poll would redraw
     send("/api/room/join", { seat: s, device: deviceId() });
   },
   changeSeat() { seat = null; store.del(seatKey()); render(); },

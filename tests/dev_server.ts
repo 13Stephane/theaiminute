@@ -11,6 +11,8 @@
 //   /constellation/lenses/:ticker  approved lens records; AMZN is seeded with the test sample.
 //                       The control room drafts with a fake model (the sample, after a pause) unless REAL=1.
 //   /prepared-plant/... the real Prepared Plant handler, in-memory tables; facilitator code "dev-facilitator"
+//   /six-moves/...      the real Six Moves handler, in-memory docs, a fake game master; console code "dev-facilitator",
+//                       team codes on the console once the game is set up
 //   /_dev/plant-demo    a sealed six-team room with round 1 open (?setup: before sealing opens round 1); prints the codes
 //                       ?done[=n]: golden game n (0) played to 2040, with made-up estimates, facts and taps, for the debrief
 //   everything else     the site's files; ?live points AI_URL at /ai, ?offline empties it
@@ -36,6 +38,8 @@ import { MemAnalyst } from "./constellation_analystdb.ts";
 import { sampleLenses } from "./constellation_lens_sample.ts";
 import { derive, gate } from "../supabase/functions/constellation/lenses.ts";
 import type { DraftModel } from "../supabase/functions/constellation/reader.ts";
+import { handle as handleSixMoves } from "../supabase/functions/six-moves/handler.ts";
+import { MemDocs } from "./memstore.ts";
 
 const PORT = Number(Deno.env.get("PORT") ?? 8787);
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -87,6 +91,7 @@ if (Deno.env.get("REAL") === "1") {
     }) };
   };
 }
+const sixDocs = new MemDocs();
 
 let callModel: CallModel = fakeModel([]);
 if (Deno.env.get("REAL") === "1") {
@@ -169,6 +174,14 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
     if (!url.searchParams.has("setup")) await call("/api/round/open", { room: id });
     return Response.json({ room: id, facilitator: "dev-facilitator", codes: c.codes });
   }
+  if (url.pathname.startsWith("/six-moves")) {
+    const headers = new Headers(req.headers);
+    if (!headers.get("Origin")) headers.set("Origin", url.origin);
+    return handleSixMoves(new Request(req, { headers }), {
+      docs: sixDocs, spend: db, hasKey: true, facilitatorCode: "dev-facilitator", pepper: PEPPER, allowedOrigins: url.origin,
+      callModel: () => Promise.resolve({ ok: true, text: '{"story":"A fake game master.","lens":"l","question":"q?"}', inputTokens: 10, outputTokens: 10 }),
+    });
+  }
   if (url.pathname.startsWith("/prepared-plant")) {
     // same-origin GETs carry no Origin header; the pages on the site are cross-origin and always do
     const headers = new Headers(req.headers);
@@ -233,7 +246,8 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
         .replace(/^const AI_URL = "[^"]*";/m, `const AI_URL = "${url.origin}/ai";`)
         .replace('const ADMIN_URL = SUPABASE_URL + "/functions/v1/admin";', `const ADMIN_URL = "${url.origin}/admin-fn";`)
         .replace(/^const API_URL = "[^"]*\/prepared-plant";/m, `const API_URL = "${url.origin}/prepared-plant";`)
-        .replace(/^const CN_URL = "[^"]*";/m, `const CN_URL = "${url.origin}/constellation";`);
+        .replace(/^const CN_URL = "[^"]*";/m, `const CN_URL = "${url.origin}/constellation";`)
+        .replace(/^const API_URL = "[^"]*\/six-moves";/m, `const API_URL = "${url.origin}/six-moves";`);
     }
     return new Response(body, { headers: { "content-type": TYPES[ext] ?? "application/octet-stream" } });
   } catch {

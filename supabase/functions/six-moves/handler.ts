@@ -8,18 +8,23 @@
 // PUT    /api/doc/(settings|debrief|team/<id>)   {data, base}
 // DELETE /api/doc/(settings|debrief|team/<id>)
 // POST   /api/reset
-// POST   /api/ai                                  {task, data, team}
+// POST   /api/draw                                {case, fav?}   facilitators: draw or set a hidden answer
+// POST   /api/ai                                  {task, data}
 //
 // Same status codes, JSON shapes and CORS as the Worker. The codes in x-code
-// are the authentication: the facilitator code is a secret of its own, and the
-// team code is the live room's class code, the one the control room shows and
-// rotates. AI calls go through the live room's spend control
+// are the authentication: the facilitator code is a secret of its own, and each
+// team has a code of its own, derived from the game's salt and the team's id
+// (rules.ts), so codes last until a new game, whatever the class code does. A team
+// reads and writes only its own team. The rules run here (rules.ts, on the
+// page's own engine): the hidden answers never reach a team's device, a team's
+// rounds come back resolved, and a round the page would refuse is refused. AI calls go through the live room's spend control
 // (ai_control: switch, window, budget; ai_usage: one row per call), and the
 // per-team hourly limit is ai_reserve over a one-hour window.
 
 import { deriveCode, normalizeCode, sameCode } from "../_shared/classcode.ts";
 import { liveState, type Store } from "../ai/gate.ts";
 import { costUsd, MODEL } from "../ai/templates.ts";
+import { CASES, checkTeamWrite, draw, type Draws, legacyDraws, newCodeSalt, settingsToStore, teamCode, teamReplay, teamSettings } from "./rules.ts";
 
 // How every answer is written. Word and sentence limits in TASKS stay under the
 // lengths the page keeps (artifacts/six-moves.html trims each field), so a longer
@@ -85,7 +90,7 @@ type Task = {
 };
 
 // Shown by /api/health and on the console, to tell what is live. Raise it with BUILD in artifacts/six-moves.html on every deploy.
-export const BUILD = "v7.1.1";
+export const BUILD = "v7.2.1";
 
 export const TASKS: Record<string, Task> = {
   feedback: {
@@ -184,7 +189,6 @@ export type Deps = {
   now?: () => Date;
 };
 
-const ID_RE = /^[a-z0-9-]{1,40}$/;
 const BUCKET = "six-moves";
 
 function parseJSON(text: string): any {
@@ -199,13 +203,25 @@ function parseJSON(text: string): any {
 // fifteen seconds per instance, so a rotated code or a flipped switch lands
 // within that. A failed read is not cached and throws: the page then shows
 // "retrying" instead of signing everyone out.
-let roomCache: { at: number; live: boolean; teamCode: string } | null = null;
-async function room(spend: Store, pepper: string, now: Date): Promise<{ live: boolean; teamCode: string }> {
+let roomCache: { at: number; live: boolean; classCode: string; salt: string } | null = null;
+async function room(spend: Store, pepper: string, now: Date): Promise<{ live: boolean; classCode: string; salt: string }> {
   if (roomCache && now.getTime() - roomCache.at < 15_000) return roomCache;
   const c = await spend.control();
   const live = liveState(c, await spend.spendSince(c.budget_since), now).live;
-  roomCache = { at: now.getTime(), live, teamCode: await deriveCode(pepper, c.class_code_salt) };
+  roomCache = { at: now.getTime(), live, classCode: await deriveCode(pepper, c.class_code_salt), salt: c.class_code_salt };
   return roomCache;
+}
+
+type Settings = { teams?: { id: string; name?: string; case?: string }[]; openRound?: number; codeSalt?: string; [k: string]: unknown };
+
+// The hidden answers: their own document, else an older game's, kept in its settings.
+async function loadDraws(docs: DocStore, settings: unknown): Promise<{ draws: Draws; version: number }> {
+  const d = await docs.get("draws");
+  if (d) return { draws: d.data as Draws, version: d.version };
+  return { draws: legacyDraws(settings), version: 0 };
+}
+async function saveDraws(docs: DocStore, draws: Draws, version: number, now: string): Promise<boolean> {
+  return version === 0 ? await docs.insertIfAbsent("draws", draws, now) : await docs.updateIfVersion("draws", draws, version, now);
 }
 export function resetRoomCache() { roomCache = null; }
 
@@ -243,37 +259,54 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   try {
     const code = req.headers.get("x-code") || "";
     const r = await room(deps.spend, deps.pepper, clock());
-    // The class code is typed off a slide: case, spaces and dashes do not matter.
-    const role = code === deps.facilitatorCode ? "facilitator" : (sameCode(normalizeCode(code), r.teamCode) ? "team" : null);
+    const settingsDoc = await docs.get("settings");
+    const settings = (settingsDoc?.data ?? null) as Settings | null;
+    const codeSalt = settings?.codeSalt || r.salt; // a game set up before games had their own
+    let role: "facilitator" | "team" | null = code === deps.facilitatorCode ? "facilitator" : null;
+    let me: { id: string; case?: string } | null = null;
+    if (!role) {
+      const typed = normalizeCode(code);
+      for (const t of settings?.teams || []) {
+        if (sameCode(typed, await teamCode(deps.pepper, codeSalt, t.id))) { role = "team"; me = t; break; }
+      }
+      if (!role && typed && sameCode(typed, r.classCode)) return reply({ error: "Each team now has its own code. Ask the facilitators for yours." }, 401);
+    }
     if (!role) return reply({ error: "Wrong code." }, 401);
     const now = clock().toISOString();
 
-    // ---- read everything the page needs
     if (req.method === "GET" && path === "/api/state") {
-      // ai is true only when the game master can answer: key set and the live room's switch on.
+      const { draws } = await loadDraws(docs, settings);
+      if (role === "team") {
+        const own = await docs.get("team:" + me!.id);
+        return reply({
+          role, team: me!.id, ai: deps.hasKey && r.live,
+          settings: teamSettings(settings, draws), debrief: null,
+          teams: own ? { [me!.id]: own.data } : {},
+          versions: { ...(settingsDoc ? { settings: settingsDoc.version } : {}), ...(own ? { ["team:" + me!.id]: own.version } : {}) },
+          replays: own ? { [me!.id]: teamReplay(me!.case || "", own.data, draws) } : {},
+        });
+      }
       const out = {
         role, ai: deps.hasKey && r.live,
         settings: null as unknown, debrief: null as unknown, teams: {} as Record<string, unknown>, versions: {} as Record<string, number>,
+        codes: {} as Record<string, string>,
       };
-      for (const r of await docs.all()) {
-        if (r.id === "debrief" && role !== "facilitator") continue; // facilitator notes stay in the console
-        out.versions[r.id] = r.version;
-        if (r.id === "settings") out.settings = r.data;
-        else if (r.id === "debrief") out.debrief = r.data;
-        else if (r.id.startsWith("team:")) out.teams[r.id.slice(5)] = r.data;
+      for (const d of await docs.all()) {
+        if (d.id === "draws") continue;
+        out.versions[d.id] = d.version;
+        if (d.id === "settings") out.settings = settings ? { ...settingsToStore(settings), draws } : null;
+        else if (d.id === "debrief") out.debrief = d.data;
+        else if (d.id.startsWith("team:")) out.teams[d.id.slice(5)] = d.data;
       }
+      for (const t of settings?.teams || []) out.codes[t.id] = await teamCode(deps.pepper, codeSalt, t.id);
       return reply(out);
     }
 
-    // ---- write or delete one document
     const m = path.match(/^\/api\/doc\/(settings|debrief|team\/([a-z0-9-]{1,40}))$/);
     if (m && (req.method === "PUT" || req.method === "DELETE")) {
       const key = m[2] ? "team:" + m[2] : m[1];
-      if (!m[2] && role !== "facilitator") return reply({ error: "Only facilitators can change this." }, 403);
-      if (m[2] && role !== "facilitator") {
-        const st = (await docs.get("settings"))?.data as { teams?: { id: string }[] } | undefined;
-        if (!st || !(st.teams || []).some((t) => t.id === m[2])) return reply({ error: "No such team." }, 404);
-      }
+      if (role !== "facilitator" && !m[2]) return reply({ error: "Only facilitators can change this." }, 403);
+      if (role === "team" && m[2] !== me!.id) return reply({ error: "A team can change only its own game." }, 403);
       if (req.method === "DELETE") {
         if (role !== "facilitator") return reply({ error: "Only facilitators can delete a team." }, 403);
         await docs.remove(key);
@@ -284,24 +317,61 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       if (!body || typeof body.data !== "object" || body.data === null) return reply({ error: "Bad request." }, 400);
       if (JSON.stringify(body.data).length > 200000) return reply({ error: "Too large." }, 413);
       const base = Number.isInteger(body.base) ? body.base : 0;
+      let data = body.data;
+
+      if (key === "settings") {
+        // Keep an older game's hidden answers, then draw any case still missing one.
+        const cur = await loadDraws(docs, settings);
+        const draws: Draws = { ...legacyDraws(data), ...cur.draws };
+        for (const k of Object.keys(CASES)) if (!draws[k]) draws[k] = draw(CASES[k].p);
+        if (JSON.stringify(draws) !== JSON.stringify(cur.draws) && !(await saveDraws(docs, draws, cur.version, now))) {
+          return reply({ error: "Someone else saved this just now.", current: null }, 409);
+        }
+        data = { ...settingsToStore(data), codeSalt: settings ? codeSalt : newCodeSalt() };
+      }
+
+      let checked: { case: string; draws: Draws } | null = null;
+      if (role === "team") {
+        const prev = await docs.get(key);
+        if ((prev?.version ?? 0) !== base) {
+          return reply({ error: "Someone else saved this just now.", current: prev ? { data: prev.data, version: prev.version } : null }, 409);
+        }
+        const { draws } = await loadDraws(docs, settings);
+        const why = checkTeamWrite({ caseKey: me!.case || "", prev: prev?.data, next: data, draws, openRound: Number(settings?.openRound) || 0, now });
+        if (why) return reply({ error: why }, 422);
+        checked = { case: me!.case || "", draws };
+      }
+
       const changed = base === 0
-        ? await docs.insertIfAbsent(key, body.data, now)
-        : await docs.updateIfVersion(key, body.data, base, now);
+        ? await docs.insertIfAbsent(key, data, now)
+        : await docs.updateIfVersion(key, data, base, now);
       if (!changed) {
         const cur = await docs.get(key);
-        return reply({ error: "Someone else saved this just now.", current: cur ? { data: cur.data, version: cur.version } : null }, 409);
+        return reply({ error: "Someone else saved this just now.", current: cur ? { data: key === "settings" ? settingsToStore(cur.data) : cur.data, version: cur.version } : null }, 409);
       }
+      if (checked) return reply({ ok: true, version: base + 1, data, replay: teamReplay(checked.case, data, checked.draws) });
       return reply({ ok: true, version: base + 1 });
     }
 
-    // ---- start a new game: clears teams, settings and notes (facilitators only)
     if (req.method === "POST" && path === "/api/reset") {
       if (role !== "facilitator") return reply({ error: "Only facilitators can start a new game." }, 403);
       await docs.clear();
       return reply({ ok: true });
     }
 
-    // ---- ask the game master
+    if (req.method === "POST" && path === "/api/draw") {
+      if (role !== "facilitator") return reply({ error: "Only facilitators can draw the hidden answers." }, 403);
+      let body: any;
+      try { body = await req.json(); } catch { return reply({ error: "Bad request." }, 400); }
+      const k = body && typeof body.case === "string" && Object.hasOwn(CASES, body.case) ? body.case : null;
+      if (!k) return reply({ error: "Unknown case." }, 400);
+      if (body.fav !== undefined && typeof body.fav !== "boolean") return reply({ error: "Bad request." }, 400);
+      const cur = await loadDraws(docs, settings);
+      const draws = { ...cur.draws, [k]: draw(CASES[k].p, body.fav, body.fav === undefined ? undefined : cur.draws[k]) };
+      if (!(await saveDraws(docs, draws, cur.version, now))) return reply({ error: "Someone else saved this just now." }, 409);
+      return reply({ ok: true, draws });
+    }
+
     if (req.method === "POST" && path === "/api/ai") {
       if (!deps.hasKey) return reply({ error: "The game master is not configured." }, 503);
       let body: any;
@@ -312,7 +382,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       if (task.role === "facilitator" && role !== "facilitator") return reply({ error: "Only facilitators can do this." }, 403);
       const data = body.data && typeof body.data === "object" ? body.data : {};
       if (JSON.stringify(data).length > (task.maxInput ?? 40000)) return reply({ error: "Too large." }, 413);
-      const who = role === "facilitator" ? "console" : (ID_RE.test(String(body.team || "")) ? String(body.team) : "anon");
+      const who = role === "facilitator" ? "console" : me!.id;
 
       // The live room's spend control: switch, window, budget, then the per-team hour.
       const t0 = Date.now();
