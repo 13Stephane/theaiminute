@@ -1,0 +1,653 @@
+{
+ "company": "Kaldvik",
+ "source": "Draft by Claude, 2026-12-22, for Stéphane Guerraz to correct: https://claude.ai/artifact/Jr7PYNnHLc9HjEeVN3Ntc5",
+ "about": "An established Nordic industrial biotech group (invented detail: family-owned, thirty years in enzymes). Owns the channel to fuel suppliers. Both pathways, Industrial enzymes and Bio-based aviation fuel, serve aviation, so every seat has a memo on either.",
+ "need": "aviation",
+ "event_lines": {
+  "abroad": "An agent in Malaysia is offering a finished plant for a token. It would be ours, and it would not count as European.",
+  "export": "Our trade lawyers expect new export controls on bioprocess equipment. Plants abroad would be the first to go.",
+  "gas": "Gas prices are climbing. That hurts the fertilizer makers more than us.",
+  "carbon": "The carbon price review is due, and the draft is worse than we planned for. Each old unit still open would take the hit.",
+  "drought": "The seasonal forecast for southern Europe is the driest in a decade. Anyone running on sugar will pay for it.",
+  "regdelay": "The regulator is short of reviewers. Files without pilot data will probably wait.",
+  "us": "A US agency is offering money to anyone who moves a plant there. We would lose any European contract.",
+  "window": "The ministry opens a co-funding call next round. It is for young companies, so it helps our rivals, not us."
+ },
+ "memos": [
+  {
+   "seat": "tech",
+   "round": 1,
+   "variant": "route_normal",
+   "paths": [
+    "P7"
+   ],
+   "title": "Re: what we have for aviation.",
+   "text": [
+    "We have sold enzymes for thirty years, but not the one the fuel makers need: an enzyme that turns straw into sugar at refinery scale. Our candidate works in the lab and slows down in the tank. We can finish it ourselves, or bring in a specialist's enzyme and give up a share of the margin. On approval, good news. The regulator sees our production strain as a variation on one it already knows. A file opened this year would probably clear on time, and our own team can prepare it at half the usual cost."
+   ],
+   "facts": [
+    {
+     "id": "tech.product",
+     "text": "We have no finished product: develop our own, or bring in a partner's for a share of the margin"
+    },
+    {
+     "id": "tech.route",
+     "text": "The approval route looks ordinary: a file opened now would probably clear on time",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 1,
+   "variant": "route_slow",
+   "paths": [
+    "P7"
+   ],
+   "title": "Re: what we have for aviation.",
+   "text": [
+    "We have sold enzymes for thirty years, but not the one the fuel makers need: an enzyme that turns straw into sugar at refinery scale. Our candidate works in the lab and slows down in the tank. We can finish it ourselves, or bring in a specialist's enzyme and give up a share of the margin. On approval, I am less comfortable. The regulator has asked how the production strain was edited, and nobody there would tell me what the answer means for timing. A pilot would settle it. If we file without one, I would assume we lose a round."
+   ],
+   "facts": [
+    {
+     "id": "tech.product",
+     "text": "We have no finished product: develop our own, or bring in a partner's for a share of the margin"
+    },
+    {
+     "id": "tech.route",
+     "text": "The approval route may take an extra round: without a pilot first, assume we lose one",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 2,
+   "variant": "route_normal",
+   "paths": [
+    "P7"
+   ],
+   "title": "Re: the approval file.",
+   "text": [
+    "The regulator's questions are about labelling and dust, not about the strain. A file opened this round would probably clear this round. That helps only if there is a product in it. If we are still choosing between our enzyme and a partner's, choose now.",
+    {
+     "if": "rival_on_path",
+     "text": "One more thing: we were not the only aviation file on the regulator's desk."
+    }
+   ],
+   "facts": [
+    {
+     "id": "tech.file",
+     "text": "A file opened this round would probably clear this round",
+     "key": true
+    },
+    {
+     "if": "rival_on_path",
+     "id": "tech.rival",
+     "text": "Another aviation file is on the regulator's desk"
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 2,
+   "variant": "route_slow",
+   "paths": [
+    "P7"
+   ],
+   "title": "Re: the approval file.",
+   "text": [
+    "The regulator wants pilot data on the edited strain, and we have not given it any. Without a pilot, a file opened this round clears in 2037. A pilot this round and a file in 2037 gets us there on the same date, and we would know more on the way.",
+    {
+     "if": "rival_on_path",
+     "text": "We are not alone: another aviation file is on the regulator's desk."
+    }
+   ],
+   "facts": [
+    {
+     "id": "tech.file",
+     "text": "Without pilot data, a file opened this round clears only in 2037",
+     "key": true
+    },
+    {
+     "if": "rival_on_path",
+     "id": "tech.rival",
+     "text": "Another aviation file is on the regulator's desk"
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 3,
+   "variant": "one",
+   "paths": [
+    "P7"
+   ],
+   "title": "Re: what science can still do.",
+   "text": [
+    "If we hold a product, an approval, a plant and our channel, we can serve the day the quota moves. A product, a plant or a channel counts from the round we pay for it, so one missing piece can still be bought. A partner supplies one for a token and a share of everything we earn. That share hurts less than standing outside a market we spent eight years preparing for. Approval is the exception. A file still in review counts as no approval, and without a pilot, one we open now may clear too late."
+   ],
+   "facts": [
+    {
+     "id": "tech.gaps",
+     "text": "A missing product, plant or channel can still be bought this round; an approval may clear too late",
+     "key": true
+    },
+    {
+     "id": "tech.partner",
+     "text": "A partner closes a missing piece this round, for a share of what we earn"
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 1,
+   "variant": "route_normal",
+   "paths": [
+    "P8"
+   ],
+   "title": "Re: what we have for aviation.",
+   "text": [
+    "We can make jet fuel from sugar today. We cannot make it at a price anyone would pay. Our process loses a third of the sugar on the way, and fixing that is the whole project. We can finish it ourselves, or bring in a specialist's process and give up a share of the margin. On approval, good news. The fuel certifiers have seen this chemistry before and expect no surprises. A file opened this year would probably clear on time, and our own team can prepare it at half the usual cost."
+   ],
+   "facts": [
+    {
+     "id": "tech.product",
+     "text": "We have no finished product: develop our own, or bring in a partner's for a share of the margin"
+    },
+    {
+     "id": "tech.route",
+     "text": "The approval route looks ordinary: a file opened now would probably clear on time",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 1,
+   "variant": "route_slow",
+   "paths": [
+    "P8"
+   ],
+   "title": "Re: what we have for aviation.",
+   "text": [
+    "We can make jet fuel from sugar today. We cannot make it at a price anyone would pay. Our process loses a third of the sugar on the way, and fixing that is the whole project. We can finish it ourselves, or bring in a specialist's process and give up a share of the margin. On approval, I am less comfortable. The fuel certifiers have never passed a fuel made with an edited yeast, and they are in no hurry to be first. A pilot would settle it. If we file without one, I would assume we lose a round."
+   ],
+   "facts": [
+    {
+     "id": "tech.product",
+     "text": "We have no finished product: develop our own, or bring in a partner's for a share of the margin"
+    },
+    {
+     "id": "tech.route",
+     "text": "The approval route may take an extra round: without a pilot first, assume we lose one",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 2,
+   "variant": "route_normal",
+   "paths": [
+    "P8"
+   ],
+   "title": "Re: the approval file.",
+   "text": [
+    "The certifiers' questions are about storage, not about the fuel. A file opened this round would probably clear this round. That helps only if there is a product in it. If we are still choosing between our process and a partner's, choose now.",
+    {
+     "if": "rival_on_path",
+     "text": "One more thing: we were not the only aviation file on the regulator's desk."
+    }
+   ],
+   "facts": [
+    {
+     "id": "tech.file",
+     "text": "A file opened this round would probably clear this round",
+     "key": true
+    },
+    {
+     "if": "rival_on_path",
+     "id": "tech.rival",
+     "text": "Another aviation file is on the regulator's desk"
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 2,
+   "variant": "route_slow",
+   "paths": [
+    "P8"
+   ],
+   "title": "Re: the approval file.",
+   "text": [
+    "The certifiers want pilot data on fuel made with an edited yeast, and we have not given them any. Without a pilot, a file opened this round clears in 2037. A pilot this round and a file in 2037 gets us there on the same date, and we would know more on the way.",
+    {
+     "if": "rival_on_path",
+     "text": "We are not alone: another aviation file is on the regulator's desk."
+    }
+   ],
+   "facts": [
+    {
+     "id": "tech.file",
+     "text": "Without pilot data, a file opened this round clears only in 2037",
+     "key": true
+    },
+    {
+     "if": "rival_on_path",
+     "id": "tech.rival",
+     "text": "Another aviation file is on the regulator's desk"
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 3,
+   "variant": "one",
+   "paths": [
+    "P8"
+   ],
+   "title": "Re: what science can still do.",
+   "text": [
+    "If we hold a product, an approval, a plant and our channel, we can serve the day the quota moves. A product, a plant or a channel counts from the round we pay for it, so one missing piece can still be bought. A partner supplies one for a token and a share of everything we earn. That share hurts less than standing outside a market we spent eight years preparing for. Approval is the exception. A file still in review counts as no approval, and without a pilot, one we open now may clear too late."
+   ],
+   "facts": [
+    {
+     "id": "tech.gaps",
+     "text": "A missing product, plant or channel can still be bought this round; an approval may clear too late",
+     "key": true
+    },
+    {
+     "id": "tech.partner",
+     "text": "A partner closes a missing piece this round, for a share of what we earn"
+    }
+   ]
+  },
+  {
+   "seat": "ops",
+   "round": 1,
+   "variant": "one",
+   "title": "Re: the two old units.",
+   "text": [
+    "Both old units made money last year. Each will earn about a token this round and next, and nothing after that. Every jump in the carbon price costs us a token for each unit still open. Closing one is free this year. It costs a token next round and two in 2037. A closed site also takes a token off a new plant: two instead of three. On the new plant, decide what it does while it waits. On a day job it earns a token a round, but it cannot serve us the day the quota moves. Standing idle for us, it costs two tokens a round.",
+    {
+     "if": "event_line",
+     "text": "[EVENT LINE]"
+    }
+   ],
+   "facts": [
+    {
+     "id": "ops.close",
+     "text": "Closing an old unit is free only this year, and its site takes a token off a new plant",
+     "key": true
+    },
+    {
+     "id": "ops.idle",
+     "text": "A new plant earns a token a round on a day job, or costs two standing idle for us"
+    },
+    {
+     "id": "ops.carbon",
+     "text": "Each carbon price jump costs a token for every old unit still open"
+    },
+    {
+     "if": "event_line",
+     "id": "ops.event",
+     "text": "[EVENT LINE]"
+    }
+   ]
+  },
+  {
+   "seat": "ops",
+   "round": 2,
+   "variant": "one",
+   "paths": [
+    "P7"
+   ],
+   "title": "Re: one plant, two jobs.",
+   "text": [
+    "Our enzyme line runs on straw, so the fight over sugar is somebody else's problem.",
+    "If we own a plant, I need a decision this round. On a day job it earns, but it is not ready for our product. Kept warm, it is ready, costs a token to switch and a token each round after that. It cannot do both. The old units earn their last money this round. Closing one now costs a token and that last income; leaving it open costs two in the 2040 write-down.",
+    {
+     "if": "event_line",
+     "text": "[EVENT LINE]"
+    }
+   ],
+   "facts": [
+    {
+     "id": "ops.warm",
+     "text": "The plant can earn on a day job or stay warm for our product, not both",
+     "key": true
+    },
+    {
+     "id": "ops.old",
+     "text": "Closing an old unit costs a token now; leaving it open costs two in 2040"
+    },
+    {
+     "id": "ops.feed",
+     "text": "We run on straw: a sugar shortage does not touch us"
+    },
+    {
+     "if": "event_line",
+     "id": "ops.event",
+     "text": "[EVENT LINE]"
+    }
+   ]
+  },
+  {
+   "seat": "ops",
+   "round": 2,
+   "variant": "one",
+   "paths": [
+    "P8"
+   ],
+   "title": "Re: one plant, two jobs.",
+   "text": [
+    "Our process runs on sugar, and so does everyone else's.",
+    "[CROP_PLANTS] crop-fed plants are running or being built in the region.",
+    {
+     "if": "crowd_next",
+     "text": "One more and the sugar price goes up for all of us, by about one token a round each."
+    },
+    {
+     "if": "crowd_far",
+     "text": "[CROP_GAP] more and the sugar price goes up for all of us, by about one token a round each."
+    },
+    {
+     "if": "crowd_reached",
+     "text": "That is enough: the sugar price goes up for all of us, by about one token a round each."
+    },
+    "If the harvest fails, we pay again.",
+    "If we own a plant, I need a decision this round. On a day job it earns, but it is not ready for our product. Kept warm, it is ready, costs a token to switch and a token each round after that. It cannot do both. The old units earn their last money this round. Closing one now costs a token and that last income; leaving it open costs two in the 2040 write-down.",
+    {
+     "if": "event_line",
+     "text": "[EVENT LINE]"
+    }
+   ],
+   "facts": [
+    {
+     "id": "ops.warm",
+     "text": "The plant can earn on a day job or stay warm for our product, not both",
+     "key": true
+    },
+    {
+     "id": "ops.old",
+     "text": "Closing an old unit costs a token now; leaving it open costs two in 2040"
+    },
+    {
+     "id": "ops.crowd",
+     "text": "[CROP_PLANTS] crop-fed plants in the region; at [CROP_THRESHOLD], each pays about one token a round more"
+    },
+    {
+     "if": "event_line",
+     "id": "ops.event",
+     "text": "[EVENT LINE]"
+    }
+   ]
+  },
+  {
+   "seat": "ops",
+   "round": 3,
+   "variant": "one",
+   "title": "Re: last call on the plants.",
+   "text": [
+    "Whatever state the new plant is in at the end of this round is the state it will be in if the quota moves. On a day job it switches over a round late, and there is no round after this one. Late still pays, at about a third of the full price. The old units earn nothing from here on. Closing one costs two tokens now and saves two in 2040, so the money is even."
+   ],
+   "facts": [
+    {
+     "id": "ops.state",
+     "text": "The plant's state at the end of this round is its state if the quota moves",
+     "key": true
+    },
+    {
+     "id": "ops.close",
+     "text": "Closing an old unit now costs what it saves in 2040"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 1,
+   "variant": "band_early",
+   "title": "Re: the quota.",
+   "text": [
+    "Dinner with the head of purchasing at our largest fuel customer. He has stopped asking whether the next step in the green fuel quota will come and started asking who can deliver. His reading, and mine: it is probably here before 2033 is out.",
+    {
+     "if": "rival_on_path",
+     "text": "(He is also talking to another supplier, and wanted me to know it.)"
+    },
+    "The fuel suppliers already buy under a mandate, so nobody has to create this market. They want one supplier under contract. The contract pays two tokens a round until the quota moves, and then it puts us first in line, with three shares to everyone else's one. They take the highest sealed bid, and only from a company with a plant in Europe."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "The next quota step is probably here before 2033 is out",
+     "key": true
+    },
+    {
+     "id": "market.contract",
+     "text": "A contract pays two tokens a round and triples our share, but needs a plant in Europe"
+    },
+    {
+     "if": "rival_on_path",
+     "id": "market.rival",
+     "text": "The fuel suppliers are also talking to a competitor"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 1,
+   "variant": "band_late",
+   "title": "Re: the quota.",
+   "text": [
+    "Dinner with the head of purchasing at our largest fuel customer. The airlines are fighting the next step in the green fuel quota, and two ministries are listening to them. His reading, and mine: nothing moves before 2037, and maybe not then.",
+    {
+     "if": "rival_on_path",
+     "text": "(He is also talking to another supplier, and wanted me to know it.)"
+    },
+    "The fuel suppliers already buy under a mandate, so nobody has to create this market. They want one supplier under contract. The contract pays two tokens a round until the quota moves, and then it puts us first in line, with three shares to everyone else's one. They take the highest sealed bid, and only from a company with a plant in Europe. A long wait makes that fee worth more, not less."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "The next quota step is unlikely before 2037",
+     "key": true
+    },
+    {
+     "id": "market.contract",
+     "text": "A contract pays two tokens a round while we wait, but needs a plant in Europe"
+    },
+    {
+     "if": "rival_on_path",
+     "id": "market.rival",
+     "text": "The fuel suppliers are also talking to a competitor"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 2,
+   "variant": "band_early",
+   "title": "Re: the quota vote.",
+   "text": [
+    "The vote is on the calendar and the airlines have stopped lobbying against it. They are lobbying for an exemption, which tells you how they expect it to go. I would call it more likely than not this round.",
+    {
+     "if": "rival_on_path",
+     "text": "(A competitor has asked for the same meetings we have.)"
+    },
+    "If the supply contract is still open, this is the round to bid. If we have no plant in Europe, our bid does not count, whatever we write on it."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "The quota step is more likely than not this round",
+     "key": true
+    },
+    {
+     "id": "market.bid",
+     "text": "If the contract is open, bid now; without a plant in Europe the bid does not count"
+    },
+    {
+     "if": "rival_on_path",
+     "id": "market.rival",
+     "text": "A competitor is in the same meetings"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 2,
+   "variant": "band_late",
+   "title": "Re: the quota, still waiting.",
+   "text": [
+    "The vote was postponed again. My contact in Brussels says 2037 at the earliest, and he would not bet his own money on that.",
+    {
+     "if": "rival_on_path",
+     "text": "(A competitor is waiting too, and looks no happier.)"
+    },
+    "That changes what the contract is for. In a slow market it is not a place in the queue, it is two tokens a round for standing by. If nobody has taken it, a low bid may be enough."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "The quota step is not coming this round, and 2037 is doubtful",
+     "key": true
+    },
+    {
+     "id": "market.bid",
+     "text": "The contract is income while we wait, and a low bid may win it"
+    },
+    {
+     "if": "rival_on_path",
+     "id": "market.rival",
+     "text": "A competitor is waiting too"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 2,
+   "variant": "landed",
+   "title": "Re: the quota moved.",
+   "text": [
+    "The quota step came in 2029. The suppliers who were ready took most of the money, and the contract is no longer on offer. There is one more payment: anyone complete by the end of this round shares about a third of what the first ones shared. After that, this market owes us nothing new. If we served in 2029, protect what we have. If we did not, close the last gap now or stop spending."
+   ],
+   "facts": [
+    {
+     "id": "market.late",
+     "text": "Complete by the end of this round, we still share about a third; after that, nothing new",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 3,
+   "variant": "landed",
+   "title": "Re: after the quota.",
+   "text": [
+    "The quota has moved, and the airlines are signing with whoever delivered. If it moved in 2033 and we missed it, being complete by the end of this round still earns a share of the late money, about a third of the first payment. If it moved in 2029, that door has closed. Either way, there is no contract left to bid for."
+   ],
+   "facts": [
+    {
+     "id": "market.after",
+     "text": "If the quota moved in 2033, being complete this round still pays; if it moved in 2029, it does not",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 3,
+   "variant": "not_landed",
+   "title": "Re: last round before 2040.",
+   "text": [
+    "The quota has still not moved. If it moves this round, the full price goes to whoever is complete and ready on the day. If it does not, the 2040 settlement pays about 40% of full price to whoever is complete, ready or not. So a missing piece costs us twice, and a plant on a day job costs us only if the vote goes through."
+   ],
+   "facts": [
+    {
+     "id": "market.finish",
+     "text": "If the quota does not move, being complete still pays about 40% in 2040, ready or not",
+     "key": true
+    },
+    {
+     "id": "market.ready",
+     "text": "If it moves this round, the full price goes only to whoever is complete and ready"
+    }
+   ]
+  },
+  {
+   "seat": "finance",
+   "round": 1,
+   "variant": "one",
+   "title": "Re: what the owners will bear.",
+   "text": [
+    "We have about €225m to spend, nine tokens, and no way to ask for more: the family will not dilute and the bank has said no. The owners see a quota step before 2035 as unlikely. They have watched it slip three times, and I share their caution. My advice: buy information before steel. A pilot costs us nothing. A plant costs three tokens, or two on the site of a unit we close. A partner costs one, and then 15% of every payment we ever receive."
+   ],
+   "facts": [
+    {
+     "id": "finance.late",
+     "text": "The owners see a quota step before 2035 as unlikely",
+     "key": true
+    },
+    {
+     "id": "finance.room",
+     "text": "Nine tokens is all we have: there is no more to raise"
+    },
+    {
+     "id": "finance.partner",
+     "text": "A partner costs one token, then 15% of every payment"
+    }
+   ]
+  },
+  {
+   "seat": "finance",
+   "round": 2,
+   "variant": "one",
+   "title": "Re: two kinds of cheap.",
+   "text": [
+    "There are two cheap ways to look complete, and each has a bill. A partner costs one token and 15% of every payment, and a second partner takes another 15%. A rented channel or plant costs two tokens, covers this round and the next, and leaves nothing behind. Owning costs more today and nothing at the settlement. The owners still think the quota is further off than our commercial people do. Before we spend, tell me what each token earns if the vote slips again."
+   ],
+   "facts": [
+    {
+     "id": "finance.cuts",
+     "text": "Each partner takes 15% of every payment, and the cuts add up",
+     "key": true
+    },
+    {
+     "id": "finance.rent",
+     "text": "A rental covers this round and the next, and leaves nothing behind"
+    },
+    {
+     "id": "finance.late",
+     "text": "The owners think the quota is further off than our commercial people do"
+    }
+   ]
+  },
+  {
+   "seat": "finance",
+   "round": 3,
+   "variant": "one",
+   "title": "Re: the 2040 numbers.",
+   "text": [
+    "The owners will judge this on one line: what we have in 2040 against the nine tokens we started with. Each old unit still open takes two off that line. A plant we never used takes off everything it cost. If we are complete, a small spend to be ready may pay. If we are two pieces short, the best use of the money may be to keep it."
+   ],
+   "facts": [
+    {
+     "id": "finance.net",
+     "text": "2040 value is what we hold against the nine tokens we started with"
+    },
+    {
+     "id": "finance.old",
+     "text": "Each old unit still open in 2040 costs two tokens"
+    },
+    {
+     "id": "finance.stop",
+     "text": "If we are two pieces short, keeping the money may be the best use of it",
+     "key": true
+    }
+   ]
+  }
+ ]
+}

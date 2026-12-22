@@ -4,7 +4,8 @@
 // state. Nobody sees a number: the variant chosen carries the odds.
 //
 // Variants: route_normal | route_slow (Technology), band_early | band_late
-// and landed | not_landed (Market and policy), one (the rest). A text part
+// and landed | not_landed (Market and policy; landed also in 2033 where the
+// bank has one), one (the rest). A text part
 // shown only under a condition is {if, text}. Slots in brackets are filled
 // from the state. Memos and facts are stored on prepared_plant_memo_deals;
 // the team view shows them to their own team only.
@@ -12,13 +13,18 @@
 import type { Rules, World } from "./engine.ts";
 import type { MemoRow, TeamRow } from "./game.ts";
 import HALVOY from "./memos/Halvoy.json" with { type: "json" };
+import KALDVIK from "./memos/Kaldvik.json" with { type: "json" };
+import NODULA from "./memos/Nodula.json" with { type: "json" };
+import SWITCHYARD from "./memos/Switchyard.json" with { type: "json" };
 
 type Part = string | { if: string; text: string };
 export type MemoFact = { id: string; text: string; key?: boolean; if?: string };
 export type Memo = { seat: string; round: number; variant: string; paths?: string[]; title: string; text: Part[]; facts: MemoFact[] };
 export type MemoBank = { company: string; need: string; event_lines: Record<string, string>; memos: Memo[] };
 
-export const BANKS: Record<string, MemoBank> = { Halvoy: HALVOY as MemoBank };
+export const BANKS: Record<string, MemoBank> = {
+  Halvoy: HALVOY as MemoBank, Kaldvik: KALDVIK as MemoBank, Nodula: NODULA as MemoBank, Switchyard: SWITCHYARD as MemoBank,
+};
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
 
@@ -54,6 +60,13 @@ export function memoState(rules: Rules, w: World, i: number, r: number, need: st
 }
 
 // The variant a seat's memo takes this round.
+// The pathways of a company on which every seat has a memo. A company without a
+// bank keeps them all.
+export function memoPaths(rules: Rules, co: string): string[] {
+  const bank = BANKS[co], nat = rules.companies[co].nat;
+  return bank ? nat.filter((p) => bank.memos.some((m) => m.seat === "tech" && (!m.paths || m.paths.includes(p)))) : nat;
+}
+
 function variantFor(seat: string, r: number, s: ReturnType<typeof memoState>): string {
   if (seat === "tech") return r === 1 ? s.route : r === 2 ? s.routeNow : "one";
   if (seat === "market") return r === 3 ? s.landed : s.band;
@@ -75,8 +88,10 @@ export function dealTeam(rules: Rules, w: World, i: number, team: TeamRow, r: nu
   const s = memoState(rules, w, i, r, bank.need);
   const rows: MemoRow[] = [];
   for (const seat of ["tech", "ops", "market", "finance"]) {
-    const v = variantFor(seat, r, s);
-    const m = bank.memos.find((m) => m.seat === seat && m.round === r && m.variant === v && (!m.paths || m.paths.includes(s.path)));
+    const find = (v: string) => bank.memos.find((m) => m.seat === seat && m.round === r && m.variant === v && (!m.paths || m.paths.includes(s.path)));
+    let v = variantFor(seat, r, s), m = find(v);
+    // A need can land in 2029: the 2033 signal is then old news. Banks that have a memo for it deal that one.
+    if (seat === "market" && r === 2 && s.landed === "landed" && find("landed")) m = find(v = "landed");
     if (!m) continue;
     const shown = (p: Part) => typeof p === "string" || s.when[p.if];
     const body = m.text.filter(shown).map((p) => fill(typeof p === "string" ? p : p.text, s, bank)).filter((x) => x).join(" ");

@@ -14,7 +14,7 @@
 //   /six-moves/...      the real Six Moves handler, in-memory docs, a fake game master; console code "dev-facilitator",
 //                       team codes on the console once the game is set up
 //   /_dev/plant-demo    a sealed six-team room with round 1 open (?setup: before sealing opens round 1); prints the codes
-//                       ?done: golden game 0 played to 2040, with made-up estimates, facts and taps, for the debrief
+//                       ?done[=n]: golden game n (0) played to 2040, with made-up estimates, facts and taps, for the debrief
 //   everything else     the site's files; ?live points AI_URL at /ai, ?offline empties it
 //                       (and points the Prepared Plant pages' API_URL at /prepared-plant)
 //                       (and the Constellation console's CN_URL at /constellation: /constellation/?live)
@@ -141,13 +141,14 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
         method: "POST", headers: { "content-type": "application/json", "x-code": code, "x-team": team, Origin: url.origin }, body: JSON.stringify(body),
       }), { db: plantDb, facilitatorCode: "dev-facilitator", pepper: PEPPER, allowedOrigins: url.origin })).json();
     if (url.searchParams.has("done")) {
-      const g = await playGolden(GOLDEN.games[0]);
+      const no = Number(url.searchParams.get("done")) || 0; // ?done=<n>: golden game n
+      const g = await playGolden(GOLDEN.games[no]);
       const id = "done-" + Date.now().toString(36), rnd = (k: number) => (k * 37 + 11) % 100;
       let k = 0;
       for (const [t, rows] of Object.entries(g.db.tables)) {
         for (const row of rows) {
           plantDb.tables[t] ??= [];
-          plantDb.tables[t].push({ ...row, ...(t === "rooms" ? { id, name: "Golden game 0" } : { room_id: id }) });
+          plantDb.tables[t].push({ ...row, ...(t === "rooms" ? { id, name: "Golden game " + no } : { room_id: id }) });
         }
       }
       for (const team of plantDb.tables.teams.filter((t) => t.room_id === id)) {

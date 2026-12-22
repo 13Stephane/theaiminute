@@ -172,8 +172,7 @@ function partFacts() {
 function partTaps() {
   const cell = (x) => {
     if (!x.of) return '<td class="seat">No taps</td>';
-    const who = x.seats.filter((s) => s.said !== null).map((s) => `${SEAT_NAMES[s.seat]}: ${s.said ? "said" : "did not say"} what I thought, ${s.asked ? "was" : "was not"} asked, ${s.agree ? "agree" : "do not agree"}`).join("\n");
-    return `<td title="${esc(who)}"><div class="seat">Lead: ${esc(x.leadName)}</div>Said what I thought ${x.said}/${x.of}<br>Was asked ${x.asked}/${x.of}<br>Agree ${x.agree}/${x.of}</td>`;
+    return `<td><div class="seat">Lead: ${esc(x.leadName)}</div>Said what I thought ${x.said}/${x.of}<br>Was asked ${x.asked}/${x.of}<br>Agree ${x.agree}/${x.of}</td>`;
   };
   // across teams, by the seat that led
   const by = {};
@@ -183,7 +182,7 @@ function partTaps() {
   }
   const share = (a, k) => a.of ? pct(a[k] / a.of) : "–";
   return `<h1>How did each lead run it?</h1>
-    <p class="lede">At lock every seat answered three taps: I said what I thought, I was asked, I agree. The lead changes each round, so each column is a different lead.</p>
+    <p class="lede">At lock every seat answered three taps: I said what I thought, I was asked, I agree. The lead changes each round, so each column is a different lead. These are counts only, not who tapped what.</p>
     <section class="panel"><table><thead><tr><th>Team</th><th>2029</th><th>2033</th><th>2037</th></tr></thead><tbody>
     ${D.taps.map((t) => `<tr><td><strong>${esc(t.name)}</strong></td>${t.rounds.map(cell).join("")}</tr>`).join("")}
     </tbody></table></section>
@@ -196,7 +195,7 @@ function partTaps() {
 const CATS = [["revenue", "Revenue"], ["opex", "Opex"], ["capex", "Capex"], ["financing", "Financing"], ["adjustment", "Corrections"]];
 const ITEM = {
   "build:P": "Build product", "build:S": "Build plant", "build:A": "Build approval", "build:C": "Build channel",
-  "partner:P": "Product from a board firm", "partner:S": "Plant from a board firm", "partner:A": "Approval from a board firm", "partner:C": "Channel from a board firm",
+  "partner:P": "Product from a board partner", "partner:S": "Plant from a board partner", "partner:A": "Approval from a board partner", "partner:C": "Channel from a board partner",
   foreign_plant: "Plant abroad", pivot: "Pivot",
   "rent:S": "Rent a plant slot", "rent:C": "Rent a channel slot", ready: "Ready the plant", carry_idle: "Idle plant upkeep", carry_warm: "Warm plant upkeep",
   test: "Test", scout: "Scout", market: "Make a market", bid: "Mandate bid", retire: "Close a legacy plant", crowd: "Crowded crops",

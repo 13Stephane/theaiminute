@@ -1,0 +1,527 @@
+{
+ "company": "Nodula",
+ "source": "Draft by Claude, 2026-12-22, for Stéphane Guerraz to correct: https://claude.ai/artifact/Jr7PYNnHLc9HjEeVN3Ntc5",
+ "about": "The Copenhagen spin-out Halvøy's memos mention: a selected nitrogen-fixing strain, 80% of synthetic yield in two field seasons. Owns the product, nothing else. Technology and Market memos are for Biological nitrogen fixation; a Crop-resilience team gets Operations and Finance only.",
+ "need": "nitrogen",
+ "event_lines": {
+  "abroad": "A broker in Singapore is offering a finished plant for a token. If we take a grant, we cannot accept.",
+  "export": "People in the trade expect new export controls on bioprocess equipment. Plants abroad would be the first to go.",
+  "gas": "Gas forward prices for next winter jumped this month. The fertilizer makers will feel it first, and then their customers will call us.",
+  "carbon": "The carbon price review is due. We have nothing to close. The big companies do.",
+  "drought": "The seasonal forecast for southern Europe is the driest in a decade. Our sugar bill will show it.",
+  "regdelay": "The agency is short of reviewers. Files without pilot data will probably wait.",
+  "us": "A US agency is offering money to anyone who moves a plant there. We would lose any European contract, and a grant rules it out.",
+  "window": "The ministry opens a co-funding call next round. A grant raised then pays a token more."
+ },
+ "memos": [
+  {
+   "seat": "tech",
+   "round": 1,
+   "variant": "route_normal",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: the strain is ready, we are not.",
+   "text": [
+    "The strain held 80% of synthetic yield in two field seasons, and it is ours. That is the good part. We have no plant, no approval and nobody who can put a bag in a farmer's shed. A big company can buy those three. It cannot buy our four years, unless we sell them. On approval, I am hopeful. The strain is selected, not edited, and the agency hinted it would take the ordinary biostimulant route. A file opened this year would probably clear on time. It costs two tokens, and it is the one thing a bigger company cannot do faster than we can."
+   ],
+   "facts": [
+    {
+     "id": "tech.strain",
+     "text": "We own the strain: 80% of synthetic yield over two seasons"
+    },
+    {
+     "id": "tech.route",
+     "text": "The approval route looks ordinary: a file opened now would probably clear on time",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 1,
+   "variant": "route_slow",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: the strain is ready, we are not.",
+   "text": [
+    "The strain held 80% of synthetic yield in two field seasons, and it is ours. That is the good part. We have no plant, no approval and nobody who can put a bag in a farmer's shed. A big company can buy those three. It cannot buy our four years, unless we sell them. On approval, I am worried. We selected the strain, but one step in its history looks like editing on paper, and the agency noticed. It may ask for an extra review. A pilot costs us nothing and would settle it. If we file without one, I would assume we lose a round."
+   ],
+   "facts": [
+    {
+     "id": "tech.strain",
+     "text": "We own the strain: 80% of synthetic yield over two seasons"
+    },
+    {
+     "id": "tech.route",
+     "text": "The approval route may take an extra round: without a pilot first, assume we lose one",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 2,
+   "variant": "route_normal",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: the agency.",
+   "text": [
+    "The agency's questions were about labelling. If our file is in, I expect no trouble. If it is not, a file opened this round would probably clear this round.",
+    {
+     "if": "rival_on_path",
+     "text": "An established company was at the same meeting, with six people to our two. They have the lawyers and the farmers. From their questions, I do not think they have a strain."
+    },
+    "The strain still loses strength after nine months in storage. It matters once we sell, not before."
+   ],
+   "facts": [
+    {
+     "id": "tech.file",
+     "text": "A file opened this round would probably clear this round",
+     "key": true
+    },
+    {
+     "if": "rival_on_path",
+     "id": "tech.rival",
+     "text": "An established company wants this market and does not seem to have a strain"
+    },
+    {
+     "id": "tech.shelf",
+     "text": "The strain loses strength after nine months in storage"
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 2,
+   "variant": "route_slow",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: the agency.",
+   "text": [
+    "The agency wants another season of field data on how long the strain stays in soil. Without a pilot, a file opened this round clears in 2037. A pilot this round and a file in 2037 gets us there on the same date, and tells us about the market too.",
+    {
+     "if": "rival_on_path",
+     "text": "An established company was at the same meeting, with six people to our two. From their questions, I do not think they have a strain."
+    }
+   ],
+   "facts": [
+    {
+     "id": "tech.file",
+     "text": "Without pilot data, a file opened this round clears only in 2037",
+     "key": true
+    },
+    {
+     "if": "rival_on_path",
+     "id": "tech.rival",
+     "text": "An established company wants this market and does not seem to have a strain"
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 3,
+   "variant": "one",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: what the strain cannot do.",
+   "text": [
+    "The strain works. It has worked for eight years. It cannot approve itself, brew itself or drive itself to a farm. If one of those is missing, money can still fix it this round, and the lab cannot. A partner fills a gap for a token and a share of what we earn. Be careful with approval: without a pilot, a file opened now may clear too late. I would rather own part of something farmers use than all of something they never saw."
+   ],
+   "facts": [
+    {
+     "id": "tech.gaps",
+     "text": "A missing plant or channel can still be bought this round; an approval may clear too late",
+     "key": true
+    },
+    {
+     "id": "tech.partner",
+     "text": "A partner fills a gap this round, for a token and a share of what we earn"
+    }
+   ]
+  },
+  {
+   "seat": "ops",
+   "round": 1,
+   "variant": "one",
+   "title": "Re: where we brew it.",
+   "text": [
+    "We have a strain and a 200-litre tank. Three ways to get a real plant. Build one: four tokens of our seven, and it is ours. Rent a line: two tokens, ready at once, covers this round and the next. There are three lines in the region and others want them. Or use a partner's plant: one token and 15% of what we earn, and it still has to be made ready. If we build, the plant can earn a token a round making other people's products. It cannot do that and stand ready for ours.",
+    {
+     "if": "event_line",
+     "text": "[EVENT LINE]"
+    }
+   ],
+   "facts": [
+    {
+     "id": "ops.options",
+     "text": "A plant costs four tokens to build, two to rent for two rounds, or one and 15% with a partner",
+     "key": true
+    },
+    {
+     "id": "ops.slots",
+     "text": "There are three rental lines in the region, and others want them"
+    },
+    {
+     "id": "ops.job",
+     "text": "A plant of ours earns on a day job or stands ready for us, not both"
+    },
+    {
+     "if": "event_line",
+     "id": "ops.event",
+     "text": "[EVENT LINE]"
+    }
+   ]
+  },
+  {
+   "seat": "ops",
+   "round": 2,
+   "variant": "one",
+   "title": "Re: capacity and sugar.",
+   "text": [
+    "Whatever we brew in, it runs on sugar.",
+    "[CROP_PLANTS] crop-fed plants are running or being built in the region.",
+    {
+     "if": "crowd_next",
+     "text": "One more and the sugar price goes up for all of us, by about one token a round each."
+    },
+    {
+     "if": "crowd_far",
+     "text": "[CROP_GAP] more and the sugar price goes up for all of us, by about one token a round each."
+    },
+    {
+     "if": "crowd_reached",
+     "text": "That is enough: the sugar price goes up for all of us, by about one token a round each."
+    },
+    "If the harvest fails, we pay again. If we rented in 2029, the line goes back at the end of this round unless we renew. If we own a plant, choose now: a day job earns a token a round, keeping it warm costs a token to switch and a token each round, and only the warm one is ready on the day.",
+    {
+     "if": "event_line",
+     "text": "[EVENT LINE]"
+    }
+   ],
+   "facts": [
+    {
+     "id": "ops.crowd",
+     "text": "[CROP_PLANTS] crop-fed plants in the region; at [CROP_THRESHOLD], each pays about one token a round more"
+    },
+    {
+     "id": "ops.rent",
+     "text": "A line rented in 2029 goes back at the end of this round unless we renew",
+     "key": true
+    },
+    {
+     "id": "ops.warm",
+     "text": "A plant on a day job earns, but only a warm one is ready on the day"
+    },
+    {
+     "if": "event_line",
+     "id": "ops.event",
+     "text": "[EVENT LINE]"
+    }
+   ]
+  },
+  {
+   "seat": "ops",
+   "round": 3,
+   "variant": "one",
+   "title": "Re: ready means ready today.",
+   "text": [
+    "If gas goes this round, whatever we have at the end of the round is what we serve with. A rented line is ready. Our own plant is ready only if it is warm or standing idle for us. A partner's plant is ready only if we paid to make it so. A plant on a day job serves late, for about a third of the price. Please check which of these we are before we spend on anything else."
+   ],
+   "facts": [
+    {
+     "id": "ops.state",
+     "text": "A rented line is ready; our own or a partner's plant must be made ready",
+     "key": true
+    },
+    {
+     "id": "ops.late",
+     "text": "A plant on a day job serves late, for about a third of the price"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 1,
+   "variant": "band_early",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: farmers are asking.",
+   "text": [
+    "Three cooperatives called this month, and we called none of them. They want to know what we could deliver if gas jumps. The biggest one's chair thinks a gas shock before the end of the decade is probably coming, and she buys fertilizer for nine thousand farms.",
+    {
+     "if": "rival_on_path",
+     "text": "(An established company is courting the same cooperatives. They bring better biscuits.)"
+    },
+    "Nobody holds a contract for nitrogen, because nobody has built the market. We could. It takes a token this round and a token next round, by the same team. It makes the market half as big again for everyone who serves it, and the builder holds the first contract."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "A gas shock before the end of the decade is probably coming",
+     "key": true
+    },
+    {
+     "id": "market.make",
+     "text": "A token now and a token next round build the market, and the builder holds the first contract"
+    },
+    {
+     "if": "rival_on_path",
+     "id": "market.rival",
+     "text": "An established company is courting the same cooperatives"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 1,
+   "variant": "band_late",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: farmers are polite.",
+   "text": [
+    "I visited four cooperatives. They liked the strain, thanked me for coming and asked about the price of diesel. Gas is cheap and storage is full. The biggest one's chair thinks a real shock before 2037 is unlikely.",
+    {
+     "if": "rival_on_path",
+     "text": "(An established company is courting the same cooperatives. They bring better biscuits.)"
+    },
+    "Nobody holds a contract for nitrogen, because nobody has built the market. We could. It takes a token this round and a token next round, by the same team. It makes the market half as big again for everyone who serves it, and the builder holds the first contract. In a quiet market nobody will race us for it."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "A real gas shock before 2037 is unlikely",
+     "key": true
+    },
+    {
+     "id": "market.make",
+     "text": "A token now and a token next round build the market, and nobody is racing us"
+    },
+    {
+     "if": "rival_on_path",
+     "id": "market.rival",
+     "text": "An established company is courting the same cooperatives"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 2,
+   "variant": "band_early",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: they are asking for dates.",
+   "text": [
+    "The cooperatives have stopped asking whether and started asking when. The biggest one's chair calls a gas shock more likely than not this round.",
+    {
+     "if": "rival_has_channel",
+     "text": "An established company already sells to the same farms. They have the route and we have the strain: that is either a fight or a deal."
+    },
+    {
+     "if": "rival_quiet",
+     "text": "The other company after this market has gone quiet, and still has no route to the farms."
+    },
+    "If we started building the market in 2029, the second token this round finishes it and gives us the contract. If we did not, starting now takes until 2037."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "A gas shock is more likely than not this round"
+    },
+    {
+     "id": "market.finish",
+     "text": "A market started in 2029 must be finished this round, or it starts again from zero",
+     "key": true
+    },
+    {
+     "if": "rival_has_channel",
+     "id": "market.rival",
+     "text": "An established company has the route to farms; we have the strain"
+    },
+    {
+     "if": "rival_quiet",
+     "id": "market.rival",
+     "text": "The other company after this market has no route to the farms"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 2,
+   "variant": "band_late",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: still polite.",
+   "text": [
+    "Gas eased again. The cooperatives moved us from the main agenda to any other business. The biggest one's chair says a shock before 2037 is probably not coming.",
+    {
+     "if": "rival_has_channel",
+     "text": "An established company already sells to the same farms. They have the route and we have the strain: in a slow market, a deal costs less than a fight."
+    },
+    {
+     "if": "rival_quiet",
+     "text": "The other company after this market has gone quiet, and still has no route to the farms."
+    },
+    "If we started building the market in 2029, the second token this round finishes it. The contract then pays two tokens a round while everyone waits."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "A gas shock this round is unlikely"
+    },
+    {
+     "id": "market.finish",
+     "text": "A market started in 2029 must be finished this round; the contract then pays while we wait",
+     "key": true
+    },
+    {
+     "if": "rival_has_channel",
+     "id": "market.rival",
+     "text": "An established company has the route to farms; we have the strain"
+    },
+    {
+     "if": "rival_quiet",
+     "id": "market.rival",
+     "text": "The other company after this market has no route to the farms"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 2,
+   "variant": "landed",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: gas went, and where were we?",
+   "text": [
+    "The shock came in 2029. Farmers paid whoever could deliver. There is one payment left: anyone complete by the end of this round shares about a third of what the first ones shared. After that, nitrogen owes us nothing new. The strain also protects crops, and the food market has not paid yet unless the wall says otherwise. Changing course costs two tokens, once, and is closed to us if we took foundation money."
+   ],
+   "facts": [
+    {
+     "id": "market.late",
+     "text": "Complete by the end of this round, we still share about a third; after that, nothing new",
+     "key": true
+    },
+    {
+     "id": "market.turn",
+     "text": "We can turn to food for two tokens, once, unless we took foundation money"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 3,
+   "variant": "landed",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: after the shock.",
+   "text": [
+    "Farmers remember who delivered, and they are signing for years with those companies. If gas went in 2033 and we missed it, being complete by the end of this round still earns a share of the late money, about a third. If it went in 2029, that door has closed."
+   ],
+   "facts": [
+    {
+     "id": "market.after",
+     "text": "If gas went in 2033, being complete this round still pays; if it went in 2029, it does not",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 3,
+   "variant": "not_landed",
+   "paths": [
+    "P3"
+   ],
+   "title": "Re: last round before 2040.",
+   "text": [
+    "Still no shock. The cooperatives think it is a matter of when, and so do I. If it comes this round, the full price goes to whoever is complete and ready. If it does not, the 2040 settlement pays about 40% of full price to whoever is complete, ready or not. Being complete pays either way. Being almost complete pays nothing."
+   ],
+   "facts": [
+    {
+     "id": "market.finish",
+     "text": "Being complete pays either way: full price if gas goes, about 40% in 2040 if it does not",
+     "key": true
+    },
+    {
+     "id": "market.almost",
+     "text": "Being almost complete pays nothing"
+    }
+   ]
+  },
+  {
+   "seat": "finance",
+   "round": 1,
+   "variant": "one",
+   "title": "Re: seven tokens and four offers.",
+   "text": [
+    "We have about €175m, seven tokens, and a list of things that cost more than that. Four people will give us money. Venture capital: five tokens, and we owe six and a half. If we have no plant by the end of 2033, they take control and 30% of what we earn. A corporate partner: three tokens, 15% of every payment, and no alliance with another team. A public grant: three tokens, a round late, and our plant stays in Europe. A foundation: two tokens, and we can never change course. We owe all of it back in 2040."
+   ],
+   "facts": [
+    {
+     "id": "finance.vc",
+     "text": "Venture money costs more than it gives, and takes control if we have no plant by the end of 2033",
+     "key": true
+    },
+    {
+     "id": "finance.corp",
+     "text": "Corporate money takes 15% of every payment and forbids a team alliance"
+    },
+    {
+     "id": "finance.grant",
+     "text": "A grant arrives a round late and keeps our plant in Europe"
+    }
+   ]
+  },
+  {
+   "seat": "finance",
+   "round": 2,
+   "variant": "one",
+   "title": "Re: what the money wants.",
+   "text": [
+    "Check whose money we took before we vote on anything. If it was venture money, a plant has to be in place by the end of this round. Built, rented or a partner's all count. If it was corporate money, an alliance with another team is off the table. If we have raised nothing, ask what the next token is for. Raising money feels like progress. It goes on the debt side in 2040, whether or not the shock comes."
+   ],
+   "facts": [
+    {
+     "id": "finance.control",
+     "text": "With venture money, a plant must be in place by the end of this round: built, rented or a partner's",
+     "key": true
+    },
+    {
+     "id": "finance.debt",
+     "text": "Money raised is owed back in 2040, whether or not the shock comes"
+    }
+   ]
+  },
+  {
+   "seat": "finance",
+   "round": 3,
+   "variant": "one",
+   "title": "Re: the 2040 numbers.",
+   "text": [
+    "One line decides this: what we have in 2040, minus what we started with, minus everything we owe. Money raised this round and not used is worth nothing. If one last piece makes us complete, buy it: a complete company gets paid in 2040 even if gas never moves. If we are two pieces short, stop spending."
+   ],
+   "facts": [
+    {
+     "id": "finance.net",
+     "text": "2040 value is what we hold, minus our start, minus everything we owe"
+    },
+    {
+     "id": "finance.last",
+     "text": "One missing piece is worth buying; two missing pieces are not",
+     "key": true
+    }
+   ]
+  }
+ ]
+}

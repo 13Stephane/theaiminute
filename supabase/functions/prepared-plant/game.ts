@@ -5,6 +5,8 @@
 // storage: every answer is recomputed, so any round can be replayed and must
 // come out the same.
 
+import { teamRecap, wallRecap } from "./recap.ts";
+import { allianceNote, allyNote, bidNote, leanNote, leanSize, pathwayNote, plantNotes, stanceNote } from "./explain.ts";
 import { type Action, eventOddsMod, type Key, type Policy, type RoundCtx, type Rules, STEPS, type Team, World } from "./engine.ts";
 import { Bot, genesFor, type Level } from "./bots.ts";
 import { Mulberry32 } from "./prng.ts";
@@ -112,6 +114,7 @@ export type TeamRow = {
   company: string;
   size: number;
   ord: number;
+  paths?: string[] | null; // the pathways this room offers the team; none set: all of the company's
   path: string | null;
   stance: string | null;
   sealed_at: string | null;
@@ -284,7 +287,7 @@ export function replay(rules: Rules, b: Bundle, upto: Progress, keep = true): Re
       const a = toActions(rules, teams, t, s.cards);
       acts[s.round] = Array.isArray(a) ? a : [];
     }
-    return t.bot ? new Bot(t.company, genesFor(rules, t.company, t.bot, b.room.seed, t.ord), "bot-" + t.bot) : new LivePolicy(t.path!, t.stance!, acts, subs, ids);
+    return t.bot ? new Bot(t.company, { ...genesFor(rules, t.company, t.bot, b.room.seed, t.ord), path: t.path! }, "bot-" + t.bot) : new LivePolicy(t.path!, t.stance!, acts, subs, ids);
   });
   const w = new World(teams.map((t, i) => [t.company, pols[i]]), rules, new Mulberry32(b.room.seed));
   const adjust = (round: number, after: number) => {
@@ -393,7 +396,7 @@ export function wallMoves(rules: Rules, teams: TeamRow[], a: World, b: World, r:
     if (x.s_loc === "foreign" && y.s_loc === null) out.push(`${name(i)} loses its plant abroad`);
     if (x.s_loc === "eu" && y.s_loc === "us") out.push(`${name(i)} moves its plant to the US`);
     if (!(y.pivoted && !x.pivoted) && x.comp.A !== "own" && y.comp.A === "own") approval.push(name(i));
-    for (const src of y.raises.slice(x.raises.length)) out.push(`${name(i)} raises money: ${SOURCE_NAMES[src].toLowerCase()}`);
+    for (const src of y.raises.slice(x.raises.length)) out.push(`${name(i)} raises money: ${src === "vc" ? "VC" : SOURCE_NAMES[src].toLowerCase()}`);
     for (const [n, rr] of Object.entries(y.mm_start)) if (rr === r && x.mm_start[n] !== r) starts[n] = (starts[n] ?? 0) + 1;
     if (y.ally !== null && y.ally !== x.ally && i < y.ally) out.push(`${name(i)} and ${name(y.ally)} ally`);
   });
@@ -432,6 +435,19 @@ function header(rules: Rules, b: Bundle, w: World | null) {
     events: w ? w.events : [],
     steps: STEPS,
   };
+}
+
+// The pause after rounds 1 and 2: two questions each table answers aloud.
+// Nothing is typed, sent or stored. It informs and never blocks: the
+// facilitator can open the next round at any time. It counts from the moment
+// the round's last step was applied, so every screen shows the same time.
+export const PAUSE_SECONDS = 120;
+export const PAUSE_QUESTIONS = ["What did one of us know that didn't reach the decision?", "What will the next lead do differently?"];
+export function pauseOf(b: Bundle): { until: string; questions: string[] } | null {
+  const { phase, round } = b.room;
+  if (phase !== "resolved" || round >= 3) return null;
+  const end = b.log.findLast((l) => l.kind === "step" && l.data.round === round && l.data.step === STEPS[STEPS.length - 1]);
+  return end ? { until: new Date(new Date(end.at).getTime() + PAUSE_SECONDS * 1000).toISOString(), questions: PAUSE_QUESTIONS } : null;
 }
 
 // The wall's view. Never a hidden band, a sealed pathway, a stance, a memo, a
@@ -484,6 +500,10 @@ export function wallView(rules: Rules, b: Bundle) {
     })),
     moves,
     movesYear,
+    // between rounds: what the round did, with counts of teams paid and never names
+    recap: w && b.room.phase === "resolved" ? wallRecap(rules, w, b.room.round) : null,
+    pause: pauseOf(b),
+    lean: leanNote(rules),
     feedstock: { users: cropUsers, threshold: rules.params.crowd_threshold },
     rentals: w
       ? {
@@ -548,7 +568,7 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
   const testCost = t.kind === "spin" ? P.test_cost_spin : P.test_cost_inc;
   add({
     id: "Test", card: "Test", label: "Test", cost: testCost ? String(testCost) : "Free", pick: null, targets: [],
-    note: `Is ${andList(t.needs.map((n) => NEED_SHORT[n].toLowerCase())) || "your market"} early or late? The slip comes at the end of the round.`,
+    note: `Is ${andList(t.needs.map((n) => NEED_SHORT[n].toLowerCase())) || "your market"} early or late? ${leanSize(rules)[0].toUpperCase() + leanSize(rules).slice(1)}. The slip comes at the end of the round.`,
     off: t.tested ? "Already tested this pathway" : poor(testCost) ? "Not enough tokens" : null,
   });
   add({
@@ -557,21 +577,21 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
     off: poor(P.scout_cost) ? "Not enough tokens" : null,
   });
 
-  const bidTo: Target[] = w.holders.filter((n) => !(n in w.landed)).map((n) => ({ id: n, label: `${NEED_SHORT[n]} · ${MANDATE_HOLDERS[n] ?? "market"}` }));
+  const bidTo: Target[] = w.holders.filter((n) => t.needs.includes(n) && !(n in w.landed)).map((n) => ({ id: n, label: `${NEED_SHORT[n]} · ${MANDATE_HOLDERS[n] ?? "market"}` }));
   const canS = builds.some((x) => x.id === "S") || rents.some((x) => x.id === "S");
   add({
     id: "Bid", card: "Bid", label: "Bid", cost: "Bid", pick: "need", targets: bidTo, amount: { max: Math.max(0, Math.floor(t.tokens)) },
-    note: w.eu_S(t, r) ? "Highest sealed bid wins the contract" : "Counts only with an EU plant by the bids step",
-    off: P.one_contract && Object.keys(t.contract).length ? "You already hold a contract" : !bidTo.length ? "No mandate holder to bid to yet" : !w.eu_S(t, r) && !canS ? "Needs a plant in the EU" : null,
+    note: bidNote(rules, w.eu_S(t, r)),
+    off: P.one_contract && Object.keys(t.contract).length ? "You already hold a contract" : !bidTo.length ? (t.needs.every((n) => n in w.landed) ? "What you serve has already landed" : "No buyer yet for what you serve") : !w.eu_S(t, r) && !canS ? "Needs a plant in the EU" : null,
   });
 
-  const allyBoard: Target[] = BOARD.filter((k) => t.comp[k as Key] === null && w.legal(t, ["Ally", k])).map((k) => ({ id: k, label: `${COMP_NAMES[k]} · board firm`, cost: P.ally_board_cost }));
+  const allyBoard: Target[] = BOARD.filter((k) => t.comp[k as Key] === null && w.legal(t, ["Ally", k])).map((k) => ({ id: k, label: `${COMP_NAMES[k]} · board partner`, cost: P.ally_board_cost }));
   const allyTeam: Target[] = w.legal(t, ["Ally", 0]) && !t.corp && t.ally === null
     ? w.teams.filter((o) => o.i !== i && !o.failed && o.ally === null && !o.corp).map((o) => ({ id: teams[o.i].id, label: teams[o.i].name, cost: 0 }))
     : [];
   add({
     id: "Ally", card: "Ally", label: "Ally", cost: costLabel([...allyBoard, ...allyTeam].map((x) => x.cost!)), pick: "ally", targets: [...allyBoard, ...allyTeam],
-    note: t.ally !== null ? `Allied with ${teams[t.ally].name}` : `A board firm costs ${P.ally_board_cost} and a cut of what you earn; a team alliance shares the payout`,
+    note: t.ally !== null ? `Allied with ${teams[t.ally].name}` : allyNote(rules, t),
     off: t.stance === "ARC" || t.stance === "DIS" ? `Not open to ${stance}` : ![...allyBoard, ...allyTeam].length ? "Nothing to ally for" : null,
   });
 
@@ -579,7 +599,7 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
     .map((n) => ({ id: n, label: `${NEED_SHORT[n]} · ${(co.mm_one ?? []).includes(n) || t.mm_start[n] === r - 1 ? "creates it now" : "round 1 of 2"} · pool ${num(rules.needs[n].D)} to ${num(rules.needs[n].D * (1 + P.mm_pool_growth))}`, cost: P.mm_cost }));
   add({
     id: "Market", card: "Market", label: "Make the market", cost: String(P.mm_cost), pick: "need", targets: mk,
-    note: "Two rounds in a row by the same team make a market. Its pool grows for every team that serves it, and the maker holds the contract",
+    note: "Two rounds in a row by the same team make a market. Its pool grows for every team that serves it. The maker holds the contract, but only if its pathway serves that need",
     off: !mk.length ? "Every need has a holder" : poor(P.mm_cost) ? "Not enough tokens" : null,
   });
 
@@ -587,7 +607,7 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
   add({
     id: "Ready", card: "Ready", label: "Ready", cost: String(readyCost), pick: null, targets: [],
     note: P.carry_warm
-      ? `A warm plant is ready to serve the day a need lands. It gives up its day job and costs ${P.carry_warm} a year to keep warm`
+      ? `A warm plant is ready to serve the day a need lands. It gives up its day job and costs ${P.carry_warm} a round to keep warm`
       : "A warm plant is ready to serve the day a need lands",
     off: t.comp.S === "rent" ? "A rented plant is already ready" : t.comp.S === "own" && t.s_state === "warm" ? "Your plant is already warm"
       : t.comp.S === "ally" && t.ally_s_warm ? "Your partner's plant is already warm" : t.comp.S === null && !builds.some((x) => x.id === "S") ? "No plant to ready" : poor(readyCost) ? "Not enough tokens" : null,
@@ -618,7 +638,7 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
 
 // One team's view: the wall, plus its own private state. Slips (Test, Scout)
 // are those of the last round fully resolved: they go out at the end of a round.
-export function teamView(rules: Rules, b: Bundle, teamId: string) {
+export function teamView(rules: Rules, b: Bundle, teamId: string, seat: string | null = null) {
   const teams = [...b.teams].sort((x, y) => x.ord - y.ord);
   const i = teams.findIndex((t) => t.id === teamId), me = teams[i];
   const pr = progressOf(b.room);
@@ -641,6 +661,7 @@ export function teamView(rules: Rules, b: Bundle, teamId: string) {
       size: me.size,
       seats: seatsFor(me.size),
       lead: leadFor(me.size, r),
+      nextLead: r >= 1 && r < 3 ? leadFor(me.size, r + 1) : null,
       joined: b.seats.filter((s) => s.team_id === teamId).map((s) => s.seat),
       sealed: !!me.sealed_at,
       path: t?.path ?? me.path,
@@ -679,22 +700,27 @@ export function teamView(rules: Rules, b: Bundle, teamId: string) {
           }),
         }
         : null,
+      // the last round fully resolved, for this team only
+      recap: slipAt.round >= 1 ? teamRecap(rules, b, i, slipAt.round) : null,
       submission: own(b.submissions)[0] ?? null,
-      estimates: own(b.estimates),
-      taps: own(b.taps),
+      // a phone gets its own seat's answers and the team's estimate, never a teammate's
+      estimates: own(b.estimates).filter((x) => x.seat === "team" || x.seat === seat),
+      taps: own(b.taps).filter((x) => x.seat === seat),
       // a 3-player team has no Finance seat: Market and policy reads Finance's memo
-      memos: memoOpen ? own(b.memos).map((m) => ({ ...m, reader: seatsFor(me.size).includes(m.seat) ? m.seat : "market" })) : [],
+      // a phone gets the memos its own seat reads
+      memos: memoOpen ? own(b.memos).map((m) => ({ ...m, reader: seatsFor(me.size).includes(m.seat) ? m.seat : "market" })).filter((m) => m.reader === seat) : [],
       // at lock, the lead ticks which memo facts the decision used
-      facts: (b.room.phase === "locked" || b.room.phase === "resolving") && b.room.applied <= STEPS.indexOf("shocks")
+      facts: (b.room.phase === "locked" || b.room.phase === "resolving") && b.room.applied <= STEPS.indexOf("shocks") && seat === leadFor(me.size, r)
         ? own(b.memos).flatMap((m) => m.facts.map((f) => ({ ...f, seat: m.seat })))
         : [],
       tabled: Object.fromEntries(own(b.tabled).map((x) => [x.seat, x.cards])),
       hand: w && t && b.room.phase === "plan" ? hand(rules, w, i, teams, r) : [],
       stanceName: me.stance ? STANCE_NAMES[me.stance] : null,
       choices: {
-        pathways: rules.companies[me.company].nat.map((p) => ({ id: p, name: rules.pathways[p].name, needs: rules.pathways[p].needs.map((n) => NEED_SHORT[n]) })),
-        stances: rules.stances.map((x) => ({ id: x, name: STANCE_NAMES[x] })),
+        pathways: (me.paths ?? rules.companies[me.company].nat).map((p) => ({ id: p, name: rules.pathways[p].name, needs: rules.pathways[p].needs.map((n) => NEED_SHORT[n]), note: pathwayNote(rules, me.company, p, NEED_SHORT) })),
+        stances: rules.stances.map((x) => ({ id: x, name: STANCE_NAMES[x], ...stanceNote(rules, me.company, me.paths ?? rules.companies[me.company].nat, x) })),
       },
+      notes: t ? { plant: plantNotes(rules, t.path), alliance: allianceNote } : null,
       years: YEARS,
     },
   };
@@ -726,6 +752,27 @@ export function flags(rules: Rules, b: Bundle, w: World | null): string[] {
     });
   }
   return out;
+}
+
+// What still closes when the dice roll, by seat: the three answers, and from the
+// lead the team estimate and the memo facts.
+export function missingAnswers(b: Bundle): { team: string; seat: string; what: string[] }[] {
+  const { round: r, phase, applied } = b.room;
+  if ((phase !== "locked" && phase !== "resolving") || applied > STEPS.indexOf("shocks")) return [];
+  const mine = <T extends { team_id: string; round: number }>(xs: T[], id: string) => xs.filter((x) => x.team_id === id && x.round === r);
+  return [...b.teams].sort((x, y) => x.ord - y.ord).filter((t) => !t.bot).flatMap((t) =>
+    seatsFor(t.size).map((seat) => {
+      const what: string[] = [];
+      if (!mine(b.taps, t.id).some((x) => x.seat === seat)) what.push("the three answers");
+      if (seat === leadFor(t.size, r)) {
+        const e = mine(b.estimates, t.id).find((x) => x.seat === "team");
+        if (!e) what.push("the team estimate");
+        if (!e?.facts.length && mine(b.memos, t.id).some((m) => m.facts.length)) what.push("the memo facts");
+      }
+      if (what.length && !b.seats.some((s) => s.team_id === t.id && s.seat === seat)) what.push("no phone joined");
+      return { team: t.id, seat, what };
+    }).filter((x) => x.what.length)
+  );
 }
 
 // The facilitator's view: everything, including hidden bands, sealed
@@ -776,6 +823,7 @@ export function consoleView(rules: Rules, b: Bundle, codes: { room: string; team
     overrides: overridesOf(b),
     flags: flags(rules, b, w),
     stepLog,
+    missing: missingAnswers(b),
     names: { stances: STANCE_NAMES, comps: COMP_NAMES, needs: NEED_SHORT, sources: SOURCE_NAMES, seats: SEAT_NAMES, pathways: Object.fromEntries(Object.entries(rules.pathways).map(([k, v]) => [k, v.name])) },
     companies: Object.fromEntries(Object.entries(rules.companies).map(([k, v]) => [k, { kind: v.kind, nat: v.nat }])),
     results: w && pr.reckoned ? w.results().map((x, i) => ({ team: teams[i].id, value: x.value, ok: x.ok })) : null,

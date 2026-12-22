@@ -358,13 +358,13 @@ class World:
                 t.log[r - 1].append('Allied')
                 o.log[r - 1].append('AlliedWith')
 
-        # bids
+        # bids: only for a need the team's pathway serves
         bids = {}
         for t in alive:
             for a in choices[t.i]:
                 if a[0] == 'Bid':
                     n, amt = a[1], a[2]
-                    if n in self.holders and n not in self.landed and n not in t.contract and self.eu_S(t, r) and t.tokens >= amt \
+                    if n in t.needs and n in self.holders and n not in self.landed and n not in t.contract and self.eu_S(t, r) and t.tokens >= amt \
                             and not (P['one_contract'] and t.contract):
                         bids.setdefault(n, []).append((amt, rng.random(), t))
         for n, lst in bids.items():
@@ -375,7 +375,7 @@ class World:
             w.acted_public = True
             w.log[r - 1].append('WonBid')
 
-        # make the market
+        # make the market: the maker holds its contract only if its pathway serves the need
         for t in alive:
             for a in choices[t.i]:
                 if a[0] == 'Market':
@@ -388,7 +388,7 @@ class World:
                     if one or (t.mm_start.get(n) == r - 1):
                         self.holders.add(n)
                         self.created.add(n)
-                        if not (P['one_contract'] and t.contract):
+                        if n in t.needs and not (P['one_contract'] and t.contract):
                             t.contract[n] = r
                         t.log[r - 1].append('MarketMade')
                     else:

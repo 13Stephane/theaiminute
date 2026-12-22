@@ -49,4 +49,12 @@ export class MemPlantDb implements Db {
     }
     return Promise.resolve(n);
   }
+  remove(t: Table, where: Row) {
+    if (!Object.keys(where).length) throw new Error("remove needs a key");
+    const gone = this.rows(t).filter((r) => this.matches(r, where));
+    this.tables[t] = this.rows(t).filter((r) => !gone.includes(r));
+    // on delete cascade from rooms
+    if (t === "rooms") for (const r of gone) for (const k of Object.keys(this.tables)) this.tables[k] = this.tables[k].filter((x) => x.room_id !== r.id);
+    return Promise.resolve(gone.length);
+  }
 }

@@ -29,6 +29,12 @@ function supabaseDb(url: string, serviceKey: string): Db {
       const rows = must(await from(t).update(patch).match(where as Record<string, string>).select(KEYS[t][0]));
       return (rows ?? []).length;
     },
+    // deleting a room takes its rows in every other table with it (on delete cascade)
+    async remove(t, where) {
+      if (!Object.keys(where).length) throw new Error("remove needs a key");
+      const rows = must(await from(t).delete().match(where as Record<string, string>).select(KEYS[t][0]));
+      return (rows ?? []).length;
+    },
   };
 }
 

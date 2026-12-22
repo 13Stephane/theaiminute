@@ -3,9 +3,12 @@
 //
 // GET  /api/health
 // GET  /api/rooms                      facilitator: every room, with its codes
-// GET  /api/state[?room=<id>]          role-filtered: wall, team or console
+// GET  /api/state[?room=<id>][&seat=]  role-filtered: wall, team or console. A phone names its seat and gets
+//                                      that seat's estimate and taps, never a teammate's. The team code is shared,
+//                                      so this keeps answers off other phones; it does not prove who is asking.
 // GET  /api/debrief?room=<id>[&runs=n] facilitator, after the reckoning
-// POST /api/room/create                facilitator {name, seed?, plan_minutes?, teams:[{id,name,company,size,bot?}]}
+// POST /api/room/create                facilitator {name, seed?, plan_minutes?, fix_paths?, teams:[{id,name,company,size,bot?}]}
+//                                      fix_paths: teams choose only among pathways on which every seat has a memo
 //                                      bot: "novice" | "solid" | "strong" makes a bot table: it seals at once and plays itself
 // POST /api/room/join                  team {seat, device}
 // POST /api/team/seal                  team {path, stance}, in setup only
@@ -19,6 +22,9 @@
 // POST /api/console/roll               facilitator {room, expect}: the shocks step, with its dice
 // POST /api/console/override           facilitator {room, team, tokens, reason}
 // POST /api/console/replay             facilitator {room, round, rewind?}
+// POST /api/console/delete-seat        facilitator {room, team, seat}: one player's estimates, taps, tabled cards and
+//                                      device; the team's moves, its team estimate and its result stay
+// POST /api/console/delete-room        facilitator {room, confirm: <the room id>}: the room and everything in it
 //
 // Codes, as in Six Moves: x-code carries the facilitator code (a secret of its
 // own) or a room code; x-team carries a team code. A room code alone is the
@@ -58,13 +64,14 @@ import {
 } from "./game.ts";
 import { genesFor, type Level, LEVELS } from "./bots.ts";
 import RULES_JSON from "./rules.json" with { type: "json" };
-import { dealTeam } from "./memos.ts";
+import { dealTeam, memoPaths } from "./memos.ts";
 import { debrief, RUNS } from "./debrief.ts";
+import { mistakes } from "./mistakes.ts";
 
 export const RULES = RULES_JSON as unknown as Rules;
 
 // Shown by /api/health and on the console, to tell what is live. Raise it on every deploy.
-export const BUILD = "pp-0.5";
+export const BUILD = "pp-0.6";
 
 export type Table = "rooms" | "teams" | "seats" | "rounds" | "submissions" | "estimates" | "memo_deals" | "decision_taps" | "tabled" | "events_log";
 export type Row = Record<string, unknown>;
@@ -89,6 +96,8 @@ export interface Db {
   upsert(t: Table, row: Row): Promise<void>;
   // Returns how many rows changed.
   update(t: Table, where: Row, patch: Row): Promise<number>;
+  // Deletes the rows that match, and what hangs on them; returns how many matched. Never call it without a key.
+  remove(t: Table, where: Row): Promise<number>;
 }
 
 export type Deps = {
@@ -263,9 +272,11 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       await db.insert("rooms", room);
       for (const [ord, t] of teams.entries()) {
         const row: TeamRow = { room_id: id, id: t.id, name: String(t.name ?? t.id).slice(0, 40), company: t.company, size: t.size, ord, path: null, stance: null, sealed_at: null };
+        const paths = memoPaths(RULES, t.company);
+        if (body.fix_paths === true && paths.length < RULES.companies[t.company].nat.length) row.paths = paths;
         if (t.bot) {
           const g = genesFor(RULES, t.company, t.bot as Level, seed, ord);
-          Object.assign(row, { bot: t.bot, path: g.path, stance: g.stance, sealed_at: now });
+          Object.assign(row, { bot: t.bot, path: !row.paths || row.paths.includes(g.path) ? g.path : row.paths[0], stance: g.stance, sealed_at: now });
         }
         await db.insert("teams", row);
       }
@@ -280,9 +291,14 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
     // ---- the views
     if (route === "GET /api/state") {
-      if (isF) return reply({ role: "facilitator", ...consoleView(RULES, withBots(RULES, b), await codesOf(deps.pepper, b)) });
+      if (isF) {
+        const all = withBots(RULES, b);
+        // what to ask each team in the debrief: here only, never on the wall, the phones or the projected debrief
+        const asks = room.phase === "done" ? mistakes(RULES, all) : [];
+        return reply({ role: "facilitator", ...consoleView(RULES, all, await codesOf(deps.pepper, b)), mistakes: asks });
+      }
       if (who.role === "wall") return reply({ role: "wall", ...wallView(RULES, b) });
-      return reply({ role: "team", ...teamView(RULES, b, who.team) });
+      return reply({ role: "team", ...teamView(RULES, b, who.team, url.searchParams.get("seat")) });
     }
     if (route === "GET /api/debrief") {
       onlyF();
@@ -320,7 +336,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       const t = myTeam();
       if (room.phase !== "setup") fail(409, "Pathways are sealed before round 1 opens.");
       const co = RULES.companies[t.company];
-      if (!co.nat.includes(String(body.path))) fail(400, "Pick one of the company's pathways.");
+      if (!(t.paths ?? co.nat).includes(String(body.path))) fail(400, t.paths ? "This room fixes your pathway." : "Pick one of the company's pathways.");
       if (!RULES.stances.includes(String(body.stance))) fail(400, "Pick a stance.");
       await db.update("teams", { room_id: room.id, id: t.id }, { path: body.path, stance: body.stance, sealed_at: now });
       await log(db, room.id, now, who.role, "seal", { team: t.id }); // the pathway stays out of the log
@@ -435,14 +451,18 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       if (room.phase !== "locked" && room.phase !== "resolving") fail(409, "Lock the round before resolving it.");
       const name = STEPS[room.applied];
       if (route === "POST /api/console/roll" && name !== "shocks") fail(409, `The next step is ${name}, not the dice.`);
-      const applied = room.applied + 1;
+      // one step, or with `through` every step up to the dice, or from there to the end of the round
+      const dice = STEPS.indexOf("shocks");
+      if (body.through && name === "shocks") fail(409, "The dice are next: roll them.");
+      const applied = body.through ? (room.applied < dice ? dice : STEPS.length) : room.applied + 1;
       const pr = { round: room.round, applied, reckoned: false };
       const { snapshots, ctx } = replay(RULES, b, pr);
       await bump(db, room, { applied, phase: applied === STEPS.length ? "resolved" : "resolving" });
       const prev = b.rounds.find((x) => x.round === room.round);
-      await db.update("rounds", { room_id: room.id, round: room.round }, { steps: [...(prev?.steps ?? []).slice(0, room.applied), snapshots[snapshots.length - 1]] });
-      await log(db, room.id, now, "facilitator", "step", { round: room.round, step: name });
-      return reply({ ok: true, step: name, dice: name === "shocks" ? ctx!.dice : undefined });
+      await db.update("rounds", { room_id: room.id, round: room.round }, { steps: [...(prev?.steps ?? []).slice(0, room.applied), ...snapshots.slice(room.applied)] });
+      const names = STEPS.slice(room.applied, applied);
+      for (const step of names) await log(db, room.id, now, "facilitator", "step", { round: room.round, step });
+      return reply({ ok: true, step: names[names.length - 1], steps: names, dice: name === "shocks" ? ctx!.dice : undefined });
     }
 
     if (route === "POST /api/console/override") {
@@ -485,6 +505,23 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         await log(db, room.id, now, "facilitator", "rewind", { round: r });
       }
       return reply({ ok: true, round: r, steps: STEPS.slice(0, n).map((s, k) => ({ step: s, same: same[k] })), same: same.every(Boolean) && stored.length === n });
+    }
+
+    // ---- deletion, as the participant notice promises
+    if (route === "POST /api/console/delete-seat") {
+      onlyF();
+      const t = myTeam(), seat = seatOf(t);
+      const mine = { room_id: room.id, team_id: t.id, seat };
+      const removed: Record<string, number> = {};
+      for (const table of ["estimates", "decision_taps", "tabled", "seats"] as const) removed[table] = await db.remove(table, mine);
+      await log(db, room.id, now, "facilitator", "delete-seat", { team: t.id, seat });
+      return reply({ ok: true, removed });
+    }
+    if (route === "POST /api/console/delete-room") {
+      onlyF();
+      if (body.confirm !== room.id) fail(400, "Confirm with the room's id. This cannot be undone.");
+      if (await db.remove("rooms", { id: room.id }) !== 1) fail(409, "The room was already gone.");
+      return reply({ ok: true, deleted: room.id });
     }
 
     return reply({ error: "Not found." }, 404);
