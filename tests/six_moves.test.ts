@@ -243,3 +243,25 @@ Deno.test("the console compares any number of teams on a case: one row and one s
   assert(section.includes("for(const t of ts)") && section.includes("pathSVG("), "one row per team");
   assert(!/palette|legend/.test(section), "no colour list to run out of");
 });
+
+Deno.test("five players: HR joins and the CEO stays CEO; three players and the cards are as before", () => {
+  const page = Deno.readTextFileSync(new URL("../artifacts/six-moves.html", import.meta.url));
+  const src = page.slice(page.indexOf("const SEATS="), page.indexOf("function teamDoc(")) ;
+  const names = page.slice(page.indexOf("function playerName("), page.indexOf("function statusOf("));
+  const seatFns = src.slice(0, src.indexOf("function seatsOf(")) + src.slice(src.indexOf("function seatsOf(")).split("\n")[0];
+  const make = new Function("settings", seatFns + "\n" + names + "; return { seatsOf, ceoOf, fiveSeats };");
+  const three = { players: ["Ann", "Bram", "Clara"], charter: { locked: true } };
+  const five = { players: ["Ann", "Bram", "Clara", "Dina", "Emil"], charter: { locked: true } };
+  const fresh = { players: ["", "", ""], charter: null };
+  for (const settings of [{}, { seats: 3 }, { seats: 5 }]) {
+    const f = make(settings);
+    assertEquals([1, 2, 3].map((r) => f.ceoOf(three, r)), ["Ann", "Bram", "Clara"], "a started team keeps the rotating CEO");
+    assertEquals([1, 2, 3].map((r) => f.ceoOf(five, r)), ["Emil", "Emil", "Emil"]);
+    assertEquals(f.seatsOf(fresh).length, (settings as { seats?: number }).seats === 5 ? 5 : 3, "three unless the console says five");
+  }
+  assertEquals(make({ seats: 5 }).seatsOf(fresh), ["CTO", "CFO", "CCO", "HR", "CEO"]);
+  assert(page.includes("players[players.length===5?4:(r-1)%3]"), "the engine names the same CEO");
+  // No card belongs to HR: the hands are the same for three and for five.
+  const role = page.slice(page.indexOf("const ROLE="), page.indexOf("const SEATS="));
+  assert(role.includes('Lead:{label:"CEO"') && !role.includes("HR"));
+});
