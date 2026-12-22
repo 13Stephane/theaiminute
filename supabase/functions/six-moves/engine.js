@@ -88,7 +88,7 @@ function effName(cs,c){const card=findCard(cs,c.id); if(card&&card.options&&c.op
 function resolveRound(cs,st0,r,turn,draw,prevTurn,players){
   const st=JSON.parse(JSON.stringify(st0)); const L=[]; const H=[];
   let P=st.P,T=st.T,R=st.R;
-  const ceoName=players?players[(r-1)%3]:null;
+  const ceoName=players?players[players.length===5?4:(r-1)%3]:null;
   // promise due
   if(prevTurn && prevTurn.promise && !prevTurn.promise.none){
     const pr=prevTurn.promise, due=turn.due||{};

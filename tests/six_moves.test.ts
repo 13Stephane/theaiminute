@@ -249,3 +249,51 @@ Deno.test("21 teams: setup and the console allow up to 24, and new teams spread 
   const n = (k: string) => teams.filter((t) => t.case === k).length;
   assertEquals([n("ptx"), n("mistral"), n("quantum")], [7, 7, 7]);
 });
+
+Deno.test("the console compares any number of teams on a case: one row and one small chart each, no shared colours", () => {
+  const page = Deno.readTextFileSync(new URL("../artifacts/six-moves.html", import.meta.url));
+  const at = page.indexOf("function pathSVG(");
+  const pathSVG = new Function(page.slice(at, page.indexOf("function debriefView(")) + "; return pathSVG;")() as (v: number[], label: string) => string;
+  const full = pathSVG([2, 2, 5, 5], "North, position by round: 2, 2, 5, 5");
+  assertEquals(full.match(/points="([^"]+)"/)?.[1].split(" ").length, 4);
+  assert(full.includes('aria-label="North, position by round: 2, 2, 5, 5"'));
+  assert(!/NaN|undefined/.test(full + pathSVG([2], "not started")), "a team that has not played still draws");
+  const section = page.slice(page.indexOf("// compare\n"), page.indexOf("// debrief notes\n"));
+  assert(section.includes("for(const t of ts)") && section.includes("pathSVG("), "one row per team");
+  assert(!/palette|legend/.test(section), "no colour list to run out of");
+});
+
+Deno.test("five players: HR joins and the CEO stays CEO; three players and the cards are as before", () => {
+  const page = Deno.readTextFileSync(new URL("../artifacts/six-moves.html", import.meta.url));
+  const src = page.slice(page.indexOf("const SEATS="), page.indexOf("function teamDoc(")) ;
+  const names = page.slice(page.indexOf("function playerName("), page.indexOf("function statusOf("));
+  const seatFns = src.slice(0, src.indexOf("function seatsOf(")) + src.slice(src.indexOf("function seatsOf(")).split("\n")[0];
+  const make = new Function("settings", seatFns + "\n" + names + "; return { seatsOf, ceoOf, fiveSeats };");
+  const three = { players: ["Ann", "Bram", "Clara"], charter: { locked: true } };
+  const five = { players: ["Ann", "Bram", "Clara", "Dina", "Emil"], charter: { locked: true } };
+  const fresh = { players: ["", "", ""], charter: null };
+  for (const settings of [{}, { seats: 3 }, { seats: 5 }]) {
+    const f = make(settings);
+    assertEquals([1, 2, 3].map((r) => f.ceoOf(three, r)), ["Ann", "Bram", "Clara"], "a started team keeps the rotating CEO");
+    assertEquals([1, 2, 3].map((r) => f.ceoOf(five, r)), ["Emil", "Emil", "Emil"]);
+    assertEquals(f.seatsOf(fresh).length, (settings as { seats?: number }).seats === 5 ? 5 : 3, "three unless the console says five");
+  }
+  assertEquals(make({ seats: 5 }).seatsOf(fresh), ["CTO", "CFO", "CCO", "HR", "CEO"]);
+  assert(page.includes("players[players.length===5?4:(r-1)%3]"), "the engine names the same CEO");
+  // No card belongs to HR: the hands are the same for three and for five.
+  const role = page.slice(page.indexOf("const ROLE="), page.indexOf("const SEATS="));
+  assert(role.includes('Lead:{label:"CEO"') && !role.includes("HR"));
+});
+
+Deno.test("five roles: HR answers the people moment, the CEO settles disagreement, and three-player wording stays", () => {
+  const page = Deno.readTextFileSync(new URL("../artifacts/six-moves.html", import.meta.url));
+  const at = page.indexOf("const GLOSS=");
+  const src = page.slice(at, page.indexOf("// ---------- team view"));
+  const words = new Function("esc", src + "; return glossaryView;")((x: string) => x) as (five: boolean) => string;
+  const three = words(false), five = words(true);
+  assert(three.includes("<dt>CEO of the round</dt>") && three.includes("the CEO of the round chooses a response") && !three.includes("<dt>HR</dt>"));
+  assert(five.includes("<dt>CEO</dt>") && five.includes("<dt>HR</dt>") && five.includes("HR chooses a response after hearing the others"));
+  assert(!five.includes("CEO of the round"), "nothing left of the rotating CEO");
+  assertEquals(page.split("fiveSeats(doc)?{roles:AI_ROLES5}:{}").length - 1, 2, "feedback, debrief and facilitator notes know HR decided");
+  assert(page.includes('five?"We disagreed, the CEO decided":"The CEO decided"'));
+});
