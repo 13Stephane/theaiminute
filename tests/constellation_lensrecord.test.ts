@@ -276,7 +276,7 @@ Deno.test("admin handler: lens actions need the admin session; 501 without a mod
 Deno.test("public: /lenses/:ticker serves the approved record or null, never a draft", async () => {
   const mem = new MemConstellation();
   const approved = new Map<string, unknown>([["AMZN", { ticker: "AMZN", version: 2, content: sampleLenses(), gate: { warnings: ["w"] } }]]);
-  const store = { ...mem.store(), approvedLenses: (t: string) => Promise.resolve((approved.get(t) as never) ?? null) };
+  const store = { ...mem.store(), publishedLenses: (t: string) => Promise.resolve((approved.get(t) as never) ?? null) };
   const get = (path: string) => handle(new Request("https://x.supabase.co/functions/v1/constellation" + path, {
     headers: { origin: "https://www.theaiminute.blog" },
   }), { store, streamModel: (() => {}) as never, fetch: (() => {}) as never, secUserAgent: UA, dev: false });

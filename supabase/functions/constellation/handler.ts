@@ -6,7 +6,7 @@
 // GET  /constellation/filings/:ticker   {snapshot, cached} + X-Device-Id
 // GET  /constellation/lookup?q=…        {query, kind, issuer, candidates} + X-Device-Id:
 //                                       SEC filers by company name or ISIN
-// GET  /constellation/lenses/:ticker     {lenses}: the curator's approved lens record, or null
+// GET  /constellation/lenses/:ticker     {lenses}: the newest lens record that passes the gate, approved or not, or null
 // GET  /constellation/ratings?tickers=A,B {ratings}: staff and customer ratings the curator entered
 // POST /constellation/ask               {ticker, question, history} + X-Device-Id
 //                                       answers as server-sent events
@@ -72,15 +72,30 @@ export interface Store {
   log(row: UsageRow): Promise<void>;
   cachedSnapshot(ticker: string, schema: string, maxAgeSeconds: number): Promise<Snapshot | null>;
   saveSnapshot(s: Snapshot): Promise<void>;
-  // The approved lens record for a ticker; never a draft.
-  approvedLenses?(ticker: string): Promise<ApprovedLenses | null>;
+  // The lens record readers see for a ticker (see pickRead).
+  publishedLenses?(ticker: string): Promise<PublishedLenses | null>;
   ratings?(tickers: string[]): Promise<PublicRating[]>;
 }
 
-export type ApprovedLenses = {
+// Approval is not required: readers get the newest version whose gate has no
+// errors. One that nobody approved carries approved_at null, and the page says so.
+// Readers see the warnings (unverified quotes, coverage gaps), not the errors.
+export type LensRow = Omit<PublishedLenses, "gate"> & { status: string; gate: { errors?: string[]; warnings?: string[] } | null };
+export function pickRead(rows: LensRow[]): PublishedLenses | null {
+  const r = rows.filter((x) => (x.status === "draft" || x.status === "approved") && x.content && x.gate?.errors?.length === 0)
+    .sort((a, b) => b.version - a.version)[0];
+  if (!r) return null;
+  return {
+    ticker: r.ticker, version: r.version, schema: r.schema, content: r.content, derived: r.derived,
+    gate: { warnings: r.gate!.warnings ?? [] }, sources: r.sources, peers: r.peers, model: r.model,
+    created_at: r.created_at, approved_at: r.status === "approved" ? r.approved_at : null,
+  };
+}
+
+export type PublishedLenses = {
   ticker: string; version: number; schema: string; content: unknown; derived: unknown;
   gate: { warnings: string[] }; sources: unknown; peers: string[]; model: string | null;
-  created_at: string; approved_at: string;
+  created_at: string; approved_at: string | null;
 };
 
 export type ModelEvent =
@@ -172,9 +187,9 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   if (req.method === "GET" && lens) {
     const t = decodeURIComponent(lens[1]).toUpperCase();
     if (!TICKER_RE.test(t)) return json(400, { error: "ticker: letters, digits, dot or hyphen" });
-    if (!deps.store.approvedLenses) return json(200, { lenses: null });
+    if (!deps.store.publishedLenses) return json(200, { lenses: null });
     try {
-      return json(200, { lenses: await deps.store.approvedLenses(t) });
+      return json(200, { lenses: await deps.store.publishedLenses(t) });
     } catch (e) {
       console.error("constellation lenses:", e);
       return json(503, { error: "lenses unavailable" });

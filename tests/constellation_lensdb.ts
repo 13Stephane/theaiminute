@@ -1,7 +1,7 @@
 // An in-memory constellation_lenses table, for the tests and the dev server.
 
 import type { LensDb, LensRow } from "../supabase/functions/admin/lenses.ts";
-import type { ApprovedLenses } from "../supabase/functions/constellation/handler.ts";
+import { type LensRow as PublicRow, pickRead, type PublishedLenses } from "../supabase/functions/constellation/handler.ts";
 
 const clone = <T>(x: T): T => structuredClone(x);
 
@@ -40,7 +40,6 @@ export class MemLenses {
   }
 }
 
-export function approvedOf(mem: MemLenses, ticker: string): ApprovedLenses | null {
-  const r = mem.rows.find((x) => x.ticker === ticker && x.status === "approved");
-  return r ? clone({ ...r, gate: { warnings: r.gate.warnings }, approved_at: r.approved_at! } as unknown as ApprovedLenses) : null;
+export function publishedOf(mem: MemLenses, ticker: string): PublishedLenses | null {
+  return pickRead(clone(mem.rows.filter((x) => x.ticker === ticker)) as unknown as PublicRow[]);
 }
