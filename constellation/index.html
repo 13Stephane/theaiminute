@@ -209,6 +209,10 @@ svg.field{max-width:900px}
 .chip.peer .x{font-size:15px;line-height:1;color:var(--muted)}
 tr.focus th, tr.focus td{background:var(--sunk);font-weight:600}
 .peername{display:block;font-weight:400;color:var(--ink2);font-size:12px}
+.apioff{background:repeating-linear-gradient(135deg,#e9e7e2 0 10px,#e2e0da 10px 20px);border:1px dashed #9a978f;border-radius:10px;padding:14px 16px;color:#3f3d39}
+.apioff b{display:block;margin-bottom:6px}
+.apioff p{margin:6px 0}
+.needsapi .askform,.needsapi #sugg,.needsapi #thread{opacity:.4;pointer-events:none;filter:grayscale(1)}
 .unreviewed{display:inline-block;border:1px solid currentColor;border-radius:4px;padding:0 6px;color:#8a5300}
 .ratingh{margin:14px 0 4px;font-size:14px}
 .withheld{border:1px solid var(--high);background:var(--high-bg);color:var(--high);border-radius:12px;padding:16px}
@@ -571,6 +575,19 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
     <p class="lede">The seven lenses as one bridge, from a base rate to a probability, each lens's signed contribution in percentage points against the peer set. A single source of evidence cannot carry the call past 65%. Below it, the read set against the filed figures and the price.</p>
   </div>
   <div class="lensnote" id="thesisnote" hidden></div>
+  <div class="card" id="marketcard" hidden>
+    <div class="mhead"><h3>What the market expects</h3><span class="small">The price, turned back into a growth rate</span></div>
+    <form class="valin" id="impform" autocomplete="off">
+      <div class="field"><label for="impcap" id="impcaplabel">Market cap, billions</label><input id="impcap" type="number" min="0" step="0.1" inputmode="decimal"></div>
+      <div class="field"><label for="impwacc">Cost of capital, %</label><input id="impwacc" type="number" min="1" max="30" step="0.5" inputmode="decimal"></div>
+      <div class="field"><label for="impronic">Return on new capital, %</label><input id="impronic" type="number" min="1" max="200" step="1" inputmode="decimal"></div>
+      <div class="field"><label for="impterm">Growth after ten years, %</label><input id="impterm" type="number" min="0" max="6" step="0.5" inputmode="decimal"></div>
+    </form>
+    <div id="impout"></div>
+    <h4 class="ratingh">Analyst view <span class="signal reported">reported</span></h4>
+    <p class="small">Typed in by the curator from public pages, on the date shown. Not part of the read's probability.</p>
+    <div id="analystout"></div>
+  </div>
   <div id="thesisout" class="view" hidden>
     <div class="lensmeta" id="thesismeta"></div>
     <div class="card">
@@ -605,6 +622,11 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
   </div>
   <div class="askgrid">
     <div class="card">
+      <div class="apioff" id="askoff" hidden>
+        <b>Not available: Ask needs the Claude API</b>
+        <p>An answer is written live by Claude, so it cannot be taken from the filings. The statements, measures, peers and any published read work without it.</p>
+        <p>To switch it on, the site owner signs in at <a href="../admin/">/admin</a>, turns Constellation on and sets a monthly cap. The server also needs an Anthropic API key with credit. Each question is then billed.</p>
+      </div>
       <div class="banner" id="askbanner" role="status" aria-live="polite"></div>
       <div class="thread" id="thread" aria-live="polite"></div>
       <div class="recent" id="sugg"></div>
@@ -780,7 +802,7 @@ function load(snap, cached) {
     ? `${snap.name}: ${snap.years.length} fiscal years read, all checks passed.`
     : `${snap.name}: the statements were read, but a check failed, so the measures are withheld. The statements are still shown.`);
   const fresh = state.peersFor !== snap.ticker;
-  renderLog(); renderTiles(); renderSnapshot(); renderMeasure(); renderBet(); renderAskStatic();
+  renderLog(); renderTiles(); renderSnapshot(); renderMeasure(); renderBet(); renderAskStatic(); refreshAsk();
   if (state.lensesFor !== snap.ticker) { state.lenses = null; state.lensesFor = snap.ticker; fetchLenses(snap.ticker); }
   renderLenses();
   if (fresh) { state.peersFor = snap.ticker; initPeers(); } else renderPeers();
@@ -1035,9 +1057,12 @@ function lensMeta(L) {
 function renderLenses() {
   const s = state.snap; if (!s) return;
   const L = state.lenses;
+  renderMarket();
   const note = state.lensesError ? "The read could not be loaded just now. The figures on the other stages are unaffected."
     : `No read of ${esc(s.name)} yet. Each read is drafted from the company's latest annual report and proxy statement with Claude and checked against the method's gate before it appears here. Stages 2 to 4 and the figures on stage 7 work without it.`;
-  for (const id of ["arena", "moat", "people", "thesis"]) { $(id + "note").hidden = !!L; $(id + "note").innerHTML = note; $(id + "out").hidden = !L; }
+  const shade = !L && !state.lensesError && state.live === false;
+  const how = shade ? `<b>Not available: drafting a read here needs the Claude API</b> A read is a judgment, so it cannot be extracted from the filings. To switch drafting on, the site owner signs in at <a href="../admin/">/admin</a>, turns Constellation on, sets a monthly cap with at least $1.50 left and presses “Draft from filings” (about $0.50 to $1.50 a company; the server needs an Anthropic API key). Without the API, a read can be written outside the tool and imported there free. <a href="?t=NVO&peers=LLY,MRK,PFE#thesis">See Novo Nordisk's read as an example.</a>` : note;
+  for (const id of ["arena", "moat", "people", "thesis"]) { $(id + "note").hidden = !!L; $(id + "note").innerHTML = how; $(id + "note").classList.toggle("apioff", shade); $(id + "out").hidden = !L; }
   $("betlensnote").hidden = !!L && !!L.approved_at; $("betlensnote").innerHTML = !L ? `No read of the bet yet: below are the figures alone.` : L.approved_at ? "" : lensMeta(L);
   $("betlens").hidden = !L;
   if (!L) return;
@@ -1237,7 +1262,69 @@ function renderMeasure() {
   $("mcapquote").innerHTML = quoteLink(s.ticker);
   renderValuation();
 }
+// What the price implies, and what analysts say: shown with or without a read.
+async function loadAnalyst() {
+  const t = state.snap.ticker;
+  if (state.analystFor === t) return;
+  state.analystFor = t;
+  $("analystout").innerHTML = "";
+  try {
+    const r = await fetch(`${CN_URL}/analyst?ticker=${encodeURIComponent(t)}`);
+    const b = r.ok ? await r.json() : null;
+    if (state.analystFor !== t) return;
+    if (!b) { state.analystFor = null; return; }
+    $("analystout").innerHTML = C.analystTable(b.views ?? []);
+  } catch { if (state.analystFor === t) state.analystFor = null; }
+}
+function renderMarket() {
+  const s = state.snap; if (!s) return;
+  $("marketcard").hidden = false;
+  loadAnalyst();
+  if (state.impFor !== s.ticker) { // a new company starts from its own defaults
+    state.impFor = s.ticker;
+    const m = s.measures[s.years[s.years.length - 1]];
+    $("impwacc").value = +(s.conventions.wacc * 100).toFixed(1);
+    $("impronic").value = Math.round(Math.min(m?.roic ?? C.RONIC_CAP, C.RONIC_CAP) * 100);
+    $("impterm").value = 2.5;
+    $("impcaplabel").textContent = `Market cap, ${C.currency()} billions`;
+  }
+  const saved = capOf(s.ticker);
+  if (document.activeElement !== $("impcap")) $("impcap").value = saved ? saved.b : "";
+  const pc = (id) => parseFloat($(id).value) / 100;
+  const o = { wacc: pc("impwacc"), ronic: pc("impronic"), terminal: pc("impterm") };
+  const x = C.impliedExpectations(s, (saved?.b ?? 0) * 1e9, o);
+  const say = (t) => { $("impout").innerHTML = `<p class="p">${t}</p>`; };
+  if (x.status === "no_cap") return say(`Type ${esc(s.ticker)}'s market cap, in ${esc(C.currency())}, to see what the price assumes. ${quoteLink(s.ticker)}`);
+  if (x.status === "no_profit") return say("There is no operating profit after tax in the latest year, so no growth rate can be read from the price.");
+  if (x.status === "bad_inputs") return say("The return on new capital must be above the cost of capital, and the cost of capital above the later growth rate.");
+  const flat = `Today's profit held flat for ever would justify ${C.pct(x.steadyShare, 0)} of the enterprise value of ${esc(C.fmtB(x.ev))}.`;
+  if (x.status !== "ok") return say(`${x.status === "below" ? "The price assumes operating profit falls by more than half every year." : "No growth rate below 100% a year justifies this price."} ${flat}`);
+  const grid = [-0.01, 0, 0.01].map((dw) => {
+    const cells = [0.015, 0.025, 0.035].map((tg) => {
+      const y = C.impliedExpectations(s, saved.b * 1e9, { ...o, wacc: o.wacc + dw, terminal: tg });
+      return `<td>${y.status === "ok" ? esc(C.pct(y.g)) : "–"}</td>`;
+    }).join("");
+    return `<tr><th scope="row">${esc(C.pct(o.wacc + dw))} cost of capital</th>${cells}</tr>`;
+  }).join("");
+  const thesis = state.lenses?.content?.thesis;
+  $("impout").innerHTML = `<p class="thesis">The price needs operating profit after tax to ${x.g < 0 ? "shrink" : "grow"} ${esc(C.pct(Math.abs(x.g)))} a year for ${x.years} years.</p>` +
+    `<p class="p">${x.history === null ? "" : `It grew ${esc(C.pct(x.history))} a year from ${C.fy(x.from)} to ${C.fy(x.year)}. `}${flat}</p>` +
+    (thesis ? `<p class="p">Beside it, the read gives ${esc(thesis.probability)}% to: ${esc(thesis.statement)}</p>` : "") +
+    `<div class="tbl-wrap"><table class="st"><caption>Implied yearly growth under other assumptions<span class="small">columns: growth after year ${x.years}</span></caption><thead><tr><th></th><th>1.5%</th><th>2.5%</th><th>3.5%</th></tr></thead><tbody>${grid}</tbody></table></div>` +
+    `<p class="small">A reverse discounted cash flow on ${C.fy(x.year)} operating profit after tax, with growth paid for by reinvestment at the return on new capital shown. It says what the price assumes, not what will happen.</p>`;
+}
+$("impform").addEventListener("input", (e) => {
+  if (e.target.id === "impcap") { // the same figure as stage 3 and the football field
+    const t = state.snap.ticker, b = parseFloat($("impcap").value);
+    store.set("cn_mcap_" + t, b > 0 ? { b, date: today() } : null);
+    $("mcap").value = b > 0 ? b : ""; $("mcapdate").value = b > 0 ? today() : "";
+    state.capKey = null;
+    saveCapsToUrl(); renderValuation(); renderPeers();
+  } else renderMarket();
+});
+$("impform").addEventListener("submit", (e) => e.preventDefault());
 function renderValuation() {
+  renderMarket();
   const s = state.snap, b = parseFloat($("mcap").value), date = $("mcapdate").value;
   if (!(b > 0)) { $("valout").innerHTML = `<p class="p">Enter a market cap to see enterprise value and the multiples on each year's figures.</p>`; return; }
   store.set("cn_mcap_" + s.ticker, { b, date });
@@ -1295,7 +1382,14 @@ async function refreshAsk() {
     $("askbanner").className = "banner off";
     $("askbanner").textContent = C.refusalMessage(409, "gates");
   }
+  // Without the API, shade what only it can do.
+  const off = state.live === false;
+  $("askoff").hidden = !off;
+  $("v-ask").classList.toggle("needsapi", off);
+  if (off) $("askbanner").textContent = "";
+  $("question").disabled = off;
   syncAskButton();
+  renderLenses();
 }
 function syncAskButton() { $("askbtn").disabled = state.busy || state.live === false || !state.snap?.measurable; }
 $("newconv").addEventListener("click", () => { state.ctrl?.abort(); state.history = []; $("thread").innerHTML = ""; });

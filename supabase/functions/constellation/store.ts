@@ -2,7 +2,7 @@
 // the tables have no policies, so nothing else can read or write them).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { type Control, type LensRow, pickRead, type PublicRating, type Store, type UsageRow } from "./handler.ts";
+import { type Control, type LensRow, pickRead, type PublicRating, type PublicView, type Store, type UsageRow } from "./handler.ts";
 import type { Snapshot } from "./snapshot.ts";
 
 export function supabaseStore(url: string, serviceKey: string): Store {
@@ -40,6 +40,11 @@ export function supabaseStore(url: string, serviceKey: string): Store {
         .select("ticker, version, status, schema, content, derived, gate, sources, peers, model, created_at, approved_at")
         .eq("ticker", ticker).in("status", ["draft", "approved"]).order("version", { ascending: false }).limit(20)) as LensRow[];
       return pickRead(rows ?? []);
+    },
+    async analyst(ticker) {
+      return (must(await db.from("constellation_analyst")
+        .select("source, rating, analysts, target_low, target_mean, target_high, price, currency, forecast, as_of, url, note")
+        .eq("ticker", ticker).order("as_of", { ascending: false }).order("id", { ascending: false }).limit(10)) ?? []) as PublicView[];
     },
     async ratings(tickers) {
       return (must(await db.from("constellation_ratings")
