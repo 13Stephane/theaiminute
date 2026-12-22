@@ -1,0 +1,253 @@
+{
+  "ticker": "AMZN",
+  "peers": ["WMT", "COST", "MSFT"],
+  "written": "2026-12-21, Claude Code session, from the 10-K filed 2026-02-06 and the proxy filed 2026-04-09",
+  "content": {
+    "arena": {
+      "arena_name": "Online retail with a seller marketplace and ads, plus cloud infrastructure (AWS)",
+      "profit_pool": "moderate",
+      "forces": [
+        {
+          "force": "rivalry",
+          "intensity": "high",
+          "why": "Walmart and Costco contest retail on price and delivery; Microsoft and Google contest cloud. Retail margins stay thin: North America earned 6.9% operating margin in FY2025.",
+          "cite": { "doc": "annual", "section": "Item 1A. Risk Factors", "quote": "Our businesses are rapidly evolving and intensely competitive, and we have many competitors across geographies" }
+        },
+        {
+          "force": "new_entrants",
+          "intensity": "medium",
+          "why": "Entry is cheap at the storefront and expensive at the warehouse and the data centre. Small sellers enter easily, mostly through Amazon's own marketplace; nobody enters at fulfillment or hyperscale cloud without tens of billions.",
+          "cite": { "doc": "annual", "section": "Item 1A. Risk Factors", "quote": "The internet and other technologies including artificial intelligence facilitate competitive entry and comparison shopping, which enhances the ability of new, smaller, or lesser-known businesses to compete against us." }
+        },
+        {
+          "force": "substitutes",
+          "intensity": "medium",
+          "why": "AI assistants that shop on the customer's behalf could replace the Amazon search box as the place a purchase starts, which is where ad revenue is earned. Amazon lists them among its competitors.",
+          "cite": { "doc": "annual", "section": "Item 1. Business", "quote": "virtual assistants, and other online and app-based means of discovering, using, or acquiring goods and services, either directly or in collaboration with other retailers, including through artificial intelligence" }
+        },
+        {
+          "force": "buyer_power",
+          "intensity": "medium",
+          "why": "Consumers are many and small, so their power is low. Large AWS customers negotiate: AWS growth was partly offset by price concessions in long-term contracts.",
+          "cite": { "doc": "annual", "section": "Item 7. Management’s Discussion and Analysis", "quote": "The sales growth primarily reflects increased customer usage, partially offset by pricing changes primarily driven by long-term customer contracts." }
+        },
+        {
+          "force": "supplier_power",
+          "intensity": "high",
+          "why": "AI capacity depends on a few GPU makers, and the 10-K names memory chips as a supply risk. That is where the AI margin currently sits.",
+          "cite": { "doc": "annual", "section": "Item 1A. Risk Factors", "quote": "we rely on a limited group of suppliers for semiconductor products, including products related to artificial intelligence infrastructure such as graphics processing units." }
+        }
+      ],
+      "value_vector": {
+        "direction": "toward",
+        "from_layer": "on-premises IT and store-based retail",
+        "to_layer": "cloud and AI compute; retail media inside the marketplace",
+        "why": "Value is moving toward two layers Amazon holds: rented compute (AWS sales +20% in FY2025) and ads sold against purchase intent (advertising services $68.6B, +22%). The counterweight is that chip suppliers capture part of the AI layer.",
+        "cite": { "doc": "annual", "section": "Item 7. Management’s Discussion and Analysis", "quote": "To best take advantage of these continued advances in technology, we are investing in AWS, which offers a broad set of on-demand technology services" }
+      },
+      "delta_l1": 1,
+      "delta_l2": 2
+    },
+    "moat": {
+      "dims": [
+        {
+          "dim": "algorithm_ip",
+          "state": "neutral",
+          "ai_direction": "none",
+          "why": "The filing claims IP as critical but names no technology rivals cannot reproduce. No condition is broken by IP alone.",
+          "cite": { "doc": "annual", "section": "Item 1A. Risk Factors", "quote": "We also cannot be certain that others will not independently develop or otherwise acquire equivalent or superior technology or other intellectual property rights." },
+          "fence": { "condition": "none", "asset": "", "fence_origin": "none", "clock_type": "none", "driver": "", "falsifier": "", "falsifier_by": "" }
+        },
+        {
+          "dim": "data",
+          "state": "neutral",
+          "ai_direction": "strengthens",
+          "why": "Purchase data at Amazon's scale feeds ad targeting and ranking, and AI makes that data more useful. But the filing makes no claim that the data breaks a condition rivals cannot meet; Walmart holds comparable purchase data.",
+          "cite": { "doc": "annual", "section": "Item 1A. Risk Factors", "quote": "Because we collect, process, store, and transmit large amounts of data" },
+          "fence": { "condition": "none", "asset": "", "fence_origin": "none", "clock_type": "none", "driver": "", "falsifier": "", "falsifier_by": "" }
+        },
+        {
+          "dim": "counter_positioning",
+          "state": "neutral",
+          "ai_direction": "none",
+          "why": "Low prices funded by fast free shipping were once counter-positioned against store chains. Walmart and Costco now match the model, so incumbents no longer face a cost of copying it.",
+          "cite": { "doc": "annual", "section": "Item 7. Management’s Discussion and Analysis", "quote": "We believe that offering low prices to our customers is fundamental to our future success, and one way we offer lower prices is through shipping offers." },
+          "fence": { "condition": "none", "asset": "", "fence_origin": "none", "clock_type": "none", "driver": "", "falsifier": "", "falsifier_by": "" }
+        },
+        {
+          "dim": "network",
+          "state": "reinforcing",
+          "ai_direction": "weakens",
+          "why": "Sellers come for Prime buyers and buyers come for the sellers' selection. Third-party seller services ($172.2B) and advertising ($68.6B) together grew faster than total sales in FY2025. AI shopping agents weaken it, because they can compare across marketplaces and skip Amazon's ad slots.",
+          "cite": { "doc": "annual", "section": "Item 1. Business", "quote": "We offer programs that enable sellers to grow their businesses, sell their products in our stores, and fulfill orders using our services." },
+          "fence": {
+            "condition": "fungibility",
+            "asset": "two-sided marketplace of third-party sellers and Prime members",
+            "fence_origin": "built",
+            "clock_type": "commercial",
+            "driver": "revenue growth (seller services and advertising)",
+            "falsifier": "Third-party seller services plus advertising services grow more slowly than consolidated net sales in two consecutive fiscal years, as disaggregated in the 10-K",
+            "falsifier_by": "2029-02-28"
+          }
+        },
+        {
+          "dim": "scale",
+          "state": "reinforcing",
+          "ai_direction": "strengthens",
+          "why": "Fixed costs in fulfillment and data centres are spread over $717B of sales. AI raises the minimum efficient scale of compute, which strengthens the fence for the few who can fund it.",
+          "cite": { "doc": "annual", "section": "Item 7. Management’s Discussion and Analysis", "quote": "We seek to reduce our variable costs per unit and work to leverage our fixed costs." },
+          "fence": {
+            "condition": "free_entry",
+            "asset": "fulfillment network and AWS data-centre footprint",
+            "fence_origin": "built",
+            "clock_type": "commercial",
+            "driver": "operating margin",
+            "falsifier": "AWS segment operating margin below 30% or North America segment operating margin below 5% in any fiscal year (FY2025: 35.4% and 6.9%)",
+            "falsifier_by": "2029-02-28"
+          }
+        },
+        {
+          "dim": "switching",
+          "state": "reinforcing",
+          "ai_direction": "weakens",
+          "why": "Workloads built on AWS services are costly to move, and customers commit for years: $244B of contracted commitments with a 4.1-year average remaining life. New AI workloads are placed by chip availability and model access, which makes them easier to move than the existing base.",
+          "cite": { "doc": "annual", "section": "Item 8. Note 1 — Accounting Policies", "quote": "For contracts with original terms that exceed one year, those commitments not yet recognized were approximately $244 billion as of December 31, 2025." },
+          "fence": {
+            "condition": "fungibility",
+            "asset": "customer workloads built on AWS services, under multi-year commitments",
+            "fence_origin": "built",
+            "clock_type": "technical",
+            "driver": "revenue growth (AWS)",
+            "falsifier": "AWS commitments not yet recognized, for contracts over one year, fall year on year",
+            "falsifier_by": "2029-02-28"
+          }
+        },
+        {
+          "dim": "regulation",
+          "state": "eroding",
+          "ai_direction": "none",
+          "why": "Regulation protects no Amazon business and is aimed at its fences: open competition investigations cover the fulfillment network, Prime and AWS, and the FTC settlement cost $2.5B in FY2025. Gatekeeper rules raise compliance costs.",
+          "cite": { "doc": "annual", "section": "Item 1A. Risk Factors", "quote": "we face a number of open investigations based on claims that aspects of our operations infringe competition-related or consumer protection rules or regulations, including aspects of Amazon’s operation of its stores, including its fulfillment network and Prime, and certain aspects of AWS’s offering of cloud services." },
+          "fence": { "condition": "none", "asset": "", "fence_origin": "none", "clock_type": "none", "driver": "", "falsifier": "", "falsifier_by": "" }
+        }
+      ],
+      "half_life": {
+        "withheld": true,
+        "why": "No base rate exists for how fast a named fence of this kind decays, and the filings give none.",
+        "decided_by": "curator, under the Constellation method's rule that a half-life is withheld until a fence-decay base rate exists",
+        "would_change": "A dated record of how fast marketplace, scale and cloud-switching fences decayed across comparable firms."
+      },
+      "delta_l3": 5
+    },
+    "bet": {
+      "statement": "Build AI and cloud capacity ahead of demand: $128.3B of cash capex in FY2025, 2.0× depreciation, with more planned for 2026, on the view that AWS usage and contracted commitments fill it at returns above the cost of capital.",
+      "cite": { "doc": "annual", "section": "Item 7. Management’s Discussion and Analysis", "quote": "which primarily reflect investments in technology infrastructure (the majority of which is to support AWS business growth) and in additional capacity to support our fulfillment network, both of which we expect to increase in 2026." },
+      "must_be_true": [
+        {
+          "claim": "AWS's $244B of contracted commitments turns into usage on schedule, at an operating margin above 30%.",
+          "odds": 0.7,
+          "cite": { "doc": "annual", "section": "Item 8. Note 1 — Accounting Policies", "quote": "The weighted average remaining life of our long-term contracts is 4.1 years." }
+        },
+        {
+          "claim": "Amazon secures enough GPUs, custom chips and memory on terms that leave the AI margin with AWS rather than with its suppliers.",
+          "odds": 0.55,
+          "cite": { "doc": "annual", "section": "Item 1A. Risk Factors", "quote": "Constraints on the availability of these products could adversely affect our ability to develop and operate artificial intelligence technologies, products, or services." }
+        },
+        {
+          "claim": "Free cash flow recovers above $40B within two years as capex growth slows (FY2025: $11.2B, down from $38.2B).",
+          "odds": 0.45,
+          "cite": { "doc": "annual", "section": "Item 7. Management’s Discussion and Analysis", "quote": "We expect spending in technology and infrastructure will increase over time, which can negatively impact short-term free cash flow" }
+        }
+      ],
+      "delta_l4": 1,
+      "tensions": [
+        {
+          "tension": "Capex is running ahead of the revenue it supports: return on new capital fell to 13.6% in FY2025, from 71.8% in FY2024, and free cash flow fell to $11.2B.",
+          "kind": "capex_vs_monetization",
+          "cite": { "doc": "annual", "section": "Item 1A. Risk Factors", "quote": "Failure to realize the benefits of amounts we invest in new technologies, products, or services could result in the value of those investments being written down or written off." }
+        },
+        {
+          "tension": "AI capacity depends on a few chip suppliers who set the price of the scarcest input.",
+          "kind": "dependence",
+          "cite": { "doc": "annual", "section": "Item 1A. Risk Factors", "quote": "we rely on a limited group of suppliers for semiconductor products, including products related to artificial intelligence infrastructure such as graphics processing units." }
+        },
+        {
+          "tension": "A large part of FY2025 net income is a mark on one private holding: $15.2B of other income came mainly from Anthropic, a company that is also a large AWS customer.",
+          "kind": "concentration",
+          "cite": { "doc": "annual", "section": "Item 7. Management’s Discussion and Analysis", "quote": "which primarily reflect investments in convertible notes from Anthropic, PBC (“Anthropic”), including $2.7 billion we invested in 2025." }
+        }
+      ],
+      "delta_l5": -3
+    },
+    "people": {
+      "leaders": [
+        {
+          "name": "Andrew R. Jassy",
+          "role": "President and CEO",
+          "since": "2021",
+          "cite": { "doc": "proxy", "section": "Proxy statement: Election of Directors", "quote": "Mr. Jassy has been President and Chief Executive Officer of the Company since July 2021." }
+        },
+        {
+          "name": "Jeffrey P. Bezos",
+          "role": "Founder and Executive Chair",
+          "since": "1994",
+          "cite": { "doc": "proxy", "section": "Proxy statement: Election of Directors", "quote": "Mr. Bezos has been Chair of the Board since founding the Company in 1994." }
+        },
+        {
+          "name": "Matthew S. Garman",
+          "role": "CEO, Amazon Web Services",
+          "since": "2024",
+          "cite": { "doc": "annual", "section": "Item 1. Business: Executive Officers", "quote": "Mr. Garman has served as CEO Amazon Web Services since June 2024" }
+        },
+        {
+          "name": "Brian T. Olsavsky",
+          "role": "Senior Vice President and CFO",
+          "since": "2015",
+          "cite": { "doc": "annual", "section": "Item 1. Business: Executive Officers", "quote": "Mr. Olsavsky has served as Senior Vice President and Chief Financial Officer since June 2015" }
+        }
+      ],
+      "incentives": {
+        "summary": "Below-market salaries plus time-vested stock units that vest over five years or more, back-end weighted, with no cash bonus and no performance targets. Jassy has had no new grant since 2021. Pay rises only if the stock price does; 78% of votes supported it in 2025.",
+        "cite": { "doc": "proxy", "section": "Proxy statement: Compensation Discussion and Analysis", "quote": "Periodic grants of time-vested restricted stock units subject to long-term vesting requirements that assume a fixed annual increase in the stock price, so that compensation is negatively impacted if our stock price is flat or declines." }
+      },
+      "capital_allocation": "Reinvestment first: FY2025 operating cash flow of $139.5B went almost entirely to $128.3B of cash capex. No dividend; long-term debt rose from $52.6B to $65.6B; $2.7B more went into Anthropic notes. Dilution is tracked on all awards outstanding (11.0B shares).",
+      "culture_signals": [
+        {
+          "signal": "Four written principles, led by customer obsession over competitor focus, and repeated through the 10-K and the proxy.",
+          "tier": "filed",
+          "cite": { "doc": "annual", "section": "Item 1. Business", "quote": "We are guided by four principles: customer obsession rather than competitor focus, passion for invention, commitment to operational excellence, and long-term thinking." }
+        },
+        {
+          "signal": "Cost discipline as a stated habit: a lean culture against fixed-cost growth.",
+          "tier": "filed",
+          "cite": { "doc": "annual", "section": "Item 7. Management’s Discussion and Analysis", "quote": "To minimize unnecessary growth in fixed costs, we seek to improve process efficiencies and maintain a lean culture." }
+        },
+        {
+          "signal": "Delayering in 2025: $2.7B of severance for planned role eliminations while capex hit a record.",
+          "tier": "filed",
+          "cite": { "doc": "annual", "section": "Item 7. Management’s Discussion and Analysis", "quote": "of estimated severance costs primarily related to planned role eliminations" }
+        },
+        {
+          "signal": "The founder and Executive Chair co-runs a separate AI company: his attention is divided, and the board has a possible conflict to oversee.",
+          "tier": "filed",
+          "cite": { "doc": "proxy", "section": "Proxy statement: Election of Directors", "quote": "Co-founded AI company Project Prometheus in February 2025 and has served as co-CEO since November 2025" }
+        }
+      ],
+      "delta_l6": 1
+    },
+    "trajectory": {
+      "reading": "ROIC beat the 9% cost of capital in 4 of 5 years, with FY2022 the exception. It was 20.9% in FY2024 and 19.4% in FY2025, while invested capital grew 33% in a year. Margin rose (8.5% to 8.8% after tax) and turns fell (2.46× to 2.20×), so the capex wave is diluting returns before it earns. Economic profit was $33.9B in FY2025.",
+      "delta_l7": 2
+    },
+    "thesis": {
+      "statement": "Amazon still earns ROIC above 15% in FY2028, after carrying the AI capex wave.",
+      "basis": "WMT, COST, MSFT. Reference class: US large caps earning ROIC above 15%; the share still above 15% three years later is a curator estimate of 50%, pending a measured base rate.",
+      "horizon": "FY2026 to FY2028",
+      "base_rate": 50,
+      "probability": 59,
+      "falsifier": "ROIC below 15% in FY2027 or FY2028, computed on stage 3 from the 10-K",
+      "falsifier_by": "2029-02-28",
+      "structural_threat": "Gatekeeper rules that force Prime and fulfillment apart would hit the marketplace and scale fences at the same time."
+    }
+  }
+}
