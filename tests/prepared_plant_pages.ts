@@ -142,7 +142,6 @@ try {
     await healthy(pages);
   });
 
-  let halfTried = false;
   for (const r of [1, 2, 3]) {
     const year = [0, 2029, 2033, 2037][r];
     await step(`${year}: the round opens on every screen`, async () => {
@@ -164,14 +163,10 @@ try {
     const tabled = [0, 0, 0, 0]; // cards each table put down this round
     await step(`${year}: every seat sends an estimate and tables cards`, async () => {
       await each(phones, async (p, i) => {
-        const at = halfTried || i ? [0.2, 0.35, 0.65, 0.8][(i + r) % 4] : 0.5;
-        await p.page.click(`document.querySelector("#est")`, "the estimate slider", at);
-        if (at === 0.5) {
-          halfTried = true;
-          await sleep(1500);
-          if (!await p.page.js(`!!myEst()`)) warnings.add("Phones: a player whose estimate is 50% can't send it by tapping the slider, which already stands at 50. They must move it away and back, and can't table a card until they do.");
-          if (!await p.page.js(`!!myEst()`)) await p.page.click(`document.querySelector("#est")`, "the estimate slider", 0.65);
-        }
+        if (r === 1 && i === 0) { // the slider already stands at 50, so only the button can send it
+          await p.page.press("Send 50%");
+          await p.page.until(`!!myEst()`, "the estimate of 50% to be sent");
+        } else await p.page.click(`document.querySelector("#est")`, "the estimate slider", [0.2, 0.35, 0.65, 0.8][(i + r) % 4]);
         await p.page.until(`!!myEst() && document.body.innerText.includes("Sent. Only you and the debrief see it.")`, "the estimate to be sent");
         const cards = await p.page.js<string[]>(`(() => { const want = ${JSON.stringify(WANT[r])}, on = myHand().filter((h) => !h.off); return [...on.filter((h) => want.includes(h.id)), ...on.filter((h) => !want.includes(h.id) && h.id !== "Pivot")].slice(0, 2).map((h) => h.card); })()`);
         for (const card of new Set(cards)) {
@@ -180,6 +175,18 @@ try {
           tabled[p.table]++;
         }
       });
+    });
+
+    if (r === 1) await step(`${year}: a phone that was scrolled still shows a teammate's change`, async () => {
+      const a = seatAt(3, await phones[0].page.js(`S.me.lead`)).page, b = seatAt(3, "finance").page;
+      await a.js(`document.addEventListener("pointercancel", () => (window.cancelled = true))`);
+      await a.scroll(-300);
+      need(await a.js(`!!window.cancelled`), `${a.name}: the scroll did not cancel the touch, so this step proves nothing`);
+      const card = await b.js<string>(`S.me.tabled.finance[0]`);
+      for (const on of [false, true]) { // taken back, then tabled again
+        await b.click(`document.querySelector('[onclick="act.table(\\'${card}\\')"]:not([disabled])')`, `the ${card} card`);
+        await a.until(`(S.me.tabled.finance || []).includes("${card}") === ${on} && lastJSON === JSON.stringify(S)`, `the page to redraw after a teammate's change`);
+      }
     });
 
     await step(`${year}: a phone that loses the network or reloads carries on`, async () => {

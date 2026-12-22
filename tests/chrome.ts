@@ -201,6 +201,13 @@ export class Page {
     if (!ok) throw new Error(`${this.name}: can't pick ${value} for ${what}`);
   }
 
+  // A finger scrolls the page: the browser cancels the touch instead of ending it.
+  async scroll(by: number) {
+    await this.cdp("Emulation.setTouchEmulationEnabled", { enabled: true });
+    await this.cdp("Input.synthesizeScrollGesture", { x: 190, y: 500, yDistance: by, gestureSourceType: "touch", speed: 2000 });
+    await this.cdp("Emulation.setTouchEmulationEnabled", { enabled: false });
+  }
+
   async setOffline(offline: boolean) {
     this.offline = offline;
     await this.cdp("Network.emulateNetworkConditions", { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
