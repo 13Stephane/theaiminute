@@ -68,8 +68,17 @@ let local = {}; // estimates and taps not yet acknowledged
 const seatKey = () => "team.seat." + (codes ? codes.code + "." + codes.team : "");
 let seat = codes ? store.get(seatKey()) : null;
 
-document.addEventListener("pointerdown", () => (pointerDown = true));
-document.addEventListener("pointerup", () => { pointerDown = false; if (S && JSON.stringify(S) !== lastJSON) render(); });
+// Never redraw under a finger: the button would be gone before its click arrives,
+// which on a phone is a moment after the finger lifts. A scroll cancels the
+// pointer instead of lifting it.
+let liftTimer = null;
+document.addEventListener("pointerdown", () => { clearTimeout(liftTimer); pointerDown = true; });
+for (const ev of ["pointerup", "pointercancel"]) {
+  document.addEventListener(ev, () => {
+    clearTimeout(liftTimer);
+    liftTimer = setTimeout(() => { pointerDown = false; if (S && JSON.stringify(S) !== lastJSON) render(); }, 120);
+  });
+}
 
 async function pull() {
   if (!codes) return;
@@ -289,7 +298,7 @@ function header(lockLeft) {
 }
 
 function compText(k, st) {
-  const c = st.comp[k], y = (r) => S.years[r - 1] || "2040";
+  const c = st.comp[k], y = (r) => me().years[r - 1] || "2040";
   if (c === null) return { v: "Missing", miss: true };
   if (c === "rent") return { v: "Rented · to " + y(st.rent_exp[k]) };
   if (c === "ally") return { v: k === "S" && st.ally_s_warm ? "Board partner · warm" : "Board partner" };
@@ -335,7 +344,8 @@ function estimate() {
     <div style="display:flex;align-items:center;gap:12px"><input id="est" type="range" min="0" max="100" step="5" value="${v == null ? 50 : v}"
       oninput="$('#estv').textContent=this.value+'%'" onchange="act.estimate(Number(this.value))" aria-describedby="estm">
       <span class="val" id="estv">${v == null ? "—" : v + "%"}</span></div>
-    <div id="estm" class="small ${e ? "ok" : "err"}">${e ? "Sent. Only you and the debrief see it." : "Missing: move the slider to send it."}</div>
+    <div id="estm" class="small ${e ? "ok" : "err"}">${e ? "Sent. Only you and the debrief see it." : `Missing: move the slider, or send ${v == null ? 50 : v}%.`}</div>
+    ${e ? "" : `<button type="button" class="btn" onclick="act.estimate(${v == null ? 50 : v})">Send ${v == null ? 50 : v}%</button>`}
   </div></div>`;
 }
 
@@ -441,7 +451,8 @@ function lockView() {
     lead = `<div class="est"><label for="test" class="cap">The team estimate</label><div class="small">Chance our need lands by 2037</div>
       <div style="display:flex;align-items:center;gap:12px"><input id="test" type="range" min="0" max="100" step="5" value="${v == null ? 50 : v}" oninput="$('#testv').textContent=this.value+'%'" onchange="act.teamEstimate(Number(this.value))">
       <span class="val" id="testv">${v == null ? "—" : v + "%"}</span></div>
-      <div class="small ${te ? "ok" : "err"}">${te ? "Sent." : "Missing: move the slider to send it."}</div></div>
+      <div class="small ${te ? "ok" : "err"}">${te ? "Sent." : `Missing: move the slider, or send ${v == null ? 50 : v}%.`}</div>
+      ${te ? "" : `<button type="button" class="btn" onclick="act.teamEstimate(${v == null ? 50 : v})">Send ${v == null ? 50 : v}%</button>`}</div>
       ${me().facts.length ? `<div class="tgt"><b>Which memo facts did the decision use?</b><div class="chips">${me().facts.map((f) => `<button type="button" class="chip${facts.includes(f.id) ? " on" : ""}" onclick="act.fact('${esc(f.id)}')">${esc(f.text)}</button>`).join("")}</div></div>` : ""}`;
   }
   return `<div class="sec"><div class="cap">${open ? "Locked · before the dice" : "The round is resolving"}</div>
