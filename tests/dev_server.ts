@@ -30,7 +30,7 @@ import { MemPlantDb } from "./prepared_plant_memdb.ts";
 import { GOLDEN, playGolden } from "./prepared_plant_play.ts";
 import { handle as handleConstellation, type StreamModel } from "../supabase/functions/constellation/handler.ts";
 import { final, MemConstellation } from "./constellation_memdb.ts";
-import { approvedOf, MemLenses } from "./constellation_lensdb.ts";
+import { publishedOf, MemLenses } from "./constellation_lensdb.ts";
 import { MemRatings } from "./constellation_ratingsdb.ts";
 import { sampleLenses } from "./constellation_lens_sample.ts";
 import { derive, gate } from "../supabase/functions/constellation/lenses.ts";
@@ -179,7 +179,7 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
     const headers = new Headers(req.headers);
     if (!headers.get("Origin")) headers.set("Origin", url.origin);
     return handleConstellation(new Request(req, { headers }), {
-      store: { ...cnDb.store(), approvedLenses: (t: string) => Promise.resolve(approvedOf(lensMem, t)), ratings: (t: string[]) => Promise.resolve(ratingMem.publicRows(t)) }, streamModel: cnModel, fetch: (u, i) => fetch(u, i),
+      store: { ...cnDb.store(), publishedLenses: (t: string) => Promise.resolve(publishedOf(lensMem, t)), ratings: (t: string[]) => Promise.resolve(ratingMem.publicRows(t)) }, streamModel: cnModel, fetch: (u, i) => fetch(u, i),
       secUserAgent: Deno.env.get("SEC_USER_AGENT") ?? "", dev: true,
     });
   }

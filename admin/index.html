@@ -196,7 +196,7 @@
       </div>
 
       <div class="card full" id="lnCard">
-        <h2>Constellation lenses <small>Claude drafts from the filings · you check, edit and approve · readers see approved versions only</small></h2>
+        <h2>Constellation lenses <small>Claude drafts from the filings · you check, edit and approve · readers see the newest version that passes the gate, marked unreviewed until you approve it</small></h2>
         <div class="row" style="margin-top:0">
           <span><label class="f" for="lnTicker">Ticker</label><input type="text" id="lnTicker" placeholder="AMZN" style="width:110px;text-transform:uppercase"></span>
           <span><label class="f" for="lnPeers">Peers (the basis)</label><input type="text" id="lnPeers" placeholder="WMT, COST, MSFT" style="width:240px;text-transform:uppercase"></span>
@@ -204,7 +204,7 @@
           <span style="align-self:flex-end"><button class="btn small ghost" id="lnFilter">Show this ticker only</button></span>
         </div>
         <details id="lnImportBox"><summary>Import a read written outside the tool (free)</summary>
-          <p class="note">Paste a lens record, for example one written in a Claude Code session from <code>supabase/reads/&lt;TICKER&gt;.json</code>. No model is called: the server reads the filings from the SEC for free, checks every quote against them, runs the gate and saves a draft for you to approve. Ticker and peers come from the boxes above.</p>
+          <p class="note">Paste a lens record, for example one written in a Claude Code session from <code>supabase/reads/&lt;TICKER&gt;.json</code>. No model is called: the server reads the filings from the SEC for free, checks every quote against them, runs the gate and saves a draft. If the gate is clean, readers see it at once, marked unreviewed. Ticker and peers come from the boxes above.</p>
           <textarea id="lnImportJson" spellcheck="false" placeholder='{"arena": {...}, "moat": {...}, ...}' style="width:100%;min-height:140px;font:12.5px/1.45 ui-monospace,Menlo,monospace;border:1px solid #CFC6B5;border-radius:9px;padding:10px;margin-top:8px"></textarea>
           <div class="row"><span><label class="f" for="lnAuthor">Written by</label><input type="text" id="lnAuthor" value="Claude Code session" style="width:220px"></span>
             <span style="align-self:flex-end"><button class="btn small" id="lnImport">Import as draft</button></span></div>
@@ -225,10 +225,10 @@
           </details>
           <div class="row">
             <button class="btn small" id="lnSave">Save as new version</button>
-            <button class="btn small" id="lnApprove">Approve and publish</button>
+            <button class="btn small" id="lnApprove">Approve</button>
             <a class="btn small ghost" id="lnView" target="_blank" rel="noopener">Open on the page</a>
           </div>
-          <p class="note">Saving never changes this version: it makes a successor that names it, and the gate runs again. A quote you type by hand is flagged as not checked against the filing. Approving replaces the version readers see.</p>
+          <p class="note">Saving never changes this version: it makes a successor that names it, and the gate runs again. A quote you type by hand is flagged as not checked against the filing. Readers see the newest version with no gate errors; approving it removes the unreviewed label.</p>
         </div>
         <div class="msg" id="lnMsg"></div>
       </div>

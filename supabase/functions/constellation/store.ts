@@ -2,7 +2,7 @@
 // the tables have no policies, so nothing else can read or write them).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import type { ApprovedLenses, PublicRating, Control, Store, UsageRow } from "./handler.ts";
+import { type Control, type LensRow, pickRead, type PublicRating, type Store, type UsageRow } from "./handler.ts";
 import type { Snapshot } from "./snapshot.ts";
 
 export function supabaseStore(url: string, serviceKey: string): Store {
@@ -35,13 +35,11 @@ export function supabaseStore(url: string, serviceKey: string): Store {
         .eq("ticker", ticker).eq("schema", schema).gte("fetched_at", since).limit(1)) as { snapshot: Snapshot }[];
       return rows?.[0]?.snapshot ?? null;
     },
-    async approvedLenses(ticker) {
+    async publishedLenses(ticker) {
       const rows = must(await db.from("constellation_lenses")
-        .select("ticker, version, schema, content, derived, gate, sources, peers, model, created_at, approved_at")
-        .eq("ticker", ticker).eq("status", "approved").limit(1)) as ApprovedLenses[];
-      const r = rows?.[0];
-      // Readers see the warnings (unverified quotes, coverage gaps), not the curator's error list.
-      return r ? { ...r, gate: { warnings: (r.gate as { warnings?: string[] })?.warnings ?? [] } } : null;
+        .select("ticker, version, status, schema, content, derived, gate, sources, peers, model, created_at, approved_at")
+        .eq("ticker", ticker).in("status", ["draft", "approved"]).order("version", { ascending: false }).limit(20)) as LensRow[];
+      return pickRead(rows ?? []);
     },
     async ratings(tickers) {
       return (must(await db.from("constellation_ratings")
