@@ -11,7 +11,7 @@
 // A company is read in one taxonomy (us-gaap, else ifrs-full) and in its own
 // reporting currency: the currency its annual net income is filed in.
 
-export const SCHEMA = "constellation.snapshot.v2";
+export const SCHEMA = "constellation.snapshot.v3";
 
 export type Taxonomy = "us-gaap" | "ifrs-full";
 
@@ -145,7 +145,7 @@ export const CASH_FLOW: LineDef[] = [
   d("sbc", "Stock-based compensation", ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"],
     { ifrs: ["AdjustmentsForSharebasedPayments", "ExpenseFromSharebasedPaymentTransactionsWithEmployees"], ifrsLabel: "Share-based payments" }),
   d("cfo", "Cash from operations", ["NetCashProvidedByUsedInOperatingActivities"], { total: true, ifrs: ["CashFlowsFromUsedInOperatingActivities", "CashFlowsFromUsedInOperatingActivitiesContinuingOperations"] }),
-  d("capex", "Purchases of property and equipment", ["PaymentsToAcquireProductiveAssets", "PaymentsToAcquirePropertyPlantAndEquipment"], {
+  d("capex", "Purchases of property and equipment", ["PaymentsToAcquireProductiveAssets", "PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireOtherPropertyPlantAndEquipment"], {
     expense: true,
     ifrs: ["PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", "PurchaseOfPropertyPlantAndEquipment",
       "PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets"],
@@ -180,7 +180,10 @@ const IFRS_EXTRA = {
 };
 
 export const ALL_LINES = [...INCOME, ...BALANCE, ...CASH_FLOW];
-export const ALL_TAGS = [...new Set(ALL_LINES.flatMap((l) => l.tags))];
+// US GAAP parts summed when a filer states no depreciation and amortization total.
+const US_EXTRA = { depreciation: "Depreciation", amortisation: "AmortizationOfIntangibleAssets" } as const;
+
+export const ALL_TAGS = [...new Set([...ALL_LINES.flatMap((l) => l.tags), ...Object.values(US_EXTRA)])];
 export const ALL_IFRS_TAGS = [...new Set([...ALL_LINES.flatMap((l) => l.ifrs ?? []), ...Object.values(IFRS_EXTRA)])];
 
 const ANNUAL_FORMS = new Set(["10-K", "10-K/A", "20-F", "20-F/A", "10-KT"]);
@@ -230,6 +233,8 @@ export function readingBasis(facts: CompanyFacts): { taxonomy: Taxonomy; currenc
   }
   return chosen && { taxonomy: chosen.taxonomy, currency: chosen.currency, niTag: chosen.niTag };
 }
+
+export const EBIT_DERIVED = "derived: pre-tax income + interest expense";
 
 // Fiscal-year label: the year of the period end, except a 52/53-week year that
 // spills into the first days of January belongs to the year before.
@@ -410,6 +415,33 @@ export function buildSnapshot(facts: CompanyFacts, ticker: string, nYears = 5, n
     for (const y of inside) { sm.values[y] = null; sm.tags[y] = null; }
     if (inside.length) notes.push(`Sales and marketing is filed inside selling, general and administrative expenses in ${fyList(inside)}: counted once.`);
     if (daFilled.length) notes.push(`No depreciation and amortisation total in ${fyList(daFilled)}: summed from depreciation of property, plant and equipment, of right-of-use assets, and amortisation of intangibles, where filed.`);
+  }
+
+  // Some filers (many drug makers) run from revenue through costs straight to
+  // pre-tax income and file no operating income. EBIT is then derived from the
+  // filed pre-tax income and interest; a year without both stays blank.
+  const ebitLine = line(income, "ebit");
+  const preTax = line(income, "pretax"), intExpense = line(income, "interest_expense"), intIncome = line(income, "interest_income");
+  const netOfIncome: number[] = [], grossOfIncome: number[] = [];
+  for (const y of shown) {
+    if (ebitLine.values[y] !== null) continue;
+    const pt = preTax.values[y], ie = intExpense.values[y], ii = intIncome.values[y];
+    if (pt === null || ie === null) continue;
+    ebitLine.values[y] = pt + Math.abs(ie) - (ii === null ? 0 : Math.abs(ii));
+    ebitLine.tags[y] = ii === null ? EBIT_DERIVED : `${EBIT_DERIVED} \u2212 interest income`;
+    (ii === null ? grossOfIncome : netOfIncome).push(y);
+  }
+  const derivedEbit = [...netOfIncome, ...grossOfIncome].sort((a, b) => a - b);
+  if (derivedEbit.length) {
+    notes.push(`No operating income is filed in ${fyList(derivedEbit)}: EBIT is derived as pre-tax income plus interest expense${netOfIncome.length ? ", less interest income" : ""}. It keeps the other gains and losses booked above pre-tax income, such as investment gains, pension items and impairments, and the derived other operating expenses line holds their net.${grossOfIncome.length && netOfIncome.length ? ` No interest income is filed in ${fyList(grossOfIncome)}, so none is taken out there.` : ""}`);
+  }
+
+  if (!ifrs) {
+    const summed = fill(line(income, "da"), shown, "Depreciation + AmortizationOfIntangibleAssets", (y) => {
+      const dep = extra(US_EXTRA.depreciation, "duration", y);
+      return dep === null || line(cashFlow, "cf_da").values[y] !== null ? null : dep + (extra(US_EXTRA.amortisation, "duration", y) ?? 0);
+    });
+    if (summed.length) notes.push(`No depreciation and amortization total in ${fyList(summed)}: summed from depreciation and the amortization of intangibles.`);
   }
 
   const get = (lines: Line[], key: string, y: number) => lines.find((l) => l.key === key)?.values[y] ?? null;

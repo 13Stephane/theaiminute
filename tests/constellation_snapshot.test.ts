@@ -133,3 +133,46 @@ Deno.test("tiny invested capital gets a reading note, not a gate", () => {
   assert(b.measurable);
   assert(b.notes.some((n) => n.includes("under a tenth of sales")));
 });
+
+// ── derived EBIT: filers with no operating income line ──────────────────────
+// Amazon's facts with the filed operating income removed.
+function withoutEbit(years: number[], drop: string[] = []): CompanyFacts {
+  const f = structuredClone(AMZN) as unknown as { facts: { "us-gaap": Record<string, { units: Record<string, { end: string }[]> }> } };
+  const tags = f.facts["us-gaap"];
+  const u = tags.OperatingIncomeLoss.units;
+  for (const k of Object.keys(u)) u[k] = u[k].filter((x) => !years.includes(Number(x.end.slice(0, 4))));
+  for (const t of drop) delete tags[t];
+  return f as unknown as CompanyFacts;
+}
+const all = [2019, 2020, 2021, 2022, 2023, 2024, 2025];
+
+Deno.test("no filed operating income: EBIT is derived from pre-tax income and interest", () => {
+  const d = buildSnapshot(withoutEbit(all), "AMZN", 5, new Date("2026-12-21T12:00:00Z"));
+  const l = (k: string) => d.statements.income.find((x) => x.key === k)!;
+  const y = 2025;
+  const want = l("pretax").values[y]! + l("interest_expense").values[y]! - l("interest_income").values[y]!;
+  assertEquals(l("ebit").values[y], want);
+  assertEquals(l("ebit").tags[y], "derived: pre-tax income + interest expense \u2212 interest income");
+  assert(d.measurable);
+  assert(d.measures["2025"]!.roic !== null);
+  assert(d.notes.some((n) => n.startsWith("No operating income is filed in FY2021")));
+});
+
+Deno.test("derived EBIT fills only the years with no filed figure", () => {
+  const d = buildSnapshot(withoutEbit([2025]), "AMZN", 5, new Date("2026-12-21T12:00:00Z"));
+  const l = d.statements.income.find((x) => x.key === "ebit")!;
+  assertEquals(l.tags["2024"], "OperatingIncomeLoss");
+  assert(l.tags["2025"]!.startsWith("derived:"));
+});
+
+Deno.test("with no interest income filed, only interest expense is added back", () => {
+  const d = buildSnapshot(withoutEbit(all, ["InvestmentIncomeInterest", "InvestmentIncomeInterestAndDividend", "InterestIncomeOther"]), "AMZN");
+  const l = (k: string) => d.statements.income.find((x) => x.key === k)!;
+  assertEquals(l("ebit").values["2025"], l("pretax").values["2025"]! + l("interest_expense").values["2025"]!);
+  assertEquals(l("ebit").tags["2025"], "derived: pre-tax income + interest expense");
+});
+
+Deno.test("with no interest expense filed, EBIT stays blank and the measures are withheld", () => {
+  const d = buildSnapshot(withoutEbit(all, ["InterestExpenseNonoperating", "InterestExpense", "InterestExpenseDebt"]), "AMZN");
+  assert(!d.measurable);
+});

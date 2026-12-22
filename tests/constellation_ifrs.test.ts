@@ -28,7 +28,7 @@ Deno.test("each filer is read in its own taxonomy and reporting currency, and pa
     ["UL", "ifrs-full", "EUR", true],
     ["DEO", "ifrs-full", "USD", true],
   ]);
-  assertEquals(SAP.schema, "constellation.snapshot.v2");
+  assertEquals(SAP.schema, "constellation.snapshot.v3");
   assertEquals(at(ASML, "eps_diluted")!.label, "Diluted EPS, \u20ac");
   assertEquals(at(NVO, "eps_diluted")!.label, "Diluted EPS, DKK");
   assert(has(SAP, /in EUR millions/));
