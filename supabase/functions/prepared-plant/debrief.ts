@@ -1,5 +1,7 @@
 // The Prepared Plant: the debrief (SPEC section 6). Everything here is
 // computed from stored rows, no LLM:
+//   0. story     one line per round for each team: believed, did, cost, happened
+//                (story.ts). It comes first: the other parts explain it.
 //   1. quality   each team's odds before the dice: the whole game replayed
 //                with fresh seeds, every team's submissions as sent, and the
 //                share of replays the team succeeds in; against what happened.
@@ -18,8 +20,9 @@
 //                discount to a net present value.
 
 import { eventOddsMod, type Rules, STEPS, type World } from "./engine.ts";
-import { type Bundle, leadFor, num, replay, SEAT_NAMES, seatsFor, YEARS } from "./game.ts";
+import { type Bundle, leadFor, NEED_SHORT, num, replay, SEAT_NAMES, seatsFor, YEARS } from "./game.ts";
 import { Mulberry32 } from "./prng.ts";
+import { storyOf } from "./story.ts";
 
 export const RUNS = 1000;
 export const HIGH = 0.5; // odds at or above this are "high" on the 2x2
@@ -59,11 +62,16 @@ export function debrief(rules: Rules, b: Bundle, runs = RUNS) {
 
   // 1. decision quality against outcome
   const wins = teams.map(() => 0), sums = teams.map(() => 0);
+  // what moved the odds, counted over the same replays
+  const landed = teams.map(() => 0), ready = teams.map(() => 0);
   for (const seed of seedsFor(b.room.seed, runs)) {
     const w = replay(rules, { ...b, room: { ...b.room, seed } }, END, false).world!;
     w.results().forEach((x, i) => {
       if (x.ok) wins[i]++;
       sums[i] += x.value;
+      const came = w.teams[i].needs.filter((n) => w.landed[n] <= 3);
+      if (came.length) landed[i]++;
+      if (came.some((n) => x.ready[n] === "surge")) ready[i]++;
     });
   }
   const quality = teams.map((t, i) => {
@@ -79,6 +87,9 @@ export function debrief(rules: Rules, b: Bundle, runs = RUNS) {
       value: num(results[i].value),
       why: results[i].failed ? results[i].why : null,
       quadrant: quadrant(odds >= HIGH, results[i].ok),
+      needs: end.teams[i].needs.map((n) => NEED_SHORT[n]),
+      landedShare: num(runs ? landed[i] / runs : 0), // one of its needs landed by 2037
+      readyShare: num(landed[i] ? ready[i] / landed[i] : 0), // of those games, the share it was ready in
     };
   });
 
@@ -105,13 +116,23 @@ export function debrief(rules: Rules, b: Bundle, runs = RUNS) {
         landed: landedBy !== undefined ? YEARS[landedBy - 1] : null,
       };
     });
+    // the same thing in words, from the first round the team gave a number
+    const x = rounds.find((q) => q.team !== null) ?? rounds[0], names = x.needs.map((n) => NEED_SHORT[n]);
+    const leans = x.needs.map((n) => `${NEED_SHORT[n]} leaned ${end.band[n] > 0 ? "early" : end.band[n] < 0 ? "late" : "neither way"}`).join(", ");
+    const it = names.length > 1 ? "one of them" : "it";
+    const say = !names.length ? "This pathway serves no need of its own: it earns when any need lands." : [
+      `${leans}.`,
+      x.informed === 0 ? `So from ${x.year}, ${names.length > 1 ? "none of them" : "it"} could${names.length > 1 ? "" : " not"} land by 2037.` : `Knowing that in ${x.year}, the odds that ${it} would land by 2037 were ${x.informed}%.`,
+      x.team === null ? "The team sent no estimate in any round." : `The team said ${x.team}%.`,
+      x.truth ? `${names.length > 1 ? "One" : "It"} landed in ${x.landed}.` : x.informed === 0 ? "" : `${names.length > 1 ? "None" : "It did not"}${names.length > 1 ? " landed" : " land"} by 2037.`,
+    ].filter(Boolean).join(" ");
     const seatPts: [number, boolean][] = [], teamPts: [number, boolean][] = [], infPts: [number, boolean][] = [];
     for (const x of rounds) {
       for (const s of x.seats) if (s.value !== null) seatPts.push([s.value / 100, x.truth]);
       if (x.team !== null) teamPts.push([x.team / 100, x.truth]);
       infPts.push([x.informed / 100, x.truth]);
     }
-    return { id: t.id, name: t.name, rounds, brier: { seats: brier(seatPts), team: brier(teamPts), informed: brier(infPts) } };
+    return { id: t.id, name: t.name, say, rounds, brier: { seats: brier(seatPts), team: brier(teamPts), informed: brier(infPts) } };
   });
 
   // 3. what reached the lead
@@ -161,7 +182,7 @@ export function debrief(rules: Rules, b: Bundle, runs = RUNS) {
   }));
 
   return {
-    room: { id: b.room.id, name: b.room.name }, runs, high: HIGH, quality, calibration, facts, taps, money,
+    room: { id: b.room.id, name: b.room.name }, runs, high: HIGH, story: teams.map((_, i) => storyOf(rules, b, end, i)), quality, calibration, facts, taps, money,
     euro: { perToken: rules.params.eur_per_token, discountRate: rules.params.discount_rate, years: YEARS },
   };
 }

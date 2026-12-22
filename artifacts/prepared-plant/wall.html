@@ -98,6 +98,17 @@ function recapView() {
       ${S.moves.length ? S.moves.slice(0, many ? room - 1 : room).map((m) => `<div class="m">${esc(m)}</div>`).join("") + (many ? `<div class="m" style="color:var(--muted)">And ${S.moves.length - room + 1} more</div>` : "") : '<div class="m" style="color:var(--muted)">No public moves this round.</div>'}</div></div>${p ? `<div class="pause" id="pause"><ol>${p.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol><div style="text-align:right"><div class="kicker">At your table</div><div class="clock pauseLeft">${pauseLeft(p)}</div></div></div>` : ""}`;
 }
 
+// After 2040: every result, best first. The only screen of the wall that says how a named team did.
+function finalView() {
+  const f = S.final, n = f.results.length;
+  return `<div style="display:flex;gap:72px;flex:1;min-height:0;align-items:flex-start" id="final"><div style="flex:1;display:flex;flex-direction:column;gap:24px">
+      <h2 class="serif" style="font-size:72px;margin:0;line-height:1.1">${f.won === 0 ? "No team succeeded" : f.won === n ? "Every team succeeded" : f.won + " of " + n + " teams succeeded"}</h2>
+      <div style="font-size:30px;line-height:1.4">${esc(f.means)}</div>
+      <div style="font-size:30px;line-height:1.4;color:var(--muted)">Why your table got its result is on your phone.</div></div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:${n > 6 ? 10 : 16}px"><span style="font-size:28px;font-weight:600">Value created, in tokens</span>
+      ${f.results.map((x) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:24px;border-radius:16px;padding:${n > 6 ? 4 : 12}px 32px;font-size:${n > 6 ? 28 : 36}px;line-height:1.25;${x.ok ? "background:var(--ink);color:var(--cream)" : "background:var(--card)"}"><span style="min-width:0"><b>${esc(x.name)}</b><span style="display:block;font-size:26px;opacity:.85">${x.ok ? "Succeeded" : "Did not succeed"}</span></span><b>${tok(x.value)}</b></div>`).join("")}</div></div>`;
+}
+
 function stageView() {
   const r = S.room, f = S.feedstock;
   const roundLabel = r.phase === "setup" ? "Before 2029" : r.phase === "done" ? "The 2040 reckoning" : "Round " + r.round + " of 3";
@@ -109,7 +120,7 @@ function stageView() {
         <span class="year">${r.phase === "setup" ? "2029" : S.year}</span></div>
       ${lockLeft ? `<div style="text-align:right"><div class="kicker">Plan · locks in</div><div class="clock" id="clock">${lockLeft}</div></div>` : ""}
       ${S.event && r.phase !== "done" ? `<div class="ev"><b>${esc(S.event.title)}.</b> ${esc(S.event.text)}</div>` : ""}</div>
-    ${S.recap ? recapView() : `<div class="body"><div style="flex:1.6;display:flex;flex-direction:column;gap:14px;min-width:0"><div class="needs">${S.needs.map(needCard).join("")}</div><div class="odds">${esc(S.lean)}</div></div>
+    ${S.final ? finalView() : S.recap ? recapView() : `<div class="body"><div style="flex:1.6;display:flex;flex-direction:column;gap:14px;min-width:0"><div class="needs">${S.needs.map(needCard).join("")}</div><div class="odds">${esc(S.lean)}</div></div>
       <div class="side">
         <div style="display:flex;flex-direction:column;gap:12px"><span class="h">On the wall ${S.movesYear && S.movesYear !== S.year ? "in " + S.movesYear : "this round"}</span>
           ${S.moves.length ? S.moves.slice(0, 7).map((m) => `<span class="m">${esc(m)}</span>`).join("") : `<span class="m" style="color:var(--muted)">${r.phase === "plan" ? "Teams are planning." : "Nothing public yet."}</span>`}</div>

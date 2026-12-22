@@ -47,7 +47,7 @@ const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-
 // The facilitator's code and room come from the console on this device, or ?room= and a typed code.
 const qs = new URLSearchParams(location.search);
 let codes = store.get("console.codes"), roomId = qs.get("room") || store.get("console.room"), D = null, err = "", part = 0;
-const PARTS = ["Odds and outcome", "Calibration", "What reached the lead", "How each lead ran it", "Money"];
+const PARTS = ["Round by round", "Odds and outcome", "Calibration", "What reached the lead", "How each lead ran it", "Money"];
 const BOT = { novice: "bot, novice", solid: "bot, solid", strong: "bot, strong" };
 const label = (t) => t.name + (t.bot ? " (" + BOT[t.bot] + ")" : "");
 const QUAD = {
@@ -77,6 +77,29 @@ function enter(ev) {
   codes = { code: c }; roomId = r;
   store.set("console.codes", codes);
   load();
+}
+
+// 0. The story: one line per round for each team. Tables with people first; bots folded.
+const euros = (t) => "€" + Math.round(Math.abs(t) * D.euro.perToken) + " m";
+function storyPanel(t) {
+  const f = t.final;
+  return `<section class="panel story" style="margin-top:20px"><div style="display:flex;justify-content:space-between;gap:16px;align-items:baseline;flex-wrap:wrap"><h2 class="serif" style="font-size:26px;margin:0">${esc(label(t))}</h2>
+      <strong class="${f.ok ? "ok" : ""}">${f.ok ? "Succeeded" : "Did not succeed"} · value ${tok(f.value)}</strong></div>
+    <table style="margin-top:8px"><thead><tr><th>Round</th><th>You believed</th><th>You did</th><th>It cost and earned</th><th>What happened</th></tr></thead><tbody>
+    ${t.rounds.map((x) => `<tr><td><strong>${x.year}</strong><div class="seat">Lead: ${esc(x.lead)}</div></td>
+      <td>${t.bot ? '<span class="seat">Bots give no estimate</span>' : x.believed === null ? '<span class="seat">No team estimate sent</span>' : `<strong>${x.believed}%</strong> <span class="seat">${esc(x.needs.join(" or "))} by 2037</span>`}</td>
+      <td>${x.did.length ? x.did.map((a) => `<div>${esc(a.label)}${a.ok ? "" : ` <span class="seat">· did not work: ${esc(a.text)}</span>`}</div>`).join("") : '<span class="seat">Nothing sent</span>'}</td>
+      <td>Out ${tok(x.spent)} <span class="seat">(${euros(x.spent)})</span><br>In ${tok(x.earned)} <span class="seat">(${euros(x.earned)})</span><br><span class="seat">Left with ${tok(x.end)}</span></td>
+      <td>${x.happened.map((h) => `<div>${esc(h)}</div>`).join("") || '<span class="seat">No need of its own</span>'}</td></tr>`).join("")}
+    <tr><td><strong>2040</strong></td><td colspan="2">${esc(f.reason)}</td><td colspan="2">${f.lines.map((l) => `<div>${esc(l.label)}: ${l.tokens < 0 ? "−" : "+"}${tok(Math.abs(l.tokens))}</div>`).join("") || '<span class="seat">No money moved</span>'}</td></tr>
+    </tbody></table></section>`;
+}
+function partStory() {
+  const people = D.story.filter((t) => !t.bot), bots = D.story.filter((t) => t.bot);
+  return `<h1>What happened, round by round?</h1>
+    <p class="lede">Read each line across: what the team believed, what it did, what that cost, and what happened. ${esc(D.story[0].final.means)} The next parts explain these lines.</p>
+    ${people.map(storyPanel).join("")}
+    ${bots.length ? `<details style="margin-top:20px"${people.length ? "" : " open"}><summary style="cursor:pointer;min-height:44px">The ${bots.length === 1 ? "bot table" : bots.length + " bot tables"}</summary>${bots.map(storyPanel).join("")}</details>` : ""}`;
 }
 
 // 1. The 2x2: odds before the dice across, what happened down. Each team on its own line in its band.
@@ -116,13 +139,21 @@ function oddsChart(q, high) {
 }
 
 function partOdds() {
-  const q = D.quality;
+  const people = D.quality.filter((t) => !t.bot), bots = D.quality.filter((t) => t.bot), q = people.length ? people : bots;
+  const why = (t) => {
+    if (!t.needs.length) return "";
+    const one = t.needs.length === 1, n = one ? t.needs[0] : "At least one of " + t.needs.join(" and ");
+    return `<p style="margin:8px 0"><strong>${esc(label(t))}, ${pct(t.odds)}.</strong> ${esc(n)} landed by 2037 in ${pct(t.landedShare)} of the replays. ${t.landedShare ? `When it did, the team was ready ${pct(t.readyShare)} of the time.` : "So being ready could not pay before 2040."} On average it ended with ${tok(t.meanValue)} of value.</p>`;
+  };
+  const rows = (xs) => xs.map((t) => `<tr><td>${esc(label(t))}</td><td class="n">${pct(t.odds)}</td><td class="n">${tok(t.meanValue)}</td><td class="n">${tok(t.value)}</td><td>${t.won ? '<span class="ok">Succeeded</span>' : "Did not succeed" + (t.why ? " (" + esc(t.why) + ")" : "")}</td><td>${QUAD[t.quadrant]}</td></tr>`).join("");
   return `<h1>Was it the decision or the dice?</h1>
-    <p class="lede">We replayed the game ${D.runs} times with fresh dice, every team sending exactly what it sent${D.quality.some((t) => t.bot) ? " and every bot playing its strategy against the dice it meets" : ""}. A team's odds are the share of those games it succeeds in. Right of the line, the choices gave better than even odds.</p>
+    <p class="lede">We replayed the game ${D.runs} times with fresh dice, every team sending exactly what it sent. A team's odds are the share of those games it succeeds in. Right of the line, the choices gave better than even odds.</p>
+    <section class="panel" style="margin-bottom:20px"><h2 style="font-size:18px;margin:0">What moved the odds</h2>${q.map(why).join("")}</section>
     <section class="panel">${oddsChart(q, D.high)}
       <div class="legend"><span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="var(--ink)"/></svg>Succeeded</span><span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="#fff" stroke="var(--ink)" stroke-width="2.5"/></svg>Did not</span></div></section>
     <section class="panel" style="margin-top:20px"><table><thead><tr><th>Team</th><th class="n">Odds before the dice</th><th class="n">Mean value</th><th class="n">Value created</th><th>Result</th><th>Quadrant</th></tr></thead><tbody>
-    ${q.map((t) => `<tr><td>${esc(label(t))}</td><td class="n">${pct(t.odds)}</td><td class="n">${tok(t.meanValue)}</td><td class="n">${tok(t.value)}</td><td>${t.won ? '<span class="ok">Succeeded</span>' : "Did not succeed" + (t.why ? " (" + esc(t.why) + ")" : "")}</td><td>${QUAD[t.quadrant]}</td></tr>`).join("")}
+    ${rows(q)}
+    ${people.length && bots.length ? `<tr><td colspan="6" class="seat">Bot tables. Don't compare these odds with yours: in each replay a bot sees the new dice and decides again, while your moves stay fixed.</td></tr>${rows(bots)}` : ""}
     </tbody></table></section>`;
 }
 
@@ -143,7 +174,8 @@ function strip(x) {
 function partCalibration() {
   const b = (v) => v === null ? "–" : v.toFixed(2);
   return `<h1>How sure were you?</h1>
-    <p class="lede">Each round every seat said how likely the team's need was to land by 2037, then the lead gave the team's number. The gold bar is what you would have said knowing the hidden band and the coming events. The coloured end is what happened. The score is the mean squared miss: lower is better, 0.25 is a coin toss.</p>
+    <p class="lede">Each round every seat said how likely the team's need was to land by 2037, then the lead gave the team's number. Informed odds, the gold bar, are what you would have said if you had known the hidden lean and the coming events. They can be 0%: a late lean can rule a need out.</p>
+    <section class="panel" style="margin-bottom:20px">${D.calibration.map((t) => `<p style="margin:8px 0;font-size:18px"><strong>${esc(t.name)}.</strong> ${esc(t.say)}</p>`).join("")}</section>
     <div class="legend" style="margin-bottom:16px"><span><svg width="18" height="18"><circle cx="9" cy="9" r="6" fill="#fff" stroke="var(--ink)" stroke-width="2"/></svg>A seat</span><span><svg width="18" height="18"><circle cx="9" cy="9" r="7" fill="var(--ink)"/></svg>The team</span><span><svg width="10" height="20"><rect x="2" y="2" width="6" height="16" rx="2" fill="var(--gold)"/></svg>Informed odds</span><span><svg width="12" height="20"><rect x="1" y="1" width="10" height="18" rx="3" fill="var(--deal)"/></svg>Landed</span><span><svg width="12" height="20"><rect x="1" y="1" width="10" height="18" rx="3" fill="var(--pivot)"/></svg>Did not land by 2037</span></div>
     <section class="panel"><table><thead><tr><th>Team</th><th>Round</th><th>0% to 100%</th><th>Seats</th><th class="n">Team</th><th class="n">Informed</th><th>What happened</th></tr></thead><tbody>
     ${D.calibration.map((t) => t.rounds.map((x, k) => `<tr>
@@ -152,7 +184,7 @@ function partCalibration() {
       <td class="seat">${x.seats.map((s) => `${SEAT_NAMES[s.seat]} ${s.value === null ? "–" : s.value}`).join(" · ")}</td>
       <td class="n">${x.team === null ? "–" : x.team + "%"}</td><td class="n">${x.informed}%</td>
       <td>${x.truth ? "Landed " + x.landed : "Not by 2037"}</td></tr>`).join("")).join("")}
-    </tbody></table></section>`;
+    </tbody></table><p class="seat">The score measures how far the numbers were from what happened: 0 is perfect, 0.25 is what always saying 50% gets, 1 is certain and wrong.</p></section>`;
 }
 
 // 3. The memo facts the lead ticked at lock against the facts dealt.
@@ -163,16 +195,23 @@ function partFacts() {
     ${any ? "" : '<p class="panel">No memos were dealt in this room.</p>'}
     <div class="grid2">${D.facts.filter((t) => t.rounds.some((x) => x.available)).map((t) => `<section class="panel"><h2 class="serif" style="font-size:22px;margin-bottom:8px">${esc(t.name)}</h2>
       ${t.rounds.map((x) => `<div style="margin:12px 0 4px"><strong>${[2029, 2033, 2037][x.round - 1]}</strong> <span class="seat">· lead: ${SEAT_NAMES[x.lead]}</span><br>
-        ${x.ticked ? `Used ${x.used} of ${x.available} facts${x.keyMissed ? `, ${x.keyMissed} key fact${x.keyMissed > 1 ? "s" : ""} left out` : ", every key fact in"}` : "The lead did not tick the facts this round."}</div>
+        ${!x.ticked ? "The lead sent no team estimate, so we don't know which facts counted." : !x.used ? "The lead sent an estimate and ticked no facts." : `Used ${x.used} of ${x.available} facts${x.keyMissed ? `, ${x.keyMissed} key fact${x.keyMissed > 1 ? "s" : ""} left out` : ", every key fact in"}`}</div>
         ${x.untouched.length && x.ticked ? `<ul class="facts">${x.untouched.map((f) => `<li>${esc(f.text)} <span class="seat">(${SEAT_NAMES[f.seat]})</span>${f.key ? '<span class="tag">Key</span>' : ""}</li>`).join("")}</ul>` : ""}`).join("")}
     </section>`).join("")}</div>`;
 }
 
 // 4. The three taps, by round and so by lead.
 function partTaps() {
-  const cell = (x) => {
-    if (!x.of) return '<td class="seat">No taps</td>';
-    return `<td><div class="seat">Lead: ${esc(x.leadName)}</div>Said what I thought ${x.said}/${x.of}<br>Was asked ${x.asked}/${x.of}<br>Agree ${x.agree}/${x.of}</td>`;
+  // one question, from the counts alone: it must never point at a person
+  const ask = (x) => {
+    const low = Math.min(x.said, x.asked, x.agree);
+    return low === x.of ? "Everyone agreed. Did that help?" : x.agree === low ? "What was the disagreement about?" : x.asked === low ? "What would one more question have brought out?" : "What went unsaid?";
+  };
+  const cell = (x, id) => {
+    const y = D.story.find((t) => t.id === id).rounds[x.round - 1];
+    const did = `<div style="margin-bottom:8px"><strong>${y.did.length ? esc(y.did.map((a) => a.label).join(", ")) : "Nothing sent"}</strong><div class="seat">${esc(y.happened.join(" "))}</div></div>`;
+    if (!x.of) return `<td>${did}<div class="seat">Lead: ${esc(x.leadName)}. Nobody answered.</div></td>`;
+    return `<td>${did}<div class="seat">Lead: ${esc(x.leadName)}</div>Said what I thought ${x.said}/${x.of}<br>Was asked ${x.asked}/${x.of}<br>Agree ${x.agree}/${x.of}<div style="margin-top:8px">Ask: ${ask(x)}</div></td>`;
   };
   // across teams, by the seat that led
   const by = {};
@@ -184,7 +223,7 @@ function partTaps() {
   return `<h1>How did each lead run it?</h1>
     <p class="lede">At lock every seat answered three taps: I said what I thought, I was asked, I agree. The lead changes each round, so each column is a different lead. These are counts only, not who tapped what.</p>
     <section class="panel"><table><thead><tr><th>Team</th><th>2029</th><th>2033</th><th>2037</th></tr></thead><tbody>
-    ${D.taps.map((t) => `<tr><td><strong>${esc(t.name)}</strong></td>${t.rounds.map(cell).join("")}</tr>`).join("")}
+    ${D.taps.map((t) => `<tr><td><strong>${esc(t.name)}</strong></td>${t.rounds.map((x) => cell(x, t.id)).join("")}</tr>`).join("")}
     </tbody></table></section>
     <section class="panel" style="margin-top:20px"><h2 style="font-size:18px;margin-bottom:8px">Across the room, by the seat that led</h2><table><thead><tr><th>Lead</th><th class="n">Said what I thought</th><th class="n">Was asked</th><th class="n">Agree</th></tr></thead><tbody>
     ${Object.keys(SEAT_NAMES).filter((s) => by[s]).map((s) => `<tr><td>${SEAT_NAMES[s]}</td><td class="n">${share(by[s], "said")}</td><td class="n">${share(by[s], "asked")}</td><td class="n">${share(by[s], "agree")}</td></tr>`).join("")}
@@ -241,7 +280,7 @@ function partMoney() {
   };
   const fmt = (v) => Math.abs(v) < 0.005 ? '<span class="muted">·</span>' : eur(v);
   return `<h1>Where the money went</h1>
-    <p class="lede">Every token each company moved, at €${D.euro.perToken} million a token: what it built (capex), what it spent to run and prepare (opex), what it earned (revenue), and what it raised and owes (financing). Each year stands for its round. The net present value discounts each year's cash back to ${Y[0]}. Click a company to open its ledger.</p>
+    <p class="lede">Every token each company moved, at €${D.euro.perToken} million a token: what it built (capex), what it spent to run and prepare (opex), what it earned (revenue), and what it raised and owes (financing). Each year stands for its round. The net present value discounts each year's cash back to ${Y[0]}. The first part shows which round and which actions moved it. Click a company to open its ledger.</p>
     <section class="panel"><label class="field" style="max-width:320px;margin-bottom:12px"><span class="small">Discount rate, % a year</span>
       <input type="number" min="0" max="30" step="1" value="${Math.round(rate * 100)}" onchange="setRate(this.value)"></label>
     <table><thead><tr><th>Company</th>${Y.map((y) => `<th class="n">${y}</th>`).join("")}<th class="n">Value created</th><th class="n">NPV at ${Math.round(rate * 100)}%</th></tr></thead>
@@ -264,7 +303,7 @@ function render() {
   }
   app.innerHTML = `<div class="top"><span class="serif" style="font-size:24px;font-weight:700">${esc(D.room.name)} · debrief</span>
     <nav class="tabs" aria-label="Parts">${PARTS.map((p, k) => `<button class="${k === part ? "on" : ""}" onclick="go(${k})" aria-current="${k === part}">${k + 1} · ${p}</button>`).join("")}</nav></div>
-    <div class="wrap">${[partOdds, partCalibration, partFacts, partTaps, partMoney][part]()}</div>`;
+    <div class="wrap">${[partStory, partOdds, partCalibration, partFacts, partTaps, partMoney][part]()}</div>`;
 }
 
 function go(k) { part = Math.max(0, Math.min(PARTS.length - 1, k)); render(); scrollTo(0, 0); }

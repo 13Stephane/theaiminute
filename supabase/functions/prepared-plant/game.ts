@@ -6,6 +6,7 @@
 // come out the same.
 
 import { teamRecap, wallRecap } from "./recap.ts";
+import { finalOf, wallFinal } from "./story.ts";
 import { allianceNote, allyNote, bidNote, leanNote, leanSize, pathwayNote, plantNotes, stanceNote } from "./explain.ts";
 import { type Action, eventOddsMod, type Key, type Policy, type RoundCtx, type Rules, STEPS, type Team, World } from "./engine.ts";
 import { Bot, genesFor, type Level } from "./bots.ts";
@@ -503,6 +504,8 @@ export function wallView(rules: Rules, b: Bundle) {
     // between rounds: what the round did, with counts of teams paid and never names
     recap: w && b.room.phase === "resolved" ? wallRecap(rules, w, b.room.round) : null,
     pause: pauseOf(b),
+    // after 2040 only: every result, with names
+    final: w && pr.reckoned ? wallFinal(rules, w, teams.map((t) => t.name)) : null,
     lean: leanNote(rules),
     feedstock: { users: cropUsers, threshold: rules.params.crowd_threshold },
     rentals: w
@@ -702,6 +705,7 @@ export function teamView(rules: Rules, b: Bundle, teamId: string, seat: string |
         : null,
       // the last round fully resolved, for this team only
       recap: slipAt.round >= 1 ? teamRecap(rules, b, i, slipAt.round) : null,
+      final: w && pr.reckoned ? finalOf(rules, w, i) : null,
       submission: own(b.submissions)[0] ?? null,
       // a phone gets its own seat's answers and the team's estimate, never a teammate's
       estimates: own(b.estimates).filter((x) => x.seat === "team" || x.seat === seat),
