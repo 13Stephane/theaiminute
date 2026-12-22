@@ -6,7 +6,7 @@
 // come out the same.
 
 import { teamRecap, wallRecap } from "./recap.ts";
-import { allianceNote, allyNote, bidNote, pathwayNote, plantNotes, stanceNote } from "./explain.ts";
+import { allianceNote, allyNote, bidNote, leanNote, leanSize, pathwayNote, plantNotes, stanceNote } from "./explain.ts";
 import { type Action, eventOddsMod, type Key, type Policy, type RoundCtx, type Rules, STEPS, type Team, World } from "./engine.ts";
 import { Bot, genesFor, type Level } from "./bots.ts";
 import { Mulberry32 } from "./prng.ts";
@@ -503,6 +503,7 @@ export function wallView(rules: Rules, b: Bundle) {
     // between rounds: what the round did, with counts of teams paid and never names
     recap: w && b.room.phase === "resolved" ? wallRecap(rules, w, b.room.round) : null,
     pause: pauseOf(b),
+    lean: leanNote(rules),
     feedstock: { users: cropUsers, threshold: rules.params.crowd_threshold },
     rentals: w
       ? {
@@ -567,7 +568,7 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
   const testCost = t.kind === "spin" ? P.test_cost_spin : P.test_cost_inc;
   add({
     id: "Test", card: "Test", label: "Test", cost: testCost ? String(testCost) : "Free", pick: null, targets: [],
-    note: `Is ${andList(t.needs.map((n) => NEED_SHORT[n].toLowerCase())) || "your market"} early or late? The slip comes at the end of the round.`,
+    note: `Is ${andList(t.needs.map((n) => NEED_SHORT[n].toLowerCase())) || "your market"} early or late? ${leanSize(rules)[0].toUpperCase() + leanSize(rules).slice(1)}. The slip comes at the end of the round.`,
     off: t.tested ? "Already tested this pathway" : poor(testCost) ? "Not enough tokens" : null,
   });
   add({

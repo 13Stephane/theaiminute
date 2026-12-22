@@ -109,7 +109,7 @@ function stageView() {
         <span class="year">${r.phase === "setup" ? "2029" : S.year}</span></div>
       ${lockLeft ? `<div style="text-align:right"><div class="kicker">Plan · locks in</div><div class="clock" id="clock">${lockLeft}</div></div>` : ""}
       ${S.event && r.phase !== "done" ? `<div class="ev"><b>${esc(S.event.title)}.</b> ${esc(S.event.text)}</div>` : ""}</div>
-    ${S.recap ? recapView() : `<div class="body"><div style="flex:1.6;display:flex;flex-direction:column;gap:14px;min-width:0"><div class="needs">${S.needs.map(needCard).join("")}</div><div class="odds">Public odds. A hidden lean may shift them. A Test shows which way.</div></div>
+    ${S.recap ? recapView() : `<div class="body"><div style="flex:1.6;display:flex;flex-direction:column;gap:14px;min-width:0"><div class="needs">${S.needs.map(needCard).join("")}</div><div class="odds">${esc(S.lean)}</div></div>
       <div class="side">
         <div style="display:flex;flex-direction:column;gap:12px"><span class="h">On the wall ${S.movesYear && S.movesYear !== S.year ? "in " + S.movesYear : "this round"}</span>
           ${S.moves.length ? S.moves.slice(0, 7).map((m) => `<span class="m">${esc(m)}</span>`).join("") : `<span class="m" style="color:var(--muted)">${r.phase === "plan" ? "Teams are planning." : "Nothing public yet."}</span>`}</div>

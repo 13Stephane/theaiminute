@@ -1,7 +1,7 @@
 // What a choice means, in one place: the lines the phone shows beside each
 // pathway, stance and card. Every number comes from the rules, so a change of
-// rule changes the text. Nothing here is hidden information: the strength of a
-// need's lean, for one, is left out on purpose.
+// rule changes the text. Nothing here is hidden information: players are told
+// how strong a need's lean is, never which way it goes.
 
 import type { Rules, Team } from "./engine.ts";
 
@@ -56,6 +56,10 @@ export function plantNotes(rules: Rules, path: string): { idle: string; dayjob: 
   const P = rules.params, earns = rules.pathways[path].dayjob;
   return { idle: `Idle · ready to serve, costs ${P.carry_idle} a round`, dayjob: `Day job · ${earns ? `earns ${earns} a round` : "earns nothing"}, not ready to serve` };
 }
+
+// On the wall and the Test card. The direction stays secret until a Test.
+export const leanSize = (rules: Rules) => `early adds ${rules.params.band} in 6 to the odds each round, late takes ${rules.params.band} in 6 away`;
+export const leanNote = (rules: Rules) => `Public odds. Each need also has a hidden lean, early or late, for the whole game: ${leanSize(rules)}. A Test shows which.`;
 
 // Under the lead's list of offers to accept.
 export const allianceNote = "Accepting costs nothing. You cover each other's missing complements. If you both serve a need, you split one share of its prize; if only one of you does, that team keeps it.";
