@@ -668,6 +668,11 @@ export function peerRank(rows, key, ticker) {
 }
 
 /** Peer tickers from a URL parameter or storage: unique, upper case, at most 8, never the company itself. */
+// Where a reader looks a market cap up: a link only, nothing is fetched.
+export function quoteUrl(ticker) {
+  return `https://finance.yahoo.com/quote/${encodeURIComponent(String(ticker).toUpperCase().replace(/\./g, "-"))}`;
+}
+
 export function parsePeers(raw, self = "") {
   const out = [];
   for (const t of String(raw ?? "").toUpperCase().split(/[\s,;]+/)) {

@@ -386,6 +386,7 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
         <form class="valin" id="valform" autocomplete="off">
           <div class="field"><label for="mcap" id="mcaplabel">Market cap, $ billions</label><input id="mcap" type="number" min="0" step="0.1" inputmode="decimal" placeholder="1000 = 1 trillion"></div>
           <div class="field"><label for="mcapdate">As of</label><input id="mcapdate" type="date"></div>
+          <div class="field"><span class="small" id="mcapquote"></span></div>
         </form>
         <div id="valout"></div>
       </div>
@@ -918,6 +919,8 @@ function renderPeers() {
 // ── stage 4 · football field ────────────────────────────────────────────────
 // Market caps are typed in, one per company in its own currency, and shared with
 // stage 3's valuation (same storage key). The link carries them too.
+const today = () => new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
+const quoteLink = (t) => `<a href="${esc(C.quoteUrl(t))}" target="_blank" rel="noopener noreferrer" aria-label="Quote page for ${esc(t)}, opens in a new tab">quote page \u2197</a>`;
 const capOf = (t) => { const c = store.get("cn_mcap_" + t, null); return c && c.b > 0 ? c : null; };
 function saveCapsToUrl() {
   const s = state.snap, ts = [s.ticker, ...state.peers.list];
@@ -943,7 +946,7 @@ function renderCapForm() {
   state.capKey = key;
   const ccy = (t) => (t === s.ticker ? s.currency : P.snaps[t].currency) ?? "USD";
   $("capform").innerHTML = `<table class="st caps"><thead><tr><th scope="col">Company</th><th scope="col">Market cap, billions</th><th scope="col">As of</th></tr></thead><tbody>` +
-    ts.map((t) => { const c = capOf(t); return `<tr${t === s.ticker ? ' class="focus"' : ""}><th scope="row">${esc(t)}</th>` +
+    ts.map((t) => { const c = capOf(t); return `<tr${t === s.ticker ? ' class="focus"' : ""}><th scope="row">${esc(t)}<span class="peername">${quoteLink(t)}${ccy(t) === "USD" ? "" : esc(` · shows dollars: convert to ${ccy(t)}`)}</span></th>` +
       `<td><label class="capin"><input type="number" min="0" step="0.1" inputmode="decimal" data-cap="${esc(t)}" value="${c ? c.b : ""}" aria-label="${esc(t)} market cap in ${esc(ccy(t))} billions"><span>${esc(ccy(t))}</span></label></td>` +
       `<td><input type="date" data-capdate="${esc(t)}" value="${esc(c?.date ?? "")}" aria-label="${esc(t)} market cap date"></td></tr>`; }).join("") + "</tbody></table>";
   renderField();
@@ -952,7 +955,10 @@ $("capform").addEventListener("input", (e) => {
   const t = e.target.dataset.cap ?? e.target.dataset.capdate;
   if (!t) return;
   const row = e.target.closest("tr");
-  const b = parseFloat(row.querySelector("[data-cap]").value), date = row.querySelector("[data-capdate]").value;
+  const b = parseFloat(row.querySelector("[data-cap]").value), dateBox = row.querySelector("[data-capdate]");
+  // A new figure is today's unless the date is then changed by hand.
+  if (e.target.dataset.cap !== undefined) dateBox.value = b > 0 ? today() : "";
+  const date = dateBox.value;
   if (b > 0) store.set("cn_mcap_" + t, { b, date }); else store.set("cn_mcap_" + t, null);
   saveCapsToUrl(); renderField();
   if (t === state.snap.ticker) { $("mcap").value = b > 0 ? b : ""; $("mcapdate").value = date; renderValuation(); }
@@ -1223,6 +1229,7 @@ function renderMeasure() {
   $("mcaplabel").textContent = C.currency() === "USD" ? "Market cap, $ billions" : `Market cap, ${C.currency()} billions (convert a dollar listing's price)`;
   const saved = store.get("cn_mcap_" + s.ticker, null);
   $("mcap").value = saved ? saved.b : ""; $("mcapdate").value = saved ? saved.date : "";
+  $("mcapquote").innerHTML = quoteLink(s.ticker);
   renderValuation();
 }
 function renderValuation() {
@@ -1246,7 +1253,10 @@ function renderValuation() {
     ${v.check ? `<div class="check ${v.check.sensitive ? "sens" : "same"}"><b>${v.check.sensitive ? "EV/GP and EV/FCF disagree." : "Cross-check."}</b> ${esc(v.check.text)}</div>` : ""}
     <p class="small">Gross profit is sales less cost of sales as filed. Free cash flow is cash from operations less gross capex. n/m: not meaningful, the denominator is zero or negative.</p>`;
 }
-$("valform").addEventListener("input", () => renderValuation());
+$("valform").addEventListener("input", (e) => {
+  if (e.target.id === "mcap") $("mcapdate").value = parseFloat($("mcap").value) > 0 ? today() : "";
+  renderValuation();
+});
 $("valform").addEventListener("submit", (e) => e.preventDefault());
 
 // chart hover

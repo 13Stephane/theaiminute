@@ -174,3 +174,9 @@ Deno.test("the page's own words keep the house style: no em dashes", () => {
   const lib = Deno.readTextFileSync(ROOT + "constellation/lib.js");
   assert(!lib.includes("\u2014"), "em dash in lib.js");
 });
+
+Deno.test("quote page link: the ticker as Yahoo writes it", async () => {
+  const { quoteUrl } = await import("../constellation/lib.js");
+  assert(quoteUrl("amzn") === "https://finance.yahoo.com/quote/AMZN");
+  assert(quoteUrl("BRK.B") === "https://finance.yahoo.com/quote/BRK-B");
+});
