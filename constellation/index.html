@@ -209,6 +209,7 @@ svg.field{max-width:900px}
 .chip.peer .x{font-size:15px;line-height:1;color:var(--muted)}
 tr.focus th, tr.focus td{background:var(--sunk);font-weight:600}
 .peername{display:block;font-weight:400;color:var(--ink2);font-size:12px}
+.ratingh{margin:14px 0 4px;font-size:14px}
 .withheld{border:1px solid var(--high);background:var(--high-bg);color:var(--high);border-radius:12px;padding:16px}
 .valin{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .valin input{width:180px}
@@ -535,6 +536,11 @@ footer .wrap{display:flex;flex-direction:column;gap:6px}
     <div class="eyebrow">Stage 8 · People</div>
     <h1 id="h-people">Can these people carry the bet?</h1>
     <p class="lede">L6: who leads, how they are paid, how they have spent the cash, and what the filing shows of the culture. Every culture signal says where it comes from: filed in the documents, reported by others, or inferred by the reader.</p>
+  </div>
+  <div class="card" id="ratingscard" hidden>
+    <div class="mhead"><h3>Staff and customers</h3><span class="signal reported">reported</span></div>
+    <p class="small">Ratings the curator read on public review sites, on the date shown, set beside the peers on stage 4. Reviewers choose to write, and a consumer site says little about a business that sells to companies. They are not part of the probability.</p>
+    <div id="ratingsout"></div>
   </div>
   <div class="lensnote" id="peoplenote" hidden></div>
   <div id="peopleout" class="view" hidden>
@@ -877,6 +883,7 @@ $("peerchips").addEventListener("click", (e) => {
 
 function renderPeers() {
   const s = state.snap, P = state.peers;
+  loadRatings();
   $("peerchips").innerHTML = P.list.length ? `<span class="small">In the set</span>` + P.list.map((t) => {
     const err = P.errors[t], ok = P.snaps[t];
     const title = err ? err : ok ? `${ok.name} · ${C.fy(C.latest(ok))}` : "Reading the filings";
@@ -980,6 +987,23 @@ function renderField() {
 
 
 // ── stages 5 to 9 · the curator's lenses ────────────────────────────────────
+// Staff and customer ratings for the company and its peers. They stand on their
+// own: shown whether or not a read is approved.
+async function loadRatings() {
+  const tickers = [state.snap.ticker, ...state.peers.list], key = tickers.join(",");
+  if (state.ratingsKey === key) return;
+  state.ratingsKey = key;
+  $("ratingscard").hidden = true;
+  try {
+    const r = await fetch(`${CN_URL}/ratings?tickers=${encodeURIComponent(key)}`);
+    const b = r.ok ? await r.json() : null;
+    if (state.ratingsKey !== key) return;
+    if (!b) { state.ratingsKey = null; return; }
+    $("ratingsout").innerHTML = C.ratingsTables(b.ratings ?? [], tickers);
+    $("ratingscard").hidden = false;
+  } catch { if (state.ratingsKey === key) state.ratingsKey = null; }
+}
+
 // The approved read, if the curator has published one: drafted from the filings
 // by Claude in the control room, gated and approved there. Never a draft.
 async function fetchLenses(t) {

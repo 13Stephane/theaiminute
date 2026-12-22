@@ -7,6 +7,7 @@
 // GET  /constellation/lookup?q=…        {query, kind, issuer, candidates} + X-Device-Id:
 //                                       SEC filers by company name or ISIN
 // GET  /constellation/lenses/:ticker     {lenses}: the curator's approved lens record, or null
+// GET  /constellation/ratings?tickers=A,B {ratings}: staff and customer ratings the curator entered
 // POST /constellation/ask               {ticker, question, history} + X-Device-Id
 //                                       answers as server-sent events
 //
@@ -37,6 +38,10 @@ const MAX_BODY = 48 * 1024;
 const MAX_QUESTION = 800, MAX_ANSWER = 6000, MAX_TURNS = 6;
 const DEVICE_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const TICKER_RE = /^[A-Za-z][A-Za-z0-9.-]{0,9}$/;
+export type PublicRating = {
+  ticker: string; audience: "staff" | "customers"; source: string; rating: number; scale: number;
+  culture: number | null; reviews: number | null; as_of: string; url: string; note: string;
+};
 
 export type Control = { enabled: boolean; monthly_cap_usd: number };
 
@@ -69,6 +74,7 @@ export interface Store {
   saveSnapshot(s: Snapshot): Promise<void>;
   // The approved lens record for a ticker; never a draft.
   approvedLenses?(ticker: string): Promise<ApprovedLenses | null>;
+  ratings?(tickers: string[]): Promise<PublicRating[]>;
 }
 
 export type ApprovedLenses = {
@@ -174,7 +180,19 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       return json(503, { error: "lenses unavailable" });
     }
   }
-  if (route === "status" || route === "ask" || route === "lookup" || filings || lens) return json(405, { error: "method not allowed" });
+  if (req.method === "GET" && route === "ratings") {
+    // the company and up to eight peers
+    const tickers = [...new Set((new URL(req.url).searchParams.get("tickers") ?? "").toUpperCase().split(",").filter(Boolean))];
+    if (!tickers.length || tickers.length > 9 || !tickers.every((t) => TICKER_RE.test(t))) return json(400, { error: "tickers: one to nine, comma separated" });
+    if (!deps.store.ratings) return json(200, { ratings: [] });
+    try {
+      return json(200, { ratings: await deps.store.ratings(tickers) });
+    } catch (e) {
+      console.error("constellation ratings:", e);
+      return json(503, { error: "ratings unavailable" });
+    }
+  }
+  if (route === "ratings" || route === "status" || route === "ask" || route === "lookup" || filings || lens) return json(405, { error: "method not allowed" });
   return json(404, { error: "no such route" });
 }
 

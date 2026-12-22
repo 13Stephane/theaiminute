@@ -71,7 +71,7 @@
   .off-row td{color:var(--muted)}
   details summary{cursor:pointer;font:600 12.5px "Calibri";color:var(--teal);margin-top:12px}
   /* constellation lenses */
-  #lnCard input[type=text]{background:#fff;border:1px solid #CFC6B5;border-radius:9px;padding:7px 10px;font:500 14px "Calibri";color:var(--ink)}
+  #rtCard input,#rtCard select,#lnCard input[type=text]{background:#fff;border:1px solid #CFC6B5;border-radius:9px;padding:7px 10px;font:500 14px "Calibri";color:var(--ink)}
   #lnRows tr{cursor:pointer} #lnRows tr:hover td{background:#EFE8DA} #lnRows tr.sel td{background:var(--gold-soft)}
   .pill{display:inline-block;border-radius:999px;padding:1px 8px;font:700 11px "Calibri";text-transform:uppercase;letter-spacing:.05em}
   .pill.draft{background:var(--gold-soft);color:var(--teal)} .pill.approved{background:var(--on);color:#fff}
@@ -231,6 +231,30 @@
           <p class="note">Saving never changes this version: it makes a successor that names it, and the gate runs again. A quote you type by hand is flagged as not checked against the filing. Approving replaces the version readers see.</p>
         </div>
         <div class="msg" id="lnMsg"></div>
+      </div>
+
+      <div class="card full" id="rtCard">
+        <h2>Staff and customer ratings <small>typed in by you from a public review site · shown on the People stage with date and link</small></h2>
+        <div class="row" style="margin-top:0">
+          <span><label class="f" for="rtTicker">Ticker</label><input type="text" id="rtTicker" placeholder="AMZN" style="width:90px;text-transform:uppercase"></span>
+          <span><label class="f" for="rtAudience">Who rates</label><select id="rtAudience"><option value="staff">Staff</option><option value="customers">Customers</option></select></span>
+          <span><label class="f" for="rtSource">Source</label><input type="text" id="rtSource" list="rtSources" placeholder="Glassdoor" style="width:130px"><datalist id="rtSources"><option>Glassdoor</option><option>Indeed</option><option>Trustpilot</option><option>Google</option></datalist></span>
+          <span><label class="f" for="rtRating">Rating</label><input type="text" id="rtRating" inputmode="decimal" placeholder="3.8" style="width:70px"></span>
+          <span><label class="f" for="rtScale">Out of</label><input type="text" id="rtScale" inputmode="decimal" value="5" style="width:56px"></span>
+          <span><label class="f" for="rtCulture">Culture and values (staff)</label><input type="text" id="rtCulture" inputmode="decimal" style="width:90px"></span>
+          <span><label class="f" for="rtReviews">Reviews</label><input type="text" id="rtReviews" inputmode="numeric" style="width:100px"></span>
+        </div>
+        <div class="row">
+          <span><label class="f" for="rtDate">Looked up on</label><input type="date" id="rtDate"></span>
+          <span><label class="f" for="rtUrl">Link to the page</label><input type="text" id="rtUrl" placeholder="https://…" style="width:320px"></span>
+          <span><label class="f" for="rtNote">Note</label><input type="text" id="rtNote" maxlength="300" placeholder="e.g. US stores only" style="width:220px"></span>
+          <span style="align-self:flex-end"><button class="btn small" id="rtAdd">Add rating</button></span>
+        </div>
+        <div class="scroll" style="margin-top:10px"><table>
+          <thead><tr><th>Ticker</th><th>Who</th><th>Source</th><th class="num">Rating</th><th class="num">Culture</th><th class="num">Reviews</th><th>Looked up</th><th></th></tr></thead>
+          <tbody id="rtRows"><tr><td colspan="8" style="color:var(--muted)">Loading…</td></tr></tbody>
+        </table></div>
+        <div class="msg" id="rtMsg"></div>
       </div>
 
       <div class="card full">
@@ -564,6 +588,42 @@ $("lnApprove").onclick=async()=>{
   finally{if(ln.sel&&ln.sel.status==="draft")$("lnApprove").disabled=false;}
 };
 
+/* ---- staff and customer ratings ---- */
+let rtOff=false,rtLoaded=false;
+const rtNum=v=>v===null||v===undefined?"":esc(String(Number(v)));
+function rtRender(rows){
+  $("rtRows").innerHTML=rows.map(r=>`<tr><td><b>${esc(r.ticker)}</b></td><td>${esc(r.audience)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source)}</a></td>
+    <td class="num">${rtNum(r.rating)} / ${rtNum(r.scale)}</td><td class="num">${rtNum(r.culture)}</td><td class="num">${r.reviews===null?"":Number(r.reviews).toLocaleString("en-US")}</td>
+    <td>${esc(r.as_of)}</td><td><button class="btn small ghost" data-rtdel="${r.id}">Remove</button></td></tr>`).join("")
+    ||`<tr><td colspan="8" style="color:var(--muted)">No ratings yet.</td></tr>`;
+}
+async function rtCall(body){
+  const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON},body:JSON.stringify(body)});
+  const b=await r.json().catch(()=>({}));
+  if(r.status===501||(r.status===400&&b.error==="unknown action")){rtOff=true;$("rtMsg").textContent="Ratings aren’t set up yet: run the ratings migration and redeploy the admin function.";return null;}
+  if(!r.ok){$("rtMsg").textContent="Ratings: "+(b.error||("status "+r.status));return null;}
+  $("rtMsg").textContent="";rtRender(b.ratings);return b;
+}
+async function rtRefresh(){
+  if(rtOff||!session||rtLoaded)return;
+  rtLoaded=!!await rtCall({action:"rating_list"}).catch(()=>null);
+}
+$("rtAdd").onclick=async()=>{
+  const v=id=>$(id).value.trim();
+  $("rtAdd").disabled=true;
+  try{
+    const b=await rtCall({action:"rating_add",ticker:v("rtTicker"),audience:v("rtAudience"),source:v("rtSource"),rating:v("rtRating"),scale:v("rtScale"),culture:v("rtCulture"),reviews:v("rtReviews").replace(/[,\s]/g,""),as_of:v("rtDate"),url:v("rtUrl"),note:v("rtNote")});
+    if(b)for(const id of["rtRating","rtCulture","rtReviews","rtUrl","rtNote"])$(id).value="";
+  }catch(e){$("rtMsg").textContent="Couldn’t reach the control function for ratings.";}
+  finally{$("rtAdd").disabled=false;}
+};
+$("rtRows").onclick=async e=>{
+  const id=e.target.dataset&&e.target.dataset.rtdel;
+  if(!id||!confirm("Remove this rating? It disappears from the page."))return;
+  await rtCall({action:"rating_delete",id:Number(id)}).catch(()=>{$("rtMsg").textContent="Couldn’t reach the control function for ratings.";});
+};
+$("rtDate").value=new Date().toLocaleDateString("en-CA");
+
 /* ---- wiring ---- */
 $("switch").onclick=()=>act($("switch"),{action:"set",enabled:!state.control.enabled});
 $("today").onclick=()=>{dayPreset(0);windowDirty=true;};
@@ -605,10 +665,10 @@ async function enter(s){
   if(!s){clearInterval(poll);return;}
   $("meEmail").textContent=s.user&&s.user.email||"";
   try{await admin({action:"state"});}catch(e){$("msg").textContent="Couldn’t reach the control function.";}
-  wsRefresh(); cnRefresh(); lnRefresh();
+  wsRefresh(); cnRefresh(); lnRefresh(); rtRefresh();
   clearInterval(poll);
   let tick=0;
-  poll=setInterval(()=>{if(document.hidden)return;admin({action:"state"}).catch(()=>{});if(++tick%3===0){wsRefresh();cnRefresh();lnRefresh();}},5000);
+  poll=setInterval(()=>{if(document.hidden)return;admin({action:"state"}).catch(()=>{});if(++tick%3===0){wsRefresh();cnRefresh();lnRefresh();rtRefresh();}},5000);
 }
 sb.auth.onAuthStateChange((_e,s)=>{if((s&&s.access_token)!==(session&&session.access_token))enter(s);});
 sb.auth.getSession().then(({data})=>enter(data.session));

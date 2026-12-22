@@ -1021,3 +1021,30 @@ export function coherence(s, c, d, field = null) {
   }
   return out;
 }
+
+// ── staff and customer ratings ─────────────────────────────────────────────
+// Entered by hand by the curator. The newest entry per company and source wins.
+export function latestRatings(rows) {
+  const best = new Map();
+  for (const r of rows) {
+    const k = `${r.ticker}|${r.audience}|${String(r.source).toLowerCase()}`;
+    if (!best.has(k) || r.as_of > best.get(k).as_of) best.set(k, r);
+  }
+  return [...best.values()];
+}
+export function ratingsTables(rows, tickers) {
+  const all = latestRatings(rows);
+  const n = (v) => (v === null || v === undefined ? "–" : String(Number(v)));
+  const link = (u) => (/^https:\/\//i.test(u) ? esc(u) : "#");
+  return [["staff", "Staff"], ["customers", "Customers"]].map(([aud, title]) => {
+    const staff = aud === "staff";
+    const mine = tickers.flatMap((t) => all.filter((r) => r.ticker === t && r.audience === aud).sort((a, b) => String(a.source).localeCompare(String(b.source))));
+    const missing = tickers.filter((t) => !mine.some((r) => r.ticker === t));
+    const none = missing.length ? `<p class="small">No ${aud === "staff" ? "staff" : "customer"} rating entered for ${esc(missing.join(", "))}.</p>` : "";
+    if (!mine.length) return `<h4 class="ratingh">${title}</h4>${none}`;
+    const body = mine.map((r) => `<tr${r.ticker === tickers[0] ? ' class="focus"' : ""}><th scope="row">${esc(r.ticker)}<span class="peername">${esc(r.source)}${r.note ? " · " + esc(r.note) : ""}</span></th>` +
+      `<td>${n(r.rating)} / ${n(r.scale)}</td>${staff ? `<td>${r.culture === null || r.culture === undefined ? "–" : n(r.culture) + " / " + n(r.scale)}</td>` : ""}` +
+      `<td>${r.reviews === null || r.reviews === undefined ? "–" : Number(r.reviews).toLocaleString("en-US")}</td><td><a href="${link(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.as_of)}</a></td></tr>`).join("");
+    return `<h4 class="ratingh">${title}</h4><div class="tbl-wrap"><table class="st"><thead><tr><th>Company and source</th><th>Rating</th>${staff ? "<th>Culture and values</th>" : ""}<th>Reviews</th><th>Looked up</th></tr></thead><tbody>${body}</tbody></table></div>${none}`;
+  }).join("");
+}
