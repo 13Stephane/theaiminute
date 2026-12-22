@@ -893,7 +893,7 @@ function renderPeers() {
     return;
   }
   const head = `<thead><tr><th scope="col">Company</th>${C.PEER_METRICS.map((m) => `<th scope="col">${esc(m.short)}</th>`).join("")}</tr></thead>`;
-  const body = rows.map((r) => `<tr${r.ticker === s.ticker ? ' class="focus"' : ""}><th scope="row">${esc(r.ticker)} · ${C.fyShort(r.year)}<span class="peername">${esc(r.name)}${r.measurable ? "" : " · measures withheld"}</span></th>` +
+  const body = rows.map((r) => `<tr${r.ticker === s.ticker ? ' class="focus"' : ""}><th scope="row">${esc(r.ticker)} · ${C.fyShort(r.year)}<span class="peername">${esc(r.name)}${r.measurable ? (r.ebit_derived ? " · EBIT derived" : "") : " · measures withheld"}</span></th>` +
     C.PEER_METRICS.map((m) => `<td>${r[m.key] === null ? "\u2013" : esc(m.fmt(r[m.key]))}</td>`).join("") + "</tr>").join("");
   const years = new Set(rows.map((r) => r.year));
   const notes = [];

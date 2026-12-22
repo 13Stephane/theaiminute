@@ -3,8 +3,8 @@
 // function (schema constellation.snapshot.v2; v1 is still read, as US GAAP in
 // dollars) and the reader's inputs. No network, no DOM.
 
-export const SCHEMA = "constellation.snapshot.v2";
-const READS = new Set(["constellation.snapshot.v1", SCHEMA]);
+export const SCHEMA = "constellation.snapshot.v3";
+const READS = new Set(["constellation.snapshot.v1", "constellation.snapshot.v2", SCHEMA]);
 
 // Table codes as the model cites them: [IS FY2025 Net sales], [M FY2025 ROIC].
 export const TABLES = {
@@ -634,6 +634,7 @@ export function peerRow(s) {
   const rev = val(L, "revenue", y), ebit = val(L, "ebit", y), gp = grossProfit(L, y), capex = val(L, "capex", y);
   return {
     ticker: s.ticker, name: s.name, year: y, currency: s.currency ?? "USD", measurable: s.measurable,
+    ebit_derived: String(L.ebit?.tags?.[y] ?? "").startsWith("derived:"),
     roic: m?.roic ?? null,
     gross_margin: gp !== null && rev ? gp / rev : null,
     ebit_margin: ebit !== null && rev ? ebit / rev : null,
