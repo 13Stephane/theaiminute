@@ -160,10 +160,7 @@ details summary{cursor:pointer;color:var(--brand-2);font-weight:600;margin-top:6
 .ovg div{display:grid;grid-template-columns:78px 1fr 18px;align-items:center;gap:6px;font-size:.8rem} .ovg b{text-align:right}
 .ovs{font-size:.86rem}
 .flags{display:flex;flex-wrap:wrap;gap:4px} .flags i{font-style:normal;font-size:.74rem;padding:2px 8px;border-radius:999px} .flags .bad{background:var(--bad-soft);color:var(--bad)} .flags .warn{background:var(--warn-soft);color:var(--warn)}
-.compare{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
-@media (max-width:520px){.compare{grid-template-columns:1fr}}
-.legend{display:flex;gap:14px;font-size:.84rem} .legend i{display:inline-block;width:14px;height:4px;margin-right:6px;vertical-align:middle}
-.cmp{width:100%;border-collapse:collapse;margin-top:10px;font-size:.84rem} .cmp th,.cmp td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top} .cmp td:first-child{color:var(--muted);white-space:nowrap}
+.cmp{width:100%;border-collapse:collapse;margin-top:10px;font-size:.84rem} .cmp th,.cmp td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top} .cmp{min-width:860px} .cmp thead th{color:var(--muted)} .cmp tbody th{white-space:nowrap;font-size:.92rem} .cmove+.cmove{margin-top:2px} .cpath{white-space:nowrap} .cpath svg{display:block;width:132px;height:52px} .cpath span{color:var(--muted)}
 .notes{white-space:normal;line-height:1.6}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);max-width:560px;width:calc(100% - 32px);padding:22px}
 dialog::backdrop{background:rgba(10,20,19,.5)}
@@ -495,7 +492,7 @@ const RELEASE_REASONS=["The team chose other moves","Not enough tokens","Trust i
 // Put your Worker's address between the quotes, for example "https://six-moves.yourname.workers.dev".
 // Left empty, the page runs in preview mode on this computer only, and nothing is saved.
 const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/six-moves";
-const BUILD = "v7.1.1"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
+const BUILD = "v7.1.2"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
 const POLL_MS = 4000;
 let aiOn=false, canEdit=false, mode="connecting", dbError=null, role=null, polling=null;
 let settings=null, teams={}, debrief=null, loadedSettings=false, loadedTeams=false, versions={}, lastJSON="";
@@ -809,6 +806,14 @@ function chartSVG(series,opts){
   for(const se of series){ const pts=se.values.map((v,i)=>x(i)+","+y(v)).join(" "); s+='<polyline points="'+pts+'" fill="none" stroke="'+se.color+'" stroke-width="2.5"'+(se.dash?' stroke-dasharray="6 4"':'')+'/>'; se.values.forEach((v,i)=>{s+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3.5" fill="'+se.color+'"/>'}) }
   return s+'</svg>';
 }
+// One team's Position by round, small enough for a table row. The label is already escaped.
+function pathSVG(values,label){
+  const W=132,H=52,x=i=>8+i*(W-16)/3, y=v=>H-7-(v-1)*(H-14)/4;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" class="chart" role="img" aria-label="'+label+'">';
+  for(let v=1;v<=5;v++) s+='<line x1="4" x2="'+(W-4)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="grid'+(v===4?" bar4":"")+'"/>';
+  s+='<polyline points="'+values.map((v,i)=>x(i)+","+y(v)).join(" ")+'" fill="none" stroke="var(--brand-2)" stroke-width="2" stroke-linejoin="round"/>';
+  const n=values.length-1; return s+'<circle cx="'+x(n)+'" cy="'+y(values[n])+'" r="4" fill="var(--brand-2)"/></svg>';
+}
 function debriefView(id,cs,doc,rep){
   const st=rep.final, sc=rep.score; const hist=rep.states;
   let s='<div class="verdict"><span class="muted">Your verdict</span><h1>'+esc(sc.verdict)+'</h1><p>Position '+st.P+' · Technology '+st.T+' · Trust '+st.R+' · '+st.tok+' tokens left</p></div>';
@@ -854,18 +859,16 @@ function consoleView(){
     s+='</div>' }
   s+='</div>';
   // compare
-  const palette=["var(--brand-2)","var(--cfo)","var(--cto)","var(--ceo)","var(--cco)","var(--gold)"];
+  // One row and one small chart per team: many teams share a path, so lines drawn together would hide each other.
   const shared=used.filter(k=>settings.teams.filter(t=>t.case===k).length>=2);
-  if(shared.length) s+='<h2>Same world, different routes</h2><div class="compare">';
+  if(shared.length) s+='<h2>Same world, different routes</h2><p class="muted small">Position by round, from 1 to 5. The dashed line is 4, a strong position.</p>';
   for(const k of shared){ const ts=settings.teams.filter(t=>t.case===k); const cs=CASES[k];
-    s+='<div class="panel"><h3>'+esc(cs.name)+'</h3>'+chartSVG(ts.map((t,i)=>({values:reps[t.id].states.map(x=>x.P),color:palette[i%palette.length],dash:i%2===1})),{label:"Position by round, "+cs.name,w:420,h:170})+'<div class="legend">'+ts.map((t,i)=>'<span><i style="background:'+palette[i%palette.length]+'"></i>'+esc(t.name)+'</span>').join("")+'</div>';
-    s+='<table class="cmp"><thead><tr><th></th>'+ts.map(t=>'<th>'+esc(t.name)+'</th>').join("")+'</tr></thead><tbody>';
-    s+='<tr><td>Route</td>'+ts.map(t=>'<td>'+esc((cs.routes[reps[t.id].final.route]||{}).label||"–")+'</td>').join("")+'</tr>';
-    for(let r=1;r<=3;r++) s+='<tr><td>'+YEARS[r]+'</td>'+ts.map(t=>{const R=reps[t.id].rounds.find(x=>x.r===r); return '<td>'+(R?R.turn.cards.map(c=>esc(effName(cs,c))).join("<br>"):"–")+'</td>'}).join("")+'</tr>';
-    s+='<tr><td>Position path</td>'+ts.map(t=>'<td>'+reps[t.id].states.map(x=>x.P).join(" → ")+'</td>').join("")+'</tr>';
-    s+='<tr><td>Score</td>'+ts.map(t=>'<td>'+(reps[t.id].rounds.length?reps[t.id].score.total:"–")+'</td>').join("")+'</tr>';
-    s+='<tr><td>Verdict</td>'+ts.map(t=>'<td>'+esc(reps[t.id].score.verdict||"In play")+'</td>').join("")+'</tr></tbody></table></div>' }
-  if(shared.length) s+='</div>';
+    s+='<div class="panel"><h3>'+esc(cs.name)+'</h3><table class="cmp"><thead><tr><th>Team</th><th>Route</th>'+[1,2,3].map(r=>'<th>'+YEARS[r]+'</th>').join("")+'<th>Position</th><th>Score</th><th>Verdict</th></tr></thead><tbody>';
+    for(const t of ts){ const rep=reps[t.id], path=rep.states.map(x=>x.P);
+      s+='<tr><th scope="row">'+esc(t.name)+'</th><td>'+esc((cs.routes[rep.final.route]||{}).label||"–")+'</td>';
+      for(let r=1;r<=3;r++){ const R=rep.rounds.find(x=>x.r===r); s+='<td>'+(R?R.turn.cards.map(c=>'<div class="cmove">'+esc(effName(cs,c))+'</div>').join(""):"–")+'</td>' }
+      s+='<td class="cpath">'+pathSVG(path,esc(t.name)+", position by round: "+path.join(", "))+'<span>'+path.join(" → ")+'</span></td><td>'+(rep.rounds.length?rep.score.total:"–")+'</td><td>'+esc(rep.score.verdict||"In play")+'</td></tr>' }
+    s+='</tbody></table></div>' }
   // debrief notes
   s+='<h2>Debrief notes</h2><div class="panel">';
   if(debrief&&debrief.text) s+='<div class="notes">'+esc(debrief.text).replace(/\n/g,"<br>")+'</div><p class="muted small">Drafted '+new Date(debrief.at).toLocaleString()+'</p>';

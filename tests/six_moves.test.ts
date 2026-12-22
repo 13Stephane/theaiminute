@@ -230,3 +230,16 @@ Deno.test("21 teams: setup and the console allow up to 24, and new teams spread 
   const n = (k: string) => teams.filter((t) => t.case === k).length;
   assertEquals([n("ptx"), n("mistral"), n("quantum")], [7, 7, 7]);
 });
+
+Deno.test("the console compares any number of teams on a case: one row and one small chart each, no shared colours", () => {
+  const page = Deno.readTextFileSync(new URL("../artifacts/six-moves.html", import.meta.url));
+  const at = page.indexOf("function pathSVG(");
+  const pathSVG = new Function(page.slice(at, page.indexOf("function debriefView(")) + "; return pathSVG;")() as (v: number[], label: string) => string;
+  const full = pathSVG([2, 2, 5, 5], "North, position by round: 2, 2, 5, 5");
+  assertEquals(full.match(/points="([^"]+)"/)?.[1].split(" ").length, 4);
+  assert(full.includes('aria-label="North, position by round: 2, 2, 5, 5"'));
+  assert(!/NaN|undefined/.test(full + pathSVG([2], "not started")), "a team that has not played still draws");
+  const section = page.slice(page.indexOf("// compare\n"), page.indexOf("// debrief notes\n"));
+  assert(section.includes("for(const t of ts)") && section.includes("pathSVG("), "one row per team");
+  assert(!/palette|legend/.test(section), "no colour list to run out of");
+});
