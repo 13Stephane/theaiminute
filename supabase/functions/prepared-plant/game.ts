@@ -6,6 +6,7 @@
 // come out the same.
 
 import { teamRecap, wallRecap } from "./recap.ts";
+import { allianceNote, allyNote, bidNote, pathwayNote, plantNotes, stanceNote } from "./explain.ts";
 import { type Action, eventOddsMod, type Key, type Policy, type RoundCtx, type Rules, STEPS, type Team, World } from "./engine.ts";
 import { Bot, genesFor, type Level } from "./bots.ts";
 import { Mulberry32 } from "./prng.ts";
@@ -579,17 +580,17 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
   const canS = builds.some((x) => x.id === "S") || rents.some((x) => x.id === "S");
   add({
     id: "Bid", card: "Bid", label: "Bid", cost: "Bid", pick: "need", targets: bidTo, amount: { max: Math.max(0, Math.floor(t.tokens)) },
-    note: w.eu_S(t, r) ? "Highest sealed bid wins the contract" : "Counts only with an EU plant by the bids step",
+    note: bidNote(rules, w.eu_S(t, r)),
     off: P.one_contract && Object.keys(t.contract).length ? "You already hold a contract" : !bidTo.length ? (t.needs.every((n) => n in w.landed) ? "What you serve has already landed" : "No buyer yet for what you serve") : !w.eu_S(t, r) && !canS ? "Needs a plant in the EU" : null,
   });
 
-  const allyBoard: Target[] = BOARD.filter((k) => t.comp[k as Key] === null && w.legal(t, ["Ally", k])).map((k) => ({ id: k, label: `${COMP_NAMES[k]} · board firm`, cost: P.ally_board_cost }));
+  const allyBoard: Target[] = BOARD.filter((k) => t.comp[k as Key] === null && w.legal(t, ["Ally", k])).map((k) => ({ id: k, label: `${COMP_NAMES[k]} · board partner`, cost: P.ally_board_cost }));
   const allyTeam: Target[] = w.legal(t, ["Ally", 0]) && !t.corp && t.ally === null
     ? w.teams.filter((o) => o.i !== i && !o.failed && o.ally === null && !o.corp).map((o) => ({ id: teams[o.i].id, label: teams[o.i].name, cost: 0 }))
     : [];
   add({
     id: "Ally", card: "Ally", label: "Ally", cost: costLabel([...allyBoard, ...allyTeam].map((x) => x.cost!)), pick: "ally", targets: [...allyBoard, ...allyTeam],
-    note: t.ally !== null ? `Allied with ${teams[t.ally].name}` : `A board firm costs ${P.ally_board_cost} and a cut of what you earn; a team alliance shares the payout`,
+    note: t.ally !== null ? `Allied with ${teams[t.ally].name}` : allyNote(rules, t),
     off: t.stance === "ARC" || t.stance === "DIS" ? `Not open to ${stance}` : ![...allyBoard, ...allyTeam].length ? "Nothing to ally for" : null,
   });
 
@@ -705,18 +706,20 @@ export function teamView(rules: Rules, b: Bundle, teamId: string, seat: string |
       estimates: own(b.estimates).filter((x) => x.seat === "team" || x.seat === seat),
       taps: own(b.taps).filter((x) => x.seat === seat),
       // a 3-player team has no Finance seat: Market and policy reads Finance's memo
-      memos: memoOpen ? own(b.memos).map((m) => ({ ...m, reader: seatsFor(me.size).includes(m.seat) ? m.seat : "market" })) : [],
+      // a phone gets the memos its own seat reads
+      memos: memoOpen ? own(b.memos).map((m) => ({ ...m, reader: seatsFor(me.size).includes(m.seat) ? m.seat : "market" })).filter((m) => m.reader === seat) : [],
       // at lock, the lead ticks which memo facts the decision used
-      facts: (b.room.phase === "locked" || b.room.phase === "resolving") && b.room.applied <= STEPS.indexOf("shocks")
+      facts: (b.room.phase === "locked" || b.room.phase === "resolving") && b.room.applied <= STEPS.indexOf("shocks") && seat === leadFor(me.size, r)
         ? own(b.memos).flatMap((m) => m.facts.map((f) => ({ ...f, seat: m.seat })))
         : [],
       tabled: Object.fromEntries(own(b.tabled).map((x) => [x.seat, x.cards])),
       hand: w && t && b.room.phase === "plan" ? hand(rules, w, i, teams, r) : [],
       stanceName: me.stance ? STANCE_NAMES[me.stance] : null,
       choices: {
-        pathways: (me.paths ?? rules.companies[me.company].nat).map((p) => ({ id: p, name: rules.pathways[p].name, needs: rules.pathways[p].needs.map((n) => NEED_SHORT[n]) })),
-        stances: rules.stances.map((x) => ({ id: x, name: STANCE_NAMES[x] })),
+        pathways: (me.paths ?? rules.companies[me.company].nat).map((p) => ({ id: p, name: rules.pathways[p].name, needs: rules.pathways[p].needs.map((n) => NEED_SHORT[n]), note: pathwayNote(rules, me.company, p, NEED_SHORT) })),
+        stances: rules.stances.map((x) => ({ id: x, name: STANCE_NAMES[x], ...stanceNote(rules, me.company, me.paths ?? rules.companies[me.company].nat, x) })),
       },
+      notes: t ? { plant: plantNotes(rules, t.path), alliance: allianceNote } : null,
       years: YEARS,
     },
   };

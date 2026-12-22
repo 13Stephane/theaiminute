@@ -143,11 +143,12 @@ Deno.test("memos: a seat's memo shows to its own team during Plan only, never to
   await send("POST", "/api/team/seal", { path: "P2", stance: "IP" }, south);
   await send("POST", "/api/round/open", { room });
   await db.upsert("memo_deals", { room_id: room, team_id: "north", round: 1, seat: "tech", memo_key: "k", text: "NORTH-SECRET", facts: [] });
-  assert(JSON.stringify((await send("GET", "/api/state", undefined, north)).json).includes("NORTH-SECRET"));
+  assert(JSON.stringify((await send("GET", "/api/state?seat=tech", undefined, north)).json).includes("NORTH-SECRET"));
+  assertFalse(JSON.stringify((await send("GET", "/api/state?seat=ops", undefined, north)).json).includes("NORTH-SECRET"));
   assertFalse(JSON.stringify((await send("GET", "/api/state", undefined, south)).json).includes("NORTH-SECRET"));
   assertFalse(JSON.stringify((await send("GET", "/api/state", undefined, { code })).json).includes("NORTH-SECRET"));
   await send("POST", "/api/round/lock", { room, round: 1 });
-  assertFalse(JSON.stringify((await send("GET", "/api/state", undefined, north)).json).includes("NORTH-SECRET"));
+  assertFalse(JSON.stringify((await send("GET", "/api/state?seat=tech", undefined, north)).json).includes("NORTH-SECRET"));
 });
 
 Deno.test("slips: a Test's band goes out at the end of the round, to the team that tested", async () => {

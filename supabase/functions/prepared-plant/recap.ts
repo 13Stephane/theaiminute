@@ -115,7 +115,7 @@ export function teamRecap(rules: Rules, b: Bundle, i: number, round: number): Te
       case "Ally": {
         if (isBoard) {
           const { y } = around("builds"), got = take("partner:" + k);
-          if (got.hit) return yes(`A board firm now covers your ${low(COMP_NAMES[k])}, for a cut of what you earn.`, got.tokens);
+          if (got.hit) return yes(`A board partner now covers your ${low(COMP_NAMES[k])}, for a cut of what you earn.`, got.tokens);
           return no(y.comp[k] !== null ? "You already had one." : SHORT_OF_TOKENS);
         }
         const { w0, y, x } = around("alliances"), who = teams[j]?.name ?? "that team";
@@ -202,7 +202,7 @@ function cardLabel(c: Card, ally: number): string {
   if (c.card === "Position") return t === "retire" ? "Retire a legacy unit" : `Raise: ${t === "vc" ? "VC" : low(SOURCE_NAMES[t ?? ""] ?? "money")}`;
   if (c.card === "Market") return `Make the ${low(need(t ?? ""))} market`;
   if (c.card === "Bid") return `Bid ${c.amount} for ${low(need(t ?? ""))}`;
-  if (c.card === "Ally") return ally >= 0 ? "Ally with another team" : `Ally with a board firm: ${low(COMP_NAMES[t as Key] ?? "")}`;
+  if (c.card === "Ally") return ally >= 0 ? "Ally with another team" : `Ally with a board partner: ${low(COMP_NAMES[t as Key] ?? "")}`;
   if (c.card === "Build" || c.card === "Rent") return `${c.card}: ${low(COMP_NAMES[t as Key] ?? "")}`;
   return c.card;
 }

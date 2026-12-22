@@ -193,9 +193,10 @@ Deno.test("round open deals the memos: the team sees its own during Plan, the me
   assertEquals((await send("POST", "/api/round/open", { room: "m" })).status, 200);
   for (const id of ["h", "n"]) assertEquals(db.tables.memo_deals.filter((m) => m.team_id === id).map((m) => m.seat).sort(), ["finance", "market", "ops", "tech"]);
 
-  const me = (await send("GET", "/api/state", undefined, H)).json.me;
-  assertEquals(me.memos.find((m: { seat: string }) => m.seat === "finance").reader, "market");
-  assertEquals(me.memos.filter((m: { reader: string }) => m.reader === "market").length, 2);
+  const at = async (seat: string) => (await send("GET", "/api/state" + (seat && "?seat=" + seat), undefined, H)).json.me;
+  const seen = async (seat: string) => (await at(seat)).memos.map((m: { seat: string }) => m.seat).sort();
+  assertEquals([await seen("tech"), await seen("ops"), await seen("market"), await seen("")], [["tech"], ["ops"], ["finance", "market"], []]); // each phone gets its own seat's memo
+  const me = await at("market");
   assert(me.memos.every((m: { text: string }) => !m.text.includes("[")), "a slot left unfilled");
   const other = JSON.stringify((await send("GET", "/api/state", undefined, N)).json);
   for (const m of db.tables.memo_deals.filter((m) => m.team_id === "h")) assertFalse(other.includes((m.text as string).split("\n")[1].slice(0, 40)), "another team sees a Halvøy memo");
@@ -203,7 +204,8 @@ Deno.test("round open deals the memos: the team sees its own during Plan, the me
   assertEquals(con.teamsFull.find((t: { id: string }) => t.id === "h").memos.length, 4);
 
   await send("POST", "/api/round/lock", { room: "m", round: 1 });
-  const locked = (await send("GET", "/api/state", undefined, H)).json.me;
+  assertEquals((await at("ops")).facts, []); // the lead alone ticks the facts
+  const locked = await at("tech");
   assertEquals(locked.memos, []);
   assert(locked.facts.length >= 8, JSON.stringify(locked.facts));
   assertEquals(locked.facts.filter((f: { key?: boolean }) => f.key).length, 4);
@@ -230,8 +232,10 @@ Deno.test("fixed pathways: a room can offer only the pathways where every seat h
     if (!fix_paths) continue;
     assertEquals((await send("POST", "/api/round/open", { room: c.room })).status, 200);
     for (const t of teams) {
-      const st = (await send("GET", "/api/state", undefined, { code: c.codes.room, team: c.codes.teams[t.id] })).json;
-      assertEquals(st.me.memos.length, 4, t.company);
+      for (const seat of ["tech", "ops", "market", "finance"]) {
+        const st = (await send("GET", "/api/state?seat=" + seat, undefined, { code: c.codes.room, team: c.codes.teams[t.id] })).json;
+        assertEquals(st.me.memos.map((m: { seat: string }) => m.seat), [seat], t.company);
+      }
     }
   }
   // a bot at a fixed table keeps to the pathway too, in the replay as in its row
