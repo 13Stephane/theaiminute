@@ -39,7 +39,7 @@ The resolution order, every cost and every payout are exactly those in `referenc
 
 ## 4. Server
 
-- Supabase Edge Function `prepared-plant`, Deno, TypeScript. Endpoints: `room/create`, `room/join`, `team/seal`, `round/estimate`, `round/submit`, `round/lock`, `console/step`, `console/override`, `console/roll`, `state` (role-filtered), `debrief`.
+- Supabase Edge Function `prepared-plant`, Deno, TypeScript. Endpoints: `room/create`, `room/join`, `team/seal`, `round/estimate`, `round/submit`, `round/lock`, `console/step` (one step, or with `through` all of them up to the dice or to the end of the round), `console/override`, `console/roll`, `state` (role-filtered), `debrief`.
 - Tables: rooms, teams, seats, rounds, submissions, estimates, memo_deals, decision_taps, events_log. Row-level security: a team reads only its own private fields; the wall reads only public fields; the facilitator reads all.
 - Engine: a pure TypeScript port of `engine.py` using the `Mulberry32` RNG in `prng.py` (same method semantics: `random`, `randint`, `choice`, `shuffle` Fisher–Yates from the end, `sample` = shuffled copy's first k). One seed per room.
 - State is the engine's state serialised after each step; every step is replayable from seed + submissions.

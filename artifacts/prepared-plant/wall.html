@@ -29,6 +29,13 @@ html,body{height:100%;overflow:hidden}
 .feed span{flex:1;height:44px;border-radius:8px;background:var(--build)}
 .feed span.empty{background:transparent;border:4px dashed var(--build)}
 .clock{font-family:var(--serif);font-size:48px;font-weight:700}
+.recap{display:flex;gap:56px;flex:1;min-height:0}
+.recap .col{flex:1;display:flex;flex-direction:column;gap:20px;min-width:0}
+.recap h2{font-family:var(--serif);font-size:44px;margin:0}
+.recap .hit{background:var(--ink);color:var(--cream);border-radius:16px;padding:22px 28px;display:flex;justify-content:space-between;align-items:baseline;gap:24px}
+.recap .hit b{font-size:36px} .recap .hit span{font-size:28px}
+.recap .m{font-size:28px;line-height:1.35}
+.recap.big .m{font-size:36px} .recap.big .hit b{font-size:44px} .recap.big .hit span{font-size:32px}
 .gate{max-width:420px;margin:120px auto;display:flex;flex-direction:column;gap:12px}
 </style>
 </head>
@@ -66,6 +73,18 @@ function needCard(n) {
     <span class="p">Pool ${n.pool}${n.grown ? " (grown)" : ""} · ${esc(n.holder || "no holder")}</span></div>`;
 }
 
+const teamsPaid = (n) => n === 0 ? "No team" : n === 1 ? "One team" : (WORDS[n] || n) + " teams";
+// Between rounds. Teams paid are counted, never named: a name would give away its pathway.
+function recapView() {
+  const c = S.recap, many = S.moves.length > 12;
+  return `<div class="recap${S.moves.length <= 7 ? " big" : ""}"><div class="col"><h2>${c.landed.length ? "Landed in " + c.year : "Nothing landed in " + c.year}</h2>
+      ${c.landed.map((n) => `<div class="hit"><b>${esc(n.name)}</b><span>${n.paid ? teamsPaid(n.paid) + (n.paid === 1 ? " was" : " were") + " ready and paid" : "Nobody was ready"}</span></div>`).join("")}
+      ${c.late.map((n) => `<div class="m"><b>${esc(n.name)}</b>, landed last round: ${teamsPaid(n.paid).toLowerCase()} paid late</div>`).join("")}
+      ${c.waiting.length ? `<div class="m" style="color:var(--muted)">Still to come: ${esc(c.waiting.join(", "))}</div>` : ""}</div>
+    <div class="col"><h2>What the room saw</h2>
+      ${S.moves.length ? S.moves.slice(0, many ? 11 : 12).map((m) => `<div class="m">${esc(m)}</div>`).join("") + (many ? `<div class="m" style="color:var(--muted)">And ${S.moves.length - 11} more</div>` : "") : '<div class="m" style="color:var(--muted)">No public moves this round.</div>'}</div></div>`;
+}
+
 function stageView() {
   const r = S.room, f = S.feedstock;
   const roundLabel = r.phase === "setup" ? "Before 2029" : r.phase === "done" ? "The 2040 reckoning" : "Round " + r.round + " of 3";
@@ -73,11 +92,11 @@ function stageView() {
   const feed = Array.from({ length: f.threshold }, (_, i) => `<span class="${i < f.users ? "" : "empty"}"></span>`).join("");
   return `<div id="fit"><div id="stage">
     <div class="head"><div style="display:flex;flex-direction:column;gap:6px">
-        <span class="kicker">The Prepared Plant · ${esc(roundLabel)}</span>
+        <span class="kicker">The Prepared Plant · ${esc(roundLabel)}${S.recap ? " · what happened" : ""}</span>
         <span class="year">${r.phase === "setup" ? "2029" : S.year}</span></div>
       ${lockLeft ? `<div style="text-align:right"><div class="kicker">Plan · locks in</div><div class="clock" id="clock">${lockLeft}</div></div>` : ""}
       ${S.event && r.phase !== "done" ? `<div class="ev"><b>${esc(S.event.title)}.</b> ${esc(S.event.text)}</div>` : ""}</div>
-    <div class="body"><div class="needs">${S.needs.map(needCard).join("")}</div>
+    ${S.recap ? recapView() : `<div class="body"><div class="needs">${S.needs.map(needCard).join("")}</div>
       <div class="side">
         <div style="display:flex;flex-direction:column;gap:12px"><span class="h">On the wall ${S.movesYear && S.movesYear !== S.year ? "in " + S.movesYear : "this round"}</span>
           ${S.moves.length ? S.moves.slice(0, 7).map((m) => `<span class="m">${esc(m)}</span>`).join("") : `<span class="m" style="color:var(--muted)">${r.phase === "plan" ? "Teams are planning." : "Nothing public yet."}</span>`}</div>
@@ -86,7 +105,7 @@ function stageView() {
           <span style="font-size:24px;color:var(--muted)">${f.users >= f.threshold ? "Every crop-fed plant pays each round." : "At " + f.threshold + ", every crop-fed plant pays each round."}</span></div>
         <div style="display:flex;flex-direction:column;gap:12px"><span class="h">Rental slots taken</span>
           <span class="m">Plant ${S.rentals.S.used} of ${S.rentals.S.slots} · Channel ${S.rentals.C.used} of ${S.rentals.C.slots}</span></div>
-      </div></div>
+      </div></div>`}
   </div></div>`;
 }
 

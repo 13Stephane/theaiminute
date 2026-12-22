@@ -5,6 +5,7 @@
 // storage: every answer is recomputed, so any round can be replayed and must
 // come out the same.
 
+import { teamRecap, wallRecap } from "./recap.ts";
 import { type Action, eventOddsMod, type Key, type Policy, type RoundCtx, type Rules, STEPS, type Team, World } from "./engine.ts";
 import { Bot, genesFor, type Level } from "./bots.ts";
 import { Mulberry32 } from "./prng.ts";
@@ -394,7 +395,7 @@ export function wallMoves(rules: Rules, teams: TeamRow[], a: World, b: World, r:
     if (x.s_loc === "foreign" && y.s_loc === null) out.push(`${name(i)} loses its plant abroad`);
     if (x.s_loc === "eu" && y.s_loc === "us") out.push(`${name(i)} moves its plant to the US`);
     if (!(y.pivoted && !x.pivoted) && x.comp.A !== "own" && y.comp.A === "own") approval.push(name(i));
-    for (const src of y.raises.slice(x.raises.length)) out.push(`${name(i)} raises money: ${SOURCE_NAMES[src].toLowerCase()}`);
+    for (const src of y.raises.slice(x.raises.length)) out.push(`${name(i)} raises money: ${src === "vc" ? "VC" : SOURCE_NAMES[src].toLowerCase()}`);
     for (const [n, rr] of Object.entries(y.mm_start)) if (rr === r && x.mm_start[n] !== r) starts[n] = (starts[n] ?? 0) + 1;
     if (y.ally !== null && y.ally !== x.ally && i < y.ally) out.push(`${name(i)} and ${name(y.ally)} ally`);
   });
@@ -485,6 +486,8 @@ export function wallView(rules: Rules, b: Bundle) {
     })),
     moves,
     movesYear,
+    // between rounds: what the round did, with counts of teams paid and never names
+    recap: w && b.room.phase === "resolved" ? wallRecap(rules, w, b.room.round) : null,
     feedstock: { users: cropUsers, threshold: rules.params.crowd_threshold },
     rentals: w
       ? {
@@ -680,6 +683,8 @@ export function teamView(rules: Rules, b: Bundle, teamId: string, seat: string |
           }),
         }
         : null,
+      // the last round fully resolved, for this team only
+      recap: slipAt.round >= 1 ? teamRecap(rules, b, i, slipAt.round) : null,
       submission: own(b.submissions)[0] ?? null,
       // a phone gets its own seat's answers and the team's estimate, never a teammate's
       estimates: own(b.estimates).filter((x) => x.seat === "team" || x.seat === seat),
@@ -730,6 +735,27 @@ export function flags(rules: Rules, b: Bundle, w: World | null): string[] {
   return out;
 }
 
+// What still closes when the dice roll, by seat: the three answers, and from the
+// lead the team estimate and the memo facts.
+export function missingAnswers(b: Bundle): { team: string; seat: string; what: string[] }[] {
+  const { round: r, phase, applied } = b.room;
+  if ((phase !== "locked" && phase !== "resolving") || applied > STEPS.indexOf("shocks")) return [];
+  const mine = <T extends { team_id: string; round: number }>(xs: T[], id: string) => xs.filter((x) => x.team_id === id && x.round === r);
+  return [...b.teams].sort((x, y) => x.ord - y.ord).filter((t) => !t.bot).flatMap((t) =>
+    seatsFor(t.size).map((seat) => {
+      const what: string[] = [];
+      if (!mine(b.taps, t.id).some((x) => x.seat === seat)) what.push("the three answers");
+      if (seat === leadFor(t.size, r)) {
+        const e = mine(b.estimates, t.id).find((x) => x.seat === "team");
+        if (!e) what.push("the team estimate");
+        if (!e?.facts.length && mine(b.memos, t.id).some((m) => m.facts.length)) what.push("the memo facts");
+      }
+      if (what.length && !b.seats.some((s) => s.team_id === t.id && s.seat === seat)) what.push("no phone joined");
+      return { team: t.id, seat, what };
+    }).filter((x) => x.what.length)
+  );
+}
+
 // The facilitator's view: everything, including hidden bands, sealed
 // pathways, the dice and every submission.
 export function consoleView(rules: Rules, b: Bundle, codes: { room: string; teams: Record<string, string> }) {
@@ -778,6 +804,7 @@ export function consoleView(rules: Rules, b: Bundle, codes: { room: string; team
     overrides: overridesOf(b),
     flags: flags(rules, b, w),
     stepLog,
+    missing: missingAnswers(b),
     names: { stances: STANCE_NAMES, comps: COMP_NAMES, needs: NEED_SHORT, sources: SOURCE_NAMES, seats: SEAT_NAMES, pathways: Object.fromEntries(Object.entries(rules.pathways).map(([k, v]) => [k, v.name])) },
     companies: Object.fromEntries(Object.entries(rules.companies).map(([k, v]) => [k, { kind: v.kind, nat: v.nat }])),
     results: w && pr.reckoned ? w.results().map((x, i) => ({ team: teams[i].id, value: x.value, ok: x.ok })) : null,

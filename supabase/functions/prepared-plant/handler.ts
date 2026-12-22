@@ -451,14 +451,18 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       if (room.phase !== "locked" && room.phase !== "resolving") fail(409, "Lock the round before resolving it.");
       const name = STEPS[room.applied];
       if (route === "POST /api/console/roll" && name !== "shocks") fail(409, `The next step is ${name}, not the dice.`);
-      const applied = room.applied + 1;
+      // one step, or with `through` every step up to the dice, or from there to the end of the round
+      const dice = STEPS.indexOf("shocks");
+      if (body.through && name === "shocks") fail(409, "The dice are next: roll them.");
+      const applied = body.through ? (room.applied < dice ? dice : STEPS.length) : room.applied + 1;
       const pr = { round: room.round, applied, reckoned: false };
       const { snapshots, ctx } = replay(RULES, b, pr);
       await bump(db, room, { applied, phase: applied === STEPS.length ? "resolved" : "resolving" });
       const prev = b.rounds.find((x) => x.round === room.round);
-      await db.update("rounds", { room_id: room.id, round: room.round }, { steps: [...(prev?.steps ?? []).slice(0, room.applied), snapshots[snapshots.length - 1]] });
-      await log(db, room.id, now, "facilitator", "step", { round: room.round, step: name });
-      return reply({ ok: true, step: name, dice: name === "shocks" ? ctx!.dice : undefined });
+      await db.update("rounds", { room_id: room.id, round: room.round }, { steps: [...(prev?.steps ?? []).slice(0, room.applied), ...snapshots.slice(room.applied)] });
+      const names = STEPS.slice(room.applied, applied);
+      for (const step of names) await log(db, room.id, now, "facilitator", "step", { round: room.round, step });
+      return reply({ ok: true, step: names[names.length - 1], steps: names, dice: name === "shocks" ? ctx!.dice : undefined });
     }
 
     if (route === "POST /api/console/override") {

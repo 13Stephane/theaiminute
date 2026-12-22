@@ -48,7 +48,7 @@ const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-
 </script>
 <script src="pp.js"></script>
 <script>
-let codes = store.get("console.codes"), roomId = store.get("console.room"), S = null, rooms = null, err = "", msg = "", busy = false, shown = "";
+let codes = store.get("console.codes"), roomId = store.get("console.room"), S = null, rooms = null, err = "", msg = "", busy = false, shown = "", single = !!store.get("console.single");
 let setup = { name: "The Prepared Plant", seed: "", plan: 8, teams: [] };
 // Who plays a table: people on phones, or a bot (supabase/functions/prepared-plant/bots.ts)
 const BOT_CHOICES = [["", "People"], ["novice", "Bot, novice"], ["solid", "Bot, solid"], ["strong", "Bot, strong"]];
@@ -124,8 +124,10 @@ const act = {
     if (r.phase === "setup" || r.phase === "resolved" && r.round < 3) return post("/api/round/open", {});
     if (r.phase === "plan") return post("/api/round/lock", { round: r.round });
     const path = r.next === "shocks" ? "/api/console/roll" : "/api/console/step";
-    post(path, { expect: r.round + "." + r.applied }, (x) => toast(x.step === "reckoning" ? "The 2040 reckoning is applied." : "Applied: " + x.step + "."));
+    const through = !single && r.next !== "shocks" && r.next !== "reckoning" && r.phase !== "resolved";
+    post(path, { expect: r.round + "." + r.applied, ...(through ? { through: true } : {}) }, (x) => toast(x.step === "reckoning" ? "The 2040 reckoning is applied." : x.step === "shocks" ? "The dice are rolled." : x.steps.length > 1 ? "Applied " + x.steps.length + " steps." : "Applied: " + x.step + "."));
   },
+  single(v) { single = v; store.set("console.single", v); render(); },
   override() {
     const team = $("#ot").value, tokens = Number($("#ok").value), reason = $("#or").value.trim();
     if (!tokens || !reason) { toast(!tokens ? "Missing: how many tokens." : "Missing: why, for the debrief.", true); return; }
@@ -192,12 +194,24 @@ function roomsView() {
 // The link a table's phones open: it replaces any codes a phone kept from an earlier room.
 const joinLink = (team) => new URL("team.html?" + (location.search.includes("live") ? "live&" : "") + "room=" + encodeURIComponent(S.codes.room) + "&team=" + encodeURIComponent(S.codes.teams[team]), location.href).href;
 
+// One table's gaps in one line: who owes the three answers, what the lead owes, who has no phone.
+function missingText(xs) {
+  const names = (what, absent) => xs.filter((x) => x.what.includes(what) && x.what.includes("no phone joined") === absent).map((x) => SEAT_NAMES[x.seat]).join(", ");
+  const answers = names("the three answers", false), none = names("no phone joined", true);
+  const lead = ["the team estimate", "the memo facts"].filter((w) => xs.some((x) => x.what.includes(w)));
+  return [answers && "Answers from " + answers, lead.length && "From the lead: " + lead.join(" and "), none && "No phone joined: " + none].filter(Boolean).join(" · ");
+}
+
 function primaryLabel() {
   const r = S.room;
   if (r.phase === "setup") return S.teams.every((t) => t.sealed) ? "Open round 1 (2029)" : "Waiting for every team to seal";
   if (r.phase === "plan") return "Lock the round";
   if (r.phase === "resolved") return r.round < 3 ? `Open round ${r.round + 1} (${[2029, 2033, 2037][r.round]})` : "The 2040 reckoning";
   if (r.phase === "done") return "The game is over";
+  if (!single && r.next !== "shocks") {
+    const dice = S.steps.indexOf("shocks"), before = r.applied < dice, from = r.applied + 1, to = before ? dice : S.steps.length;
+    return (before ? "Apply the moves" : "Finish the round") + (from === to ? ` (step ${to})` : ` (steps ${from} to ${to})`);
+  }
   return r.next === "shocks" ? "Roll the dice on the wall" : `Apply step ${r.applied + 1}: ${STEP_TEXT[r.next].split(/[,;]/)[0].replace(/^The /, "the ").replace(/^(Pivots|Builds|Team|Mandate|Make|Tests|Plant|Grants)/, (x) => x.toLowerCase())}`;
 }
 
@@ -260,6 +274,10 @@ function roomView() {
       <div class="form"><button class="btn ${r.next === "shocks" && ["locked", "resolving"].includes(r.phase) ? "gold" : "primary"}" onclick="act.next()" ${disabled ? "disabled" : ""}>${esc(primaryLabel())}</button>
         ${r.round ? `<button class="btn" onclick="act.replay(false)" ${busy ? "disabled" : ""}>Replay the round</button>` : ""}
         ${["locked", "resolving", "resolved"].includes(r.phase) ? `<button class="btn" onclick="act.replay(true)" ${busy ? "disabled" : ""}>Rewind the round</button>` : ""}</div>
+      <label class="small" style="display:flex;gap:8px;align-items:center;min-height:36px"><input id="one" type="checkbox"${single ? " checked" : ""} onchange="act.single(this.checked)" style="width:18px;height:18px"><span>One step at a time, to explain each one</span></label>
+      ${["locked", "resolving"].includes(r.phase) && r.applied <= S.steps.indexOf("shocks") ? (S.missing.length
+        ? `<div class="prompt" id="missing"><b>Still missing. These close when the dice roll.</b>${teams.filter((t) => S.missing.some((x) => x.team === t.id)).map((t) => `<div style="margin-top:6px"><b>${esc(t.name)}.</b> ${esc(missingText(S.missing.filter((x) => x.team === t.id)))}</div>`).join("")}</div>`
+        : `<div class="small sent" id="missing">Every seat has answered. You can roll the dice.</div>`) : ""}
       ${msg ? `<div class="small">${esc(msg)}</div>` : ""}
       ${r.round && r.phase !== "done" && (r.applied > 0 || r.round > 1) ? `<details id="do"><summary class="small" style="cursor:pointer">Override a result</summary><div class="form" style="margin-top:8px">
         <label class="field"><span>Team</span><select id="ot">${teams.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></label>

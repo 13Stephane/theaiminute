@@ -42,6 +42,9 @@
 .foot button{background:none;border:none;text-decoration:underline;color:var(--muted);min-height:44px}
 .choice{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 12px;border-radius:10px;border:2px solid transparent;background:#fff;text-align:left;min-height:52px}
 .choice.on{border-color:var(--ink)}
+.recap{display:flex;flex-direction:column;gap:8px}
+.rl{display:flex;justify-content:space-between;gap:12px;font-size:14px} .rl span:last-child{white-space:nowrap} .rl.strong{font-weight:700}
+.ra{border-bottom:1px solid var(--line);padding-bottom:8px}
 .tap{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:8px 12px}
 </style>
 </head>
@@ -465,6 +468,26 @@ function lockView() {
   </div>`;
 }
 
+// The last round, once it is resolved: what each action did and where the tokens went.
+let recapOpen = false;
+const signed = (x) => (x > 0 ? "+" : "−") + tok(Math.abs(x));
+function recapView(fold) {
+  const c = me().recap;
+  if (!c) return "";
+  const line = (l, v, strong) => `<div class="rl${strong ? " strong" : ""}"><span>${esc(l)}</span><span>${v}</span></div>`;
+  const body = `<div class="card recap">
+    ${c.actions.length ? c.actions.map((a) => `<div class="ra"><div class="rl"><b>${esc(a.label)}</b><span class="${a.ok ? "ok" : "err"}">${a.ok ? "Worked" : "Did not work"}</span></div><div class="small">${esc(a.text)}</div></div>`).join("") : '<div class="small">Your team sent no actions.</div>'}
+    ${c.notes.map((n) => `<div class="slip">${esc(n)}</div>`).join("")}
+    <div class="cap" style="margin-top:6px">Your tokens</div>
+    ${line("Start of " + c.year, tok(c.start), true)}
+    ${c.actions.filter((a) => a.tokens).map((a) => line(a.label, signed(a.tokens))).join("")}
+    ${c.other.map((o) => line(o.label, signed(o.tokens))).join("")}
+    ${line("End of " + c.year, tok(c.end), true)}</div>`;
+  return fold
+    ? `<div class="sec"><details ${recapOpen ? "open" : ""} ontoggle="recapOpen=this.open"><summary class="cap" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Your round in ${c.year}: ${tok(c.start)} to ${tok(c.end)} tokens. Tap to open or close</summary>${body}</details></div>`
+    : `<div class="sec"><div class="cap">Your round in ${c.year}</div>${body}</div>`;
+}
+
 function movesView() {
   if (!S.moves.length) return "";
   return `<div class="sec"><div class="cap">On the wall${S.movesYear && S.movesYear !== year() ? " in " + S.movesYear : " this round"}</div>
@@ -490,8 +513,9 @@ function render() {
       body += memos() + estimate();
       body += isLead() ? slotsView(true) + targets() + handView() + tableView() + leadStatus(lockLeft) : slotsView(false) + handView();
     } else if (ph === "locked" || ph === "resolving") body += slotsView(false) + lockView();
-    else if (ph === "resolved") body += `<div class="sec"><div class="card">Round ${S.room.round} is resolved. The next round opens soon.</div></div>`;
-    else if (ph === "done") body += `<div class="sec"><div class="card">The 2040 reckoning is done. The debrief follows.</div></div>`;
+    else if (ph === "resolved") body += recapView(false) + `<div class="sec"><div class="card">${S.room.round < 3 ? `Round ${S.room.round} is resolved. The next round opens soon.` : "The last round is resolved. The 2040 reckoning is next."}</div></div>`;
+    else if (ph === "done") body += `<div class="sec"><div class="card">The 2040 reckoning is done. The debrief follows.</div></div>` + recapView(true);
+    if (ph !== "resolved" && ph !== "done") body += recapView(true);
     body += movesView();
   }
   app.innerHTML = body + (err ? `<div class="sec"><p class="err">${esc(err)}</p></div>` : "") +
