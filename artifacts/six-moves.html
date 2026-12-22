@@ -153,6 +153,7 @@ details summary{cursor:pointer;color:var(--brand-2);font-weight:600;margin-top:6
 .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
 .drawrow{display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)} .drawrow .seg{margin:0} .drawrow .seg button{min-height:34px;padding:4px 10px;font-size:.84rem}
 @media (max-width:640px){.drawrow{grid-template-columns:1fr}}
+.tcode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.12em;font-weight:600}
 .teamtab{width:100%;border-collapse:collapse} .teamtab th,.teamtab td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.9rem} .panel{overflow-x:auto}
 .overview{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:20px}
 .ov{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px}
@@ -495,13 +496,14 @@ const RELEASE_REASONS=["The team chose other moves","Not enough tokens","Trust i
 // Put your Worker's address between the quotes, for example "https://six-moves.yourname.workers.dev".
 // Left empty, the page runs in preview mode on this computer only, and nothing is saved.
 const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/six-moves";
-const BUILD = "v7.1.1"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
+const BUILD = "v7.2"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
 const POLL_MS = 4000;
 let aiOn=false, canEdit=false, mode="connecting", dbError=null, role=null, polling=null;
+let myTeam=null, serverReplays={}, teamCodes={};
 let settings=null, teams={}, debrief=null, loadedSettings=false, loadedTeams=false, versions={}, lastJSON="";
 let CODE=""; try{CODE=localStorage.getItem("sixmoves.code")||""}catch(e){}
 let ui=freshUI();
-function freshUI(){return {sel:[],pm:null,agreed:"all",promise:null,due:null,tab:"round",charterDraft:null,bridgeDraft:null,setupDraft:null,reveal:false,busy:false,genBusy:{}}}
+function freshUI(){return {sel:[],pm:null,agreed:"all",promise:null,due:null,tab:"round",charterDraft:null,bridgeDraft:null,setupDraft:null,reveal:false,codes:false,busy:false,genBusy:{}}}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function hashRoute(){const h=location.hash.replace(/^#\/?/,""); if(h.startsWith("team/")) return {view:"team",id:decodeURIComponent(h.slice(5))}; if(h==="console") return {view:"console"}; return {view:"home"}}
@@ -514,12 +516,12 @@ async function api(method,path,body){
   try{ r=await fetch(API_URL.replace(/\/+$/,"")+path,{method,headers:{"content-type":"application/json","x-code":CODE},body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"}) }
   catch(e){ const err=new Error("offline"); err.code="network"; throw err }
   let j=null; try{ j=await r.json() }catch(e){}
-  if(!r.ok){ const err=new Error((j&&j.error)||("HTTP "+r.status)); err.status=r.status; err.body=j; err.code=r.status===409?"conflict":r.status===401?"unauthorized":r.status===403?"forbidden":r.status===429?"rate_limited":"server"; throw err }
+  if(!r.ok){ const err=new Error((j&&j.error)||("HTTP "+r.status)); err.status=r.status; err.body=j; err.code=r.status===409?"conflict":r.status===422?"refused":r.status===401?"unauthorized":r.status===403?"forbidden":r.status===429?"rate_limited":"server"; throw err }
   return j;
 }
 function applyState(s){
-  role=s.role; canEdit=role==="facilitator"; aiOn=!!s.ai; versions=s.versions||{};
-  const js=JSON.stringify([s.settings,s.teams,s.debrief,s.ai]);
+  role=s.role; canEdit=role==="facilitator"; aiOn=!!s.ai; versions=s.versions||{}; myTeam=s.team||null; serverReplays=s.replays||{}; teamCodes=s.codes||{};
+  const js=JSON.stringify([s.settings,s.teams,s.debrief,s.ai,s.replays,s.codes]);
   settings=s.settings||null; teams=s.teams||{}; debrief=s.debrief||null; loadedSettings=true; loadedTeams=true;
   const changed=js!==lastJSON||mode!=="live"||dbError; mode="live"; dbError=null; lastJSON=js;
   if(changed) render();
@@ -543,16 +545,19 @@ async function boot(){
 async function putDoc(key,path,obj){ const r=await api("PUT",path,{data:obj,base:versions[key]||0}); versions[key]=r.version; return r }
 async function onWriteError(e){ if(e&&e.code==="conflict") await pull(); throw e }
 async function saveSettings(obj){obj.updatedAt=new Date().toISOString(); if(mode==="preview"){settings=clone(obj); render(); return} try{ await putDoc("settings","/api/doc/settings",obj); settings=clone(obj); lastJSON=""; render() }catch(e){ await onWriteError(e) }}
-async function saveTeam(id,obj){obj.updatedAt=new Date().toISOString(); if(mode==="preview"){teams[id]=clone(obj); render(); return} try{ await putDoc("team:"+id,"/api/doc/team/"+encodeURIComponent(id),obj); teams[id]=clone(obj); lastJSON=""; render() }catch(e){ await onWriteError(e) }}
+async function saveTeam(id,obj){obj.updatedAt=new Date().toISOString(); if(mode==="preview"){teams[id]=clone(obj); render(); return} try{ const r=await putDoc("team:"+id,"/api/doc/team/"+encodeURIComponent(id),obj); teams[id]=clone(r&&r.data||obj); if(r&&r.replay) serverReplays[id]=r.replay; lastJSON=""; render() }catch(e){ await onWriteError(e) }}
 async function deleteTeam(id){ if(mode==="preview"){delete teams[id]; render(); return} await api("DELETE","/api/doc/team/"+encodeURIComponent(id)); delete teams[id]; delete versions["team:"+id]; lastJSON=""; render() }
 async function saveDebrief(obj){ if(mode==="preview"){debrief=obj; render(); return} try{ await putDoc("debrief","/api/doc/debrief",obj); debrief=clone(obj); lastJSON=""; render() }catch(e){ await onWriteError(e) }}
 async function aiCall(task,data,team){ if(mode!=="live"||!aiOn){ const e=new Error("unavailable"); e.code="unavailable"; throw e } return api("POST","/api/ai",{task,data,team:team||null}) }
 function toast(msg,bad){const t=$("#toast"); t.textContent=msg; t.className="toast show"+(bad?" bad":""); clearTimeout(toast._t); toast._t=setTimeout(()=>t.className="toast",3200)}
-function writeFailed(e){ const c=e&&e.code; toast(c==="conflict"?"Someone else saved this just now. The page has refreshed: check it and try again.":c==="forbidden"?"You don’t have permission to change this.":c==="unauthorized"?"Your code is no longer valid. Enter it again.":"Could not save. Check your connection and try again.",true) }
-function codeView(){ return '<div class="empty"><h1>Six Moves</h1><p>Enter the code your facilitators gave you. Facilitators use the console code.</p><form id="code-form" class="codeform"><label class="field"><span>Code</span><input id="code-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"></label><div class="actions"><button class="primary" type="submit">Enter</button></div>'+(ui.codeMsg?'<p class="problems">'+esc(ui.codeMsg)+'</p>':'')+'</form></div>' }
+function writeFailed(e){ const c=e&&e.code; toast(c==="refused"?"The server refused this: "+e.message:c==="conflict"?"Someone else saved this just now. The page has refreshed: check it and try again.":c==="forbidden"?"You don’t have permission to change this.":c==="unauthorized"?"Your code is no longer valid. Enter it again.":"Could not save. Check your connection and try again.",true) }
+function codeView(){ return '<div class="empty"><h1>Six Moves</h1><p>Enter your team’s code. Each team has its own; your facilitators give it to you. Facilitators use the console code.</p><form id="code-form" class="codeform"><label class="field"><span>Code</span><input id="code-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"></label><div class="actions"><button class="primary" type="submit">Enter</button></div>'+(ui.codeMsg?'<p class="problems">'+esc(ui.codeMsg)+'</p>':'')+'</form></div>' }
 document.addEventListener("submit",e=>{ if(e.target&&e.target.id==="code-form"){ e.preventDefault(); const v=($("#code-input").value||"").trim(); if(!v) return; CODE=v; try{localStorage.setItem("sixmoves.code",v)}catch(x){} ui.codeMsg=""; mode="connecting"; render(); pull().then(()=>{ if(mode==="live") startPolling() }) } });
 // ---------- helpers ----------
 function teamMeta(id){return settings&&settings.teams.find(t=>t.id===id)}
+// A team's device never holds the hidden answer: the server resolves its rounds (rules.ts) and sends them back.
+function gameOf(cs,doc,id){ if(role==="team") return serverReplays[id]||replay(cs,Object.assign({},doc,{turns:[]}),settings); return replay(cs,doc,settings) }
+function hasDraw(k){ return !!((settings.draws&&settings.draws[k])||(settings.drawn&&settings.drawn[k])) }
 function teamDoc(id){return teams[id]||{id,players:["","",""],charter:null,turns:[]}}
 function playerName(doc,i){return (doc.players&&doc.players[i])||SEATS[i]}
 function ceoOf(doc,r){return playerName(doc,(r-1)%3)}
@@ -586,7 +591,8 @@ function _render(app){
   if(mode==="connecting"||!loadedSettings){app.innerHTML='<div class="empty"><p>Connecting to the game…</p></div>'; return}
   if(dbError==="origin"){app.innerHTML='<div class="empty"><p>The game server does not accept this page’s address. Ask the facilitators to add it to ALLOWED_ORIGINS.</p></div>'; return}
   if(!settings){app.innerHTML=setupView(); return}
-  if(route.view==="console") app.innerHTML=consoleView();
+  if(role==="team") app.innerHTML=teamView(myTeam);
+  else if(route.view==="console") app.innerHTML=consoleView();
   else if(route.view==="team") app.innerHTML=teamView(route.id);
   else app.innerHTML=homeView();
   afterRender();
@@ -609,7 +615,7 @@ function setupView(){
 function homeView(){
   let s='<section class="home"><h1>Choose your team</h1><p class="lead">Choose your team’s card, on the laptop at your table. The next day, come back the same way: your work is saved. The facilitators can see every table from the console.</p><div class="teamgrid">';
   for(const t of settings.teams){
-    const doc=teamDoc(t.id); const cs=CASES[t.case]; const rep=replay(cs,doc,settings);
+    const doc=teamDoc(t.id); const cs=CASES[t.case]; const rep=gameOf(cs,doc,t.id);
     s+='<a class="teamcard" href="#/team/'+encodeURIComponent(t.id)+'"><span class="case">'+esc(cs.name)+'</span><strong>'+esc(t.name)+'</strong><span class="muted">'+esc(statusOf(t,doc,rep))+'</span></a>';
   }
   return s+'</div></section>';
@@ -622,14 +628,14 @@ function glossaryView(){
 // ---------- team view ----------
 function teamView(id){
   const meta=teamMeta(id); if(!meta) return '<div class="empty"><p>No team with this link. <a href="#/">Choose your team</a>.</p></div>';
-  const cs=CASES[meta.case]; const doc=teamDoc(id); const rep=replay(cs,doc,settings); const st=rep.final;
+  const cs=CASES[meta.case]; const doc=teamDoc(id); const rep=gameOf(cs,doc,id); const st=rep.final;
   const turns=doc.turns||[]; const nextR=turns.length+1;
   const charterLocked=doc.charter&&doc.charter.locked;
   let phase;
   if(!charterLocked) phase="charter";
   else if(st.ended) phase="end";
   else if(nextR>Math.max(settings.openRound||0,2)) phase="waiting";
-  else if(nextR===2 && !(settings.draws&&settings.draws[cs.key])) phase="waiting";
+  else if(nextR===2 && !hasDraw(cs.key)) phase="waiting";
   else phase="round";
   if(phase==="end" && ui.tab==="round") ui.tab=settings.bridgeOpen?"bridge":"debrief";
   if(ui.tab==="bridge" && !settings.bridgeOpen) ui.tab="round";
@@ -647,7 +653,7 @@ function teamView(id){
     else {
       if(rep.rounds.length) main+=resultView(id,cs,doc,rep,rep.rounds.length-1,true);
       if(phase==="round") main+=roundForm(id,cs,doc,rep,nextR);
-      else if(phase==="waiting") main+='<div class="notice">'+(nextR===2&&!(settings.draws&&settings.draws[cs.key])?"Round 2 opens once the facilitators have drawn the hidden answers.":"Round "+nextR+" opens when the facilitators start it. Use the time to discuss the coaching question.")+'</div>';
+      else if(phase==="waiting") main+='<div class="notice">'+(nextR===2&&!hasDraw(cs.key)?"Round 2 opens once the facilitators have drawn the hidden answers.":"Round "+nextR+" opens when the facilitators start it. Use the time to discuss the coaching question.")+'</div>';
       else if(phase==="end") main+='<div class="notice">The game is over. Open the debrief tab.</div>';
     }
   }
@@ -683,7 +689,10 @@ function charterView(id,meta,cs,doc){
   s+='<div class="actions"><button class="primary" data-action="review-charter"'+(ok?"":" disabled")+'>Review and lock the charter</button>'+(ok?'':'<span class="muted small">Fill in the three names, the three lines and your route.</span>')+'</div>';
   return '<div class="form">'+s+'</div>';
 }
+// Choices belong to one round of one team. When another laptop at the table submits, this one starts the next round clean.
+function startRound(u,key){ if(u.roundKey&&u.roundKey!==key) Object.assign(u,{sel:[],pm:null,agreed:"all",promise:null,due:null}); u.roundKey=key }
 function roundForm(id,cs,doc,rep,r){
+  startRound(ui,id+"/"+r);
   const prev=(doc.turns||[])[r-2]; const st=preDue(cs,rep.final,prev,ui.due);
   const ceo=ceoOf(doc,r), kb=ceoOf(doc,r+1>3?1:r+1);
   let s='<div class="roundhead"><h1>Round '+r+' <span>decisions for '+YEARS[r]+'</span></h1><p><b>CEO this round:</b> '+esc(ceo)+' · <b>keyboard:</b> '+esc(r<3?kb:ceoOf(doc,1))+'</p></div>';
@@ -834,9 +843,9 @@ function consoleView(){
     s+='<div class="drawrow"><span><b>'+esc(cs.name)+'</b> <small class="muted">favourable '+Math.round(cs.p*100)+'%</small></span><span>'+(d?(ui.reveal?(d.fav?"Favourable":"Unfavourable")+(k==="quantum"?(d.bindBad?" · rival wins":" · rival fails"):""):"Drawn"):"Not drawn")+'</span><span class="seg">'+'<button data-action="draw" data-case="'+k+'">Draw</button><button data-action="set-draw" data-case="'+k+'" data-v="1">Favourable</button><button data-action="set-draw" data-case="'+k+'" data-v="0">Unfavourable</button></span></div>' }
   s+='</div></div>';
   // teams
-  s+='<div class="panel"><div class="ph"><h3>Teams</h3><button class="ghost small" data-action="add-team"'+(settings.teams.length>=MAX_TEAMS?" disabled":"")+'>Add a team</button></div><table class="teamtab"><thead><tr><th>Team</th><th>Case</th><th>Status</th><th>Link</th><th></th></tr></thead><tbody>';
+  s+='<div class="panel"><div class="ph"><h3>Teams</h3><span><button class="ghost small" data-action="codes-toggle">'+(ui.codes?"Hide codes":"Show codes")+'</button> <button class="ghost small" data-action="copy-codes">Copy all codes</button> <button class="ghost small" data-action="add-team"'+(settings.teams.length>=MAX_TEAMS?" disabled":"")+'>Add a team</button></span></div><table class="teamtab"><thead><tr><th>Team</th><th>Case</th><th>Code</th><th>Status</th><th>Link</th><th></th></tr></thead><tbody>';
   settings.teams.forEach((t,i)=>{ const doc=teamDoc(t.id); const rep=replay(CASES[t.case],doc,settings);
-    s+='<tr><td><input data-team-name="'+i+'" value="'+esc(t.name)+'" maxlength="40"></td><td><select data-team-case="'+i+'"'+((doc.turns||[]).length?" disabled":"")+'>'+Object.values(CASES).map(c=>'<option value="'+c.key+'"'+(c.key===t.case?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select></td><td>'+esc(statusOf(t,doc,rep))+'</td><td><a href="#/team/'+encodeURIComponent(t.id)+'">Open</a> · <button class="link" data-action="copy-link" data-id="'+esc(t.id)+'">Copy link</button></td><td><button class="link danger" data-action="reset-team" data-id="'+esc(t.id)+'">Reset</button>'+(!(doc.charter&&doc.charter.locked)&&!(doc.turns||[]).length?' · <button class="link danger" data-action="remove-team" data-id="'+esc(t.id)+'">Remove</button>':'')+'</td></tr>' });
+    s+='<tr><td><input data-team-name="'+i+'" value="'+esc(t.name)+'" maxlength="40"></td><td><select data-team-case="'+i+'"'+((doc.turns||[]).length?" disabled":"")+'>'+Object.values(CASES).map(c=>'<option value="'+c.key+'"'+(c.key===t.case?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select></td><td><code class="tcode">'+esc(mode==="preview"?"(live only)":!teamCodes[t.id]?"…":ui.codes?teamCodes[t.id]:"••••••")+'</code></td><td>'+esc(statusOf(t,doc,rep))+'</td><td><a href="#/team/'+encodeURIComponent(t.id)+'">Open</a> · <button class="link" data-action="copy-link" data-id="'+esc(t.id)+'">Copy link</button></td><td><button class="link danger" data-action="reset-team" data-id="'+esc(t.id)+'">Reset</button>'+(!(doc.charter&&doc.charter.locked)&&!(doc.turns||[]).length?' · <button class="link danger" data-action="remove-team" data-id="'+esc(t.id)+'">Remove</button>':'')+'</td></tr>' });
   s+='</tbody></table></div>';
   // overview
   s+='<h2>Tables</h2><div class="overview">';
@@ -871,7 +880,7 @@ function consoleView(){
   if(debrief&&debrief.text) s+='<div class="notes">'+esc(debrief.text).replace(/\n/g,"<br>")+'</div><p class="muted small">Drafted '+new Date(debrief.at).toLocaleString()+'</p>';
   s+=(aiOn?'<button class="ai" data-action="gen-console"'+(ui.genBusy.console?" disabled":"")+'>'+(ui.genBusy.console?"Drafting…":(debrief?"Redraft the notes":"Draft debrief notes"))+'</button>':'<button class="ai" disabled>'+(debrief?"Redraft the notes":"Draft debrief notes")+'</button><p class="muted">The game master is not available in this view.</p>');
   s+='<p class="muted small">Notes pick the moments worth discussing: promises, people moments, blind commitments, and same-case comparisons when two teams share a case. No ranking.</p></div>';
-  s+='<h2>New game</h2><div class="panel"><p class="muted small">After the rehearsal, clear everything: teams, rounds, bridges, notes and hidden answers. The codes and the server stay as they are.</p><button class="ghost danger" data-action="new-game">Start a new game</button></div></section>';
+  s+='<h2>New game</h2><div class="panel"><p class="muted small">After the rehearsal, clear everything: teams, rounds, bridges, notes and hidden answers. Every team gets a new code at setup; the console code stays the same.</p><button class="ghost danger" data-action="new-game">Start a new game</button></div></section>';
   return s;
 }
 // ---------- Day 3 bridge ----------
@@ -1391,7 +1400,7 @@ async function genRedTeam(id){
 const L3CHECK=["Someone outside our team has to say yes: a buyer, a regulator, a paying customer.","An outsider could check it at the end of 2030.","It names what the game checks for our route, in our words.","It says what we will do if it fails: stop, or pivot to what."];
 function openDialog(html,onConfirm,confirmLabel){
   const d=$("#dlg"); $("#dlg-body").onchange=null; $("#dlg-ok").disabled=false; $("#dlg-body").innerHTML=html; $("#dlg-ok").textContent=confirmLabel||"Confirm";
-  $("#dlg-ok").onclick=async()=>{ $("#dlg-ok").disabled=true; try{await onConfirm(); d.close()}catch(e){writeFailed(e)} finally{$("#dlg-ok").disabled=false; const ch=$("#dlg-body").onchange; if(ch) ch()} };
+  $("#dlg-ok").onclick=async()=>{ $("#dlg-ok").disabled=true; try{await onConfirm(); d.close()}catch(e){ if(e&&e.code==="conflict") d.close(); writeFailed(e)} finally{$("#dlg-ok").disabled=false; const ch=$("#dlg-body").onchange; if(ch) ch()} };
   if(d.showModal) d.showModal(); else d.setAttribute("open","");
 }
 // ---------- AI ----------
@@ -1404,7 +1413,7 @@ function roundContext(cs,doc,rep,idx){
     people_moment:t.pm!=null?cs.pm[String(R.r)].options[t.pm].text:null,case_lens_hint:cs.lens[R.r-1],question_hint:cs.questions[R.r-1]};
 }
 async function genFeedback(id,idx){
-  const meta=teamMeta(id); const cs=CASES[meta.case]; const doc=teamDoc(id); const rep=replay(cs,doc,settings);
+  const meta=teamMeta(id); const cs=CASES[meta.case]; const doc=teamDoc(id); const rep=gameOf(cs,doc,id);
   ui.genBusy["r"+idx]=true; render();
   let fb=null;
   try{
@@ -1417,7 +1426,7 @@ async function genFeedback(id,idx){
   ui.genBusy["r"+idx]=false; render();
 }
 async function genDebrief(id){
-  const meta=teamMeta(id); const cs=CASES[meta.case]; const doc=teamDoc(id); const rep=replay(cs,doc,settings);
+  const meta=teamMeta(id); const cs=CASES[meta.case]; const doc=teamDoc(id); const rep=gameOf(cs,doc,id);
   ui.genBusy.debrief=true; render();
   try{
     const ctx={case:cs.name,charter:doc.charter,rounds:rep.rounds.map((R,i)=>roundContext(cs,doc,rep,i)),promises:(doc.turns||[]).map(t=>t.promise||null),reflections:(doc.turns||[]).map(t=>t.reflection||null),final:{Position:rep.final.P,Technology:rep.final.T,Trust:rep.final.R,Tokens:rep.final.tok},verdict:rep.score.verdict,checks:rep.score.checks,line3:doc.charter&&doc.charter.l3,route_test_2030:routeTest(cs,rep.final.route||(doc.charter&&doc.charter.route)),condition_met:rep.final.met,stopped:rep.final.stopped,pivoted:rep.final.pivoted};
@@ -1464,7 +1473,7 @@ document.addEventListener("change",async e=>{
 });
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-action]"); if(!b||b.disabled) return;
-  const a=b.dataset.action; const id=route.id;
+  const a=b.dataset.action; const id=role==="team"?myTeam:route.id;
   const meta=id&&settings?teamMeta(id):null; const cs=meta?CASES[meta.case]:null;
   switch(a){
     case "sign-out": signOut(""); break;
@@ -1512,7 +1521,7 @@ document.addEventListener("click",async e=>{
     case "due-decide": ui.due={type:"decided",choice:b.dataset.choice}; render(); break;
     case "due-release": ui.due={type:"release",reason:b.dataset.reason}; render(); break;
     case "review-turn": {
-      const doc=teamDoc(id); const rep=replay(cs,doc,settings); const r=(doc.turns||[]).length+1; const turn=buildTurn(r); const prev=(doc.turns||[])[r-2];
+      const doc=teamDoc(id); const rep=gameOf(cs,doc,id); const r=(doc.turns||[]).length+1; const turn=buildTurn(r); const prev=(doc.turns||[])[r-2];
       const st=preDue(cs,rep.final,prev,ui.due); const chk=checkSelection(cs,st,r,ui.sel);
       let warn=[];
       if(prev&&prev.promise&&!prev.promise.none){ const pr=prev.promise; const dq=pr.kind==="decision"?cs.decisions[pr.target]:null; const kept=pr.kind==="card"?turn.cards.some(c=>c.id===pr.target):(ui.due&&ui.due.type==="decided"&&!(dq&&dq.kind==="door"&&ui.due.choice===dq.opts[0]&&!turn.cards.some(c=>c.id===dq.card))); if(!kept&&!(ui.due&&ui.due.type==="release")) warn.push("The promise due this round will be recorded as broken: Trust −1.") }
@@ -1527,10 +1536,12 @@ document.addEventListener("click",async e=>{
     case "gen-debrief": genDebrief(id); break;
     case "fit": { const fresh=JSON.parse(JSON.stringify(teamDoc(id))); if(fresh.debrief){fresh.debrief.fit=b.dataset.v; try{await saveTeam(id,fresh)}catch(x){writeFailed(x)}} break; }
     case "open-round": { const s=JSON.parse(JSON.stringify(settings)); s.openRound=+b.dataset.v; try{await saveSettings(s)}catch(x){writeFailed(x)} break; }
+    case "codes-toggle": ui.codes=!ui.codes; render(); break;
+    case "copy-codes": { const txt=settings.teams.map(t=>t.name+" ("+CASES[t.case].name+"): "+(teamCodes[t.id]||"no code yet")).join("\n"); try{await navigator.clipboard.writeText(txt); toast("Codes copied, one line per team.")}catch(x){ openDialog('<h2>Team codes</h2><p class="muted">Give each team its own line only.</p><textarea class="urlbox" readonly rows="12">'+esc(txt)+'</textarea>',async()=>{},"Done") } break; }
     case "reveal-toggle": ui.reveal=!ui.reveal; render(); break;
-    case "draw": { const k=b.dataset.case; const cs2=CASES[k]; const doDraw=async()=>{const s=JSON.parse(JSON.stringify(settings)); s.draws=s.draws||{}; s.salt=s.salt||newSalt(); s.draws[k]={code:encodeDraw({fav:Math.random()<cs2.p,bindBad:Math.random()<0.5},s.salt)}; await saveSettings(s); toast(cs2.name+": hidden answer drawn.")};
+    case "draw": { const k=b.dataset.case; const cs2=CASES[k]; const doDraw=mode==="live"?async()=>{await api("POST","/api/draw",{case:k}); await pull(); toast(cs2.name+": hidden answer drawn.")}:async()=>{const s=JSON.parse(JSON.stringify(settings)); s.draws=s.draws||{}; s.salt=s.salt||newSalt(); s.draws[k]={code:encodeDraw({fav:Math.random()<cs2.p,bindBad:Math.random()<0.5},s.salt)}; await saveSettings(s); toast(cs2.name+": hidden answer drawn.")};
       if((settings.draws||{})[k]) openDialog('<h2>Draw again for '+esc(cs2.name)+'?</h2><p>Teams on this case would play a different world from the one already drawn.</p>',doDraw,"Draw again"); else { try{await doDraw()}catch(x){writeFailed(x)} } break; }
-    case "set-draw": { const k=b.dataset.case; const s=JSON.parse(JSON.stringify(settings)); s.draws=s.draws||{}; s.salt=s.salt||newSalt(); const prev=getDraw(settings,k); const prevBind=prev?prev.bindBad:Math.random()<0.5; s.draws[k]={code:encodeDraw({fav:b.dataset.v==="1",bindBad:prevBind},s.salt)}; try{await saveSettings(s); toast(CASES[k].name+": hidden answer set.")}catch(x){writeFailed(x)} break; }
+    case "set-draw": { const k=b.dataset.case; if(mode==="live"){ try{await api("POST","/api/draw",{case:k,fav:b.dataset.v==="1"}); await pull(); toast(CASES[k].name+": hidden answer set.")}catch(x){writeFailed(x)} break } const s=JSON.parse(JSON.stringify(settings)); s.draws=s.draws||{}; s.salt=s.salt||newSalt(); const prev=getDraw(settings,k); const prevBind=prev?prev.bindBad:Math.random()<0.5; s.draws[k]={code:encodeDraw({fav:b.dataset.v==="1",bindBad:prevBind},s.salt)}; try{await saveSettings(s); toast(CASES[k].name+": hidden answer set.")}catch(x){writeFailed(x)} break; }
     case "add-team": { if(settings.teams.length>=MAX_TEAMS) break; const s=JSON.parse(JSON.stringify(settings)); const n=s.teams.length+1; let tid="team-"+n; while(s.teams.some(t=>t.id===tid)) tid+="x"; s.teams.push({id:tid,name:"Team "+n,case:leastUsedCase(s.teams)}); try{await saveSettings(s)}catch(x){writeFailed(x)} break; }
     case "copy-link": { const url=location.href.split("#")[0]+"#/team/"+encodeURIComponent(b.dataset.id); try{await navigator.clipboard.writeText(url); toast("Link copied.")}catch(x){ openDialog('<h2>Link for this team</h2><p class="muted">Copy it and open it on the team’s laptop.</p><input class="urlbox" readonly value="'+esc(url)+'">',async()=>{},"Done") } break; }
     case "reset-team": { const tid=b.dataset.id; openDialog('<h2>Reset this team?</h2><p>Its charter and every submitted round will be deleted. This cannot be undone.</p>',async()=>{await deleteTeam(tid)},"Reset the team"); break; }

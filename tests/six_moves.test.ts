@@ -7,15 +7,19 @@ import { BUILD, handle, type ModelCall, resetRoomCache, TASKS } from "../supabas
 import { deriveCode } from "../supabase/functions/_shared/classcode.ts";
 import { costUsd, MODEL } from "../supabase/functions/ai/templates.ts";
 import { MemDb, MemDocs } from "./memstore.ts";
+import { teamCode } from "../supabase/functions/six-moves/rules.ts";
 
 const ORIGIN = "https://theaiminute.blog";
 const PEPPER = "test-pepper";
 const F = "facilitator-code", T = await deriveCode(PEPPER, "test-salt"); // the class code MemDb's salt gives
-const SETTINGS = { teams: [{ id: "north", name: "North" }, { id: "south", name: "South" }] };
+const N = await teamCode(PEPPER, "test-salt", "north"), S = await teamCode(PEPPER, "test-salt", "south"); // the teams' codes
+const SETTINGS = { teams: [{ id: "north", name: "North", case: "ptx" }, { id: "south", name: "South", case: "mistral" }] };
 
-function setup(o: { reply?: string; fail?: number; perTeamPerHour?: number } = {}) {
+// Unless `empty`, the game is set up (two teams) so that team codes exist.
+function setup(o: { reply?: string; fail?: number; perTeamPerHour?: number; empty?: boolean } = {}) {
   resetRoomCache();
   const docs = new MemDocs(), db = new MemDb();
+  if (!o.empty) docs.rows.set("settings", { id: "settings", data: structuredClone(SETTINGS), version: 1 });
   const asked: { model: string; maxTokens: number; system: string; user: string }[] = [];
   const callModel: ModelCall = (a) => {
     asked.push(a);
@@ -58,7 +62,7 @@ Deno.test("origin 403, wrong code 401, unknown route 404", async () => {
 });
 
 Deno.test("writes: base 0 inserts once, then version must match; a conflict returns the current doc", async () => {
-  const { send } = setup();
+  const { send } = setup({ empty: true });
   assertEquals((await send("PUT", "/api/doc/settings", { data: SETTINGS, base: 0 })).json, { ok: true, version: 1 });
   const again = await send("PUT", "/api/doc/settings", { data: { teams: [] }, base: 0 });
   assertEquals(again.status, 409);
@@ -70,30 +74,40 @@ Deno.test("writes: base 0 inserts once, then version must match; a conflict retu
   assertEquals((await send("PUT", "/api/doc/settings", { data: { big: "x".repeat(200001) }, base: 2 })).status, 413);
 });
 
-Deno.test("roles: a team writes only its listed team, never settings, notes, deletes or resets", async () => {
-  const { send } = setup();
+Deno.test("roles: a team reads and writes only its own team, never settings, notes, deletes or resets", async () => {
+  const { send, docs } = setup({ empty: true });
   await send("PUT", "/api/doc/settings", { data: SETTINGS, base: 0 });
+  (docs.rows.get("settings")!.data as { codeSalt?: string }).codeSalt = "test-salt"; // so N and S are this game's codes
   await send("PUT", "/api/doc/debrief", { data: { text: "notes" }, base: 0 });
-  const team = { code: T };
+  const team = { code: N };
   assertEquals((await send("PUT", "/api/doc/settings", { data: {}, base: 1 }, team)).status, 403);
   assertEquals((await send("PUT", "/api/doc/debrief", { data: {}, base: 1 }, team)).status, 403);
-  assertEquals((await send("PUT", "/api/doc/team/west", { data: {}, base: 0 }, team)).status, 404);
-  assertEquals((await send("PUT", "/api/doc/team/north", { data: { turns: [1] }, base: 0 }, team)).json, { ok: true, version: 1 });
+  assertEquals((await send("PUT", "/api/doc/team/west", { data: {}, base: 0 }, team)).status, 403);
+  assertEquals((await send("PUT", "/api/doc/team/south", { data: {}, base: 0 }, team)).status, 403);
+  const w = await send("PUT", "/api/doc/team/north", { data: { players: ["A", "B", "C"] }, base: 0 }, team);
+  assertEquals([w.status, w.json.ok, w.json.version, w.json.replay.rounds], [200, true, 1, []]);
+  await send("PUT", "/api/doc/team/south", { data: { players: ["D"] }, base: 0 }, { code: S });
   assertEquals((await send("DELETE", "/api/doc/team/north", undefined, team)).status, 403);
   assertEquals((await send("POST", "/api/reset", undefined, team)).status, 403);
+  assertEquals((await send("POST", "/api/draw", { case: "ptx" }, team)).status, 403);
   const st = await send("GET", "/api/state", undefined, team);
-  assertEquals(st.json, { role: "team", ai: true, settings: SETTINGS, debrief: null, teams: { north: { turns: [1] } }, versions: { settings: 1, "team:north": 1 } });
+  assertEquals(Object.keys(st.json.teams), ["north"]); // never another team's game
+  assertEquals(st.json.settings, { ...SETTINGS, drawn: { ptx: true, mistral: true, quantum: true } });
+  assertEquals(st.json.versions, { settings: 1, "team:north": 1 });
+  assertEquals([st.json.role, st.json.team, st.json.debrief], ["team", "north", null]);
   const fst = await send("GET", "/api/state");
   assertEquals(fst.json.debrief, { text: "notes" });
   assertEquals(fst.json.versions.debrief, 1);
+  assertEquals(fst.json.codes, { north: N, south: S });
+  assertEquals(Object.keys(fst.json.settings.draws), ["ptx", "mistral", "quantum"]); // drawn when the game was set up
   assertEquals((await send("DELETE", "/api/doc/team/north")).json, { ok: true });
   assertEquals((await send("POST", "/api/reset")).json, { ok: true });
-  assertEquals((await send("GET", "/api/state")).json, { role: "facilitator", ai: true, settings: null, debrief: null, teams: {}, versions: {} });
+  assertEquals((await send("GET", "/api/state")).json, { role: "facilitator", ai: true, settings: null, debrief: null, teams: {}, versions: {}, codes: {} });
 });
 
 Deno.test("AI: the server's prompt and model, the reply's JSON, the call logged with its cost", async () => {
   const { send, asked, db } = setup();
-  const r = await send("POST", "/api/ai", { task: "feedback", data: { round: 1 }, team: "north" }, { code: T });
+  const r = await send("POST", "/api/ai", { task: "feedback", data: { round: 1 }, team: "north" }, { code: N });
   assertEquals(r.status, 200);
   assertEquals(r.json, { json: { story: "s", lens: "l", question: "q?" } });
   assertEquals(asked[0].model, "claude-sonnet-5-5");
@@ -108,14 +122,14 @@ Deno.test("AI: the server's prompt and model, the reply's JSON, the call logged 
 });
 
 Deno.test("AI: console is facilitators only and returns text; unknown task 400; unreadable answer and upstream error 502", async () => {
-  assertEquals((await setup().send("POST", "/api/ai", { task: "console", data: {} }, { code: T })).status, 403);
+  assertEquals((await setup().send("POST", "/api/ai", { task: "console", data: {} }, { code: N })).status, 403);
   const c = await setup({ reply: "Notes for the room." }).send("POST", "/api/ai", { task: "console", data: {} });
   assertEquals(c.json, { text: "Notes for the room." });
   assertEquals((await setup().send("POST", "/api/ai", { task: "toString", data: {} })).status, 400);
   const bad = setup({ reply: "no json here" });
-  assertEquals((await bad.send("POST", "/api/ai", { task: "debrief", data: {}, team: "north" }, { code: T })).status, 502);
+  assertEquals((await bad.send("POST", "/api/ai", { task: "debrief", data: {}, team: "north" }, { code: N })).status, 502);
   assertEquals(bad.db.rows[0].reason, "bad output");
-  const up = await setup({ fail: 529 }).send("POST", "/api/ai", { task: "feedback", data: {} }, { code: T });
+  const up = await setup({ fail: 529 }).send("POST", "/api/ai", { task: "feedback", data: {} }, { code: N });
   assertEquals(up.json, { error: "The model service returned an error (529)." });
   assertEquals(up.status, 502);
 });
@@ -124,37 +138,42 @@ Deno.test("spend control: switch off hides the game master and refuses calls; bu
   const off = setup();
   off.db.ctl.enabled = false;
   assertEquals((await off.send("GET", "/api/state")).json.ai, false);
-  const r = await off.send("POST", "/api/ai", { task: "feedback", data: {}, team: "north" }, { code: T });
+  const r = await off.send("POST", "/api/ai", { task: "feedback", data: {}, team: "north" }, { code: N });
   assertEquals(r.status, 503);
   assertEquals(off.asked.length, 0);
   assertEquals(off.db.rows[0].reason, "off");
 
   const broke = setup();
   broke.db.ctl.budget_usd = 0;
-  assertEquals((await broke.send("POST", "/api/ai", { task: "feedback", data: {} }, { code: T })).status, 429);
+  assertEquals((await broke.send("POST", "/api/ai", { task: "feedback", data: {} }, { code: N })).status, 429);
   assertEquals(broke.asked.length, 0);
 
   const busy = setup({ perTeamPerHour: 2 });
-  const ask = (team: string) => busy.send("POST", "/api/ai", { task: "feedback", data: {}, team }, { code: T });
-  assertEquals((await ask("north")).status, 200);
-  assertEquals((await ask("north")).status, 200);
-  assertEquals((await ask("north")).json, { error: "Limit reached. Try again later." });
-  assertEquals((await ask("south")).status, 200);
-  assertEquals((await ask("NOT VALID")).status, 200); // falls to the shared "anon" bucket, as in the Worker
-  assertEquals(busy.db.rows.filter((x) => x.device === "anon").length, 1);
+  const ask = (code: string, team: string) => busy.send("POST", "/api/ai", { task: "feedback", data: {}, team }, { code });
+  assertEquals((await ask(N, "north")).status, 200);
+  assertEquals((await ask(N, "south")).status, 200); // the team is the one the code names, whatever the body says
+  assertEquals((await ask(N, "north")).json, { error: "Limit reached. Try again later." });
+  assertEquals((await ask(S, "south")).status, 200);
+  assertEquals(busy.db.rows.map((x) => x.device).sort(), ["north", "north", "north", "south"]);
 });
 
-Deno.test("the team code is the class code: typed loosely it works, rotated the old one stops, a failed read is 500 not 401", async () => {
+Deno.test("team codes: one per team, typed loosely; the class code alone is refused; a game set up before codes had their own salt follows the class code; a failed read is 500", async () => {
   const { send, db } = setup();
-  const loose = T.toLowerCase().slice(0, 3) + "-" + T.toLowerCase().slice(3);
-  assertEquals((await send("GET", "/api/state", undefined, { code: loose })).json.role, "team");
-  assertEquals((await send("GET", "/api/state", undefined, { code: T.slice(0, 5) })).status, 401);
+  const loose = N.toLowerCase().slice(0, 3) + "-" + N.toLowerCase().slice(3);
+  assertEquals((await send("GET", "/api/state", undefined, { code: loose })).json.team, "north");
+  assertEquals((await send("GET", "/api/state", undefined, { code: S })).json.team, "south");
+  assert(N !== S && N !== T);
+  assertEquals((await send("GET", "/api/state", undefined, { code: N.slice(0, 5) })).status, 401);
+  const cls = await send("GET", "/api/state", undefined, { code: T });
+  assertEquals(cls.status, 401);
+  assertEquals(cls.json.error, "Each team now has its own code. Ask the facilitators for yours.");
 
   db.ctl.class_code_salt = "rotated-salt";
   resetRoomCache(); // the fifteen seconds have passed
-  assertEquals((await send("GET", "/api/state", undefined, { code: T })).status, 401);
-  const fresh = await deriveCode(PEPPER, "rotated-salt");
+  assertEquals((await send("GET", "/api/state", undefined, { code: N })).status, 401);
+  const fresh = await teamCode(PEPPER, "rotated-salt", "north");
   assertEquals((await send("GET", "/api/state", undefined, { code: fresh })).json.role, "team");
+  assertEquals((await send("GET", "/api/state")).json.codes.north, fresh); // the console shows the current codes
   assertEquals((await send("GET", "/api/state")).json.role, "facilitator"); // the console code does not rotate
 
   resetRoomCache();
@@ -166,7 +185,7 @@ Deno.test("the team code is the class code: typed loosely it works, rotated the 
 Deno.test("bridge v7: coach suggests or critiques one step, on the server's criteria; afterwards offers one hypothesis", async () => {
   const s = setup({ reply: '{"fields":{"mechanism":"m"},"note":"n"}' });
   const work = { step: "margin", charter: "Opportunity: heat for dairies", this_step: { escape: "scarce" }, not_known_yet: { what: "w", tell: "t", by: "2027" } };
-  const r = await s.send("POST", "/api/ai", { task: "coach", data: { mode: "suggest", step: "margin", data: work }, team: "north" }, { code: T });
+  const r = await s.send("POST", "/api/ai", { task: "coach", data: { mode: "suggest", step: "margin", data: work }, team: "north" }, { code: N });
   assertEquals(r.status, 200);
   assertEquals(r.json, { json: { fields: { mechanism: "m" }, note: "n" } });
   assert(s.asked[0].system.startsWith("You are the game master of Six Moves, coaching") && !s.asked[0].system.includes("Tokens:"));
@@ -174,13 +193,13 @@ Deno.test("bridge v7: coach suggests or critiques one step, on the server's crit
   assert(s.asked[0].user.includes('"not_known_yet"') && s.asked[0].user.includes("Field keys and what each needs: escape (one of: diff, fence, scarce)") && s.asked[0].user.includes("rivalMonths ("));
   assertEquals(s.db.rows[0].kind, "six-moves.coach");
   const c = setup({ reply: '{"points":[{"field":"mechanism","issue":"i","question":"q?"}],"verdict":"v"}' });
-  const cr = await c.send("POST", "/api/ai", { task: "coach", data: { mode: "critique", step: "toString", data: {} }, team: "north" }, { code: T });
+  const cr = await c.send("POST", "/api/ai", { task: "coach", data: { mode: "critique", step: "toString", data: {} }, team: "north" }, { code: N });
   assertEquals(cr.status, 200);
   assert(c.asked[0].user.startsWith("This step: The opportunity.") && c.asked[0].user.includes("Critique what the team wrote")); // an unknown step falls back to step 1
   assert(c.asked[0].user.includes("short sentences of at most 15 words each"));
-  assertEquals((await setup({ reply: '{"verdict":"v"}' }).send("POST", "/api/ai", { task: "coach", data: { mode: "critique", step: "opp" }, team: "north" }, { code: T })).status, 502);
+  assertEquals((await setup({ reply: '{"verdict":"v"}' }).send("POST", "/api/ai", { task: "coach", data: { mode: "critique", step: "opp" }, team: "north" }, { code: N })).status, 502);
   const a = setup({ reply: '{"hypothesis":"The team chose fast. Does that fit?","question":"q?"}' });
-  const ar = await a.send("POST", "/api/ai", { task: "afterwards", data: { record: [["Who chose", "Bram's opportunity."], ["Who argued against", "No one."]], reflections: { r2: "The price." } }, team: "north" }, { code: T });
+  const ar = await a.send("POST", "/api/ai", { task: "afterwards", data: { record: [["Who chose", "Bram's opportunity."], ["Who argued against", "No one."]], reflections: { r2: "The price." } }, team: "north" }, { code: N });
   assertEquals(ar.status, 200);
   assertEquals(ar.json.json.question, "q?");
   assert(a.asked[0].user.includes("Who argued against: No one.") && a.asked[0].user.includes("Where we filled a gap with confidence instead of a test: The price.") && a.asked[0].user.includes("What we changed because someone disagreed: (not written)"));
@@ -212,7 +231,7 @@ Deno.test("21 teams: the console's debrief notes take every table; a team's own 
   assert(JSON.stringify(all).length > 40000, "the test must exceed the old limit");
   const ok = await setup({ reply: "Notes." }).send("POST", "/api/ai", { task: "console", data: { tables: all } });
   assertEquals(ok.status, 200);
-  const team = await setup().send("POST", "/api/ai", { task: "feedback", data: { tables: all }, team: "north" }, { code: T });
+  const team = await setup().send("POST", "/api/ai", { task: "feedback", data: { tables: all }, team: "north" }, { code: N });
   assertEquals(team.status, 413);
   const huge = await setup().send("POST", "/api/ai", { task: "console", data: { x: "z".repeat(160001) } });
   assertEquals(huge.status, 413);
