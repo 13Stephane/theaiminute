@@ -180,3 +180,27 @@ Deno.test("a team can bid only for a need its pathway serves: the card says so, 
   const o = teamRecap(RULES, b, 0, 1).actions[1];
   assertEquals([o.ok, o.tokens, o.text], [false, 0, "Your pathway doesn't serve that need."]);
 });
+
+Deno.test("making a market gives its maker the contract only for a need its pathway serves; the pool grows either way", async () => {
+  for (const [target, holds] of [["nitrogen", true], ["water", false]] as const) {
+    const { send, db } = setup(), at = "r6";
+    const c = await send("POST", "/api/room/create", { id: at, seed: 1, teams: [{ id: "north", name: "North", company: "Halvoy", size: 4 }, { id: "south", name: "South", company: "Switchyard", size: 4 }] });
+    const who = (t: string) => ({ code: c.json.codes.room, team: c.json.codes.teams[t] });
+    await send("POST", "/api/team/seal", { path: "P3", stance: "VCH" }, who("north"));
+    await send("POST", "/api/team/seal", { path: "P4", stance: "VCH" }, who("south"));
+    for (const r of [1, 2]) {
+      await send("POST", "/api/round/open", { room: at });
+      assertEquals((await send("POST", "/api/round/submit", { room: at, team: "north", round: r, cards: [{ seat: "market", card: "Market", target }] })).status, 200);
+      await send("POST", "/api/round/lock", { room: at, round: r });
+      await send("POST", "/api/console/step", { room: at, expect: `${r}.0`, through: true });
+      if (r === 1) {
+        await send("POST", "/api/console/roll", { room: at, expect: "1.8" });
+        await send("POST", "/api/console/step", { room: at, expect: "1.9", through: true });
+      }
+    }
+    const b = bundle(db.tables), w = replay(RULES, b, { round: 2, applied: STEPS.indexOf("market") + 1, reckoned: false }, false).world!;
+    assertEquals([w.landed[target], w.created, w.holders.includes(target), Object.keys(w.teams[0].contract)], [undefined, [target], true, holds ? [target] : []]);
+    const text = teamRecap(RULES, b, 0, 2).actions[0].text;
+    assert(text.endsWith(holds ? "You hold its contract." : "Your pathway doesn't serve it, so its contract is open to bids."), text);
+  }
+});

@@ -662,7 +662,7 @@ export class World {
     }
   }
 
-  // make the market
+  // make the market: the maker holds its contract only if its pathway serves the need
   step_market(ctx: RoundCtx): void {
     const P = this.P;
     const r = ctx.r;
@@ -677,7 +677,7 @@ export class World {
           if (one || t.mm_start[n] === r - 1) {
             addOnce(this.holders, n);
             addOnce(this.created, n);
-            if (!(P.one_contract && Object.keys(t.contract).length > 0)) t.contract[n] = r;
+            if (t.needs.includes(n) && !(P.one_contract && Object.keys(t.contract).length > 0)) t.contract[n] = r;
             t.log[r - 1].push("MarketMade");
           } else {
             t.mm_start[n] = r;

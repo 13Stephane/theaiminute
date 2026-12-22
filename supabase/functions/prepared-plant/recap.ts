@@ -138,7 +138,7 @@ export function teamRecap(rules: Rules, b: Bundle, i: number, round: number): Te
       }
       case "Market": {
         const n = c.target!, { w0, x, y } = around("market"), got = take("market");
-        if (y.log[round - 1].includes("MarketMade")) return yes(`You made the ${low(need(n))} market.${y.contract[n] === round && x.contract[n] === undefined ? " You hold its contract." : ""}`, got.tokens);
+        if (y.log[round - 1].includes("MarketMade")) return yes(`You made the ${low(need(n))} market.${y.contract[n] === round && x.contract[n] === undefined ? " You hold its contract." : !y.needs.includes(n) ? " Your pathway doesn't serve it, so its contract is open to bids." : ""}`, got.tokens);
         if (got.hit) return yes(round < 3 ? "Started. Play it again next round to make the market." : "Started, but no round is left to finish it.", got.tokens);
         return no(n in w0.landed ? "That need had already landed." : x.tokens < rules.params.mm_cost ? SHORT_OF_TOKENS : "That need already had a market.");
       }

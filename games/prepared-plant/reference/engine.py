@@ -375,7 +375,7 @@ class World:
             w.acted_public = True
             w.log[r - 1].append('WonBid')
 
-        # make the market
+        # make the market: the maker holds its contract only if its pathway serves the need
         for t in alive:
             for a in choices[t.i]:
                 if a[0] == 'Market':
@@ -388,7 +388,7 @@ class World:
                     if one or (t.mm_start.get(n) == r - 1):
                         self.holders.add(n)
                         self.created.add(n)
-                        if not (P['one_contract'] and t.contract):
+                        if n in t.needs and not (P['one_contract'] and t.contract):
                             t.contract[n] = r
                         t.log[r - 1].append('MarketMade')
                     else:

@@ -598,7 +598,7 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
     .map((n) => ({ id: n, label: `${NEED_SHORT[n]} · ${(co.mm_one ?? []).includes(n) || t.mm_start[n] === r - 1 ? "creates it now" : "round 1 of 2"} · pool ${num(rules.needs[n].D)} to ${num(rules.needs[n].D * (1 + P.mm_pool_growth))}`, cost: P.mm_cost }));
   add({
     id: "Market", card: "Market", label: "Make the market", cost: String(P.mm_cost), pick: "need", targets: mk,
-    note: "Two rounds in a row by the same team make a market. Its pool grows for every team that serves it, and the maker holds the contract",
+    note: "Two rounds in a row by the same team make a market. Its pool grows for every team that serves it. The maker holds the contract, but only if its pathway serves that need",
     off: !mk.length ? "Every need has a holder" : poor(P.mm_cost) ? "Not enough tokens" : null,
   });
 
