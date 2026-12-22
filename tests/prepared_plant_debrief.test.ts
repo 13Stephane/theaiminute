@@ -97,7 +97,8 @@ Deno.test("debrief on a played golden game: odds and the 2x2, calibration, facts
   assert(d.facts[1].rounds[0].available > 0, "Kaldvik has a memo bank");
   assertEquals(d.facts[1].rounds[0].ticked, false);
 
-  // 4. taps by round, and so by lead
+  // 4. taps by round, and so by lead: counts only, never which seat said what
+  for (const t of d.taps) for (const x of t.rounds) assertEquals(Object.keys(x).sort(), ["agree", "asked", "lead", "leadName", "of", "round", "said"]);
   for (const [i, t] of d.taps.entries()) {
     for (const x of t.rounds) {
       const n = seatsFor(SIZE(i)).length;

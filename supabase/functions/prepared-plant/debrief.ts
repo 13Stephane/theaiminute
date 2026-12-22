@@ -10,7 +10,9 @@
 //                event deck), and whether the need landed by 2037.
 //   3. facts     the memo facts the lead ticked at lock against those dealt,
 //                and the ones nobody used.
-//   4. taps      the three taps per seat, by round, and so by lead.
+//   4. taps      the three taps counted per team, by round, and so by lead. Never
+//                by seat: this goes on the projector, and people answer honestly
+//                only if the room cannot see who said what.
 //   5. money     each team's ledger (every token it moved: capex, opex,
 //                revenue, financing), for the page to show in euros and
 //                discount to a net present value.
@@ -140,11 +142,11 @@ export function debrief(rules: Rules, b: Bundle, runs = RUNS) {
     rounds: [1, 2, 3].map((r) => {
       const rows = seatsFor(t.size).map((s) => {
         const x = b.taps.find((y) => y.team_id === t.id && y.round === r && y.seat === s);
-        return { seat: s, said: x?.said ?? null, asked: x?.asked ?? null, agree: x?.agree ?? null };
+        return { said: x?.said ?? null, asked: x?.asked ?? null, agree: x?.agree ?? null };
       });
       const n = rows.filter((x) => x.said !== null).length;
       const yes = (k: "said" | "asked" | "agree") => rows.filter((x) => x[k] === true).length;
-      return { round: r, lead: leadFor(t.size, r), leadName: SEAT_NAMES[leadFor(t.size, r)], seats: rows, of: n, said: yes("said"), asked: yes("asked"), agree: yes("agree") };
+      return { round: r, lead: leadFor(t.size, r), leadName: SEAT_NAMES[leadFor(t.size, r)], of: n, said: yes("said"), asked: yes("asked"), agree: yes("agree") };
     }),
   }));
 

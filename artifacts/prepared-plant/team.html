@@ -74,7 +74,9 @@ document.addEventListener("pointerup", () => { pointerDown = false; if (S && JSO
 async function pull() {
   if (!codes) return;
   try {
-    const s = await api(codes, "GET", "/api/state");
+    const asked = seat;
+    const s = await api(codes, "GET", "/api/state" + (asked ? "?seat=" + asked : ""));
+    if (asked !== seat) return pull(); // the seat changed meanwhile
     if (s.role !== "team") { signOut("That is not a team code."); return; }
     if (!err && JSON.stringify(s) === lastJSON) return; // nothing new: leave the page alone
     err = "";

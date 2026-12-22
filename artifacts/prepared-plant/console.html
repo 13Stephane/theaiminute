@@ -131,6 +131,18 @@ const act = {
     if (!tokens || !reason) { toast(!tokens ? "Missing: how many tokens." : "Missing: why, for the debrief.", true); return; }
     post("/api/console/override", { team, tokens, reason }, () => { $("#ok").value = ""; $("#or").value = ""; toast("Corrected."); });
   },
+  delSeat() {
+    const [team, s] = $("#ds").value.split("|");
+    if (!s) { toast("Missing: which player.", true); return; }
+    const who = nameOf(team) + ", " + SEAT_NAMES[s];
+    if (!confirm("Delete the entries of " + who + "? This removes the player's estimates, answers, tabled cards and device code for every round. The table's moves and result stay. It cannot be undone.")) return;
+    post("/api/console/delete-seat", { team, seat: s }, () => { $("#ds").value = ""; toast("Deleted the entries of " + who + "."); });
+  },
+  delRoom(id) {
+    const x = (rooms || []).find((y) => y.id === id);
+    if (!x || !confirm("Delete the room " + x.name + " (" + id + "), code " + x.code + "? Every table's moves, answers and results go with it. It cannot be undone.")) return;
+    post("/api/console/delete-room", { room: id, confirm: id }, () => toast("Deleted the room " + id + "."));
+  },
   replay(rewind) {
     const round = S.room.round;
     if (rewind && !confirm("Rewind round " + round + " to its start? The steps are applied again from the same seed and submissions.")) return;
@@ -158,7 +170,7 @@ function roomsView() {
   return `<div class="wrap" style="display:flex;flex-direction:column;gap:20px">
     <h1 class="serif" style="font-size:30px">Rooms</h1>
     <section class="panel">${rooms && rooms.length ? `<table><thead><tr><th>Room</th><th>Code</th><th>Phase</th><th>Created</th><th></th></tr></thead><tbody>
-      ${rooms.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="small muted">${esc(r.id)}</div></td><td class="codes" style="font-size:18px">${esc(r.code)}</td><td>${esc(r.phase)}${r.round ? " · round " + r.round : ""}</td><td class="small">${esc(new Date(r.created_at).toLocaleString())}</td><td><button class="btn" onclick="act.open('${esc(r.id)}')">Open</button></td></tr>`).join("")}
+      ${rooms.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="small muted">${esc(r.id)}</div></td><td class="codes" style="font-size:18px">${esc(r.code)}</td><td>${esc(r.phase)}${r.round ? " · round " + r.round : ""}</td><td class="small">${esc(new Date(r.created_at).toLocaleString())}</td><td><button class="btn" onclick="act.open('${esc(r.id)}')">Open</button> <button class="btn" ${busy ? "disabled" : ""} onclick="act.delRoom('${esc(r.id)}')" aria-label="Delete the room ${esc(r.name)} ${esc(r.code)}">Delete</button></td></tr>`).join("")}
     </tbody></table>` : '<p class="muted">No rooms yet.</p>'}</section>
     <section class="panel" style="display:flex;flex-direction:column;gap:12px"><h2>New room</h2>
       <div class="form"><label class="field" style="flex:2"><span>Name</span><input id="rn" value="${esc(setup.name)}"></label>
@@ -241,14 +253,15 @@ function roomView() {
   ${S.event ? `<div class="event"><b>Event drawn for ${S.year}: ${esc(S.event.title.toLowerCase())}.</b><span>${esc(S.event.text)}</span></div>` : ""}
   <div class="cols"><div class="main">
     <section class="panel"><h2>Teams · sealed choices visible to you only</h2><div style="overflow-x:auto"><table style="min-width:720px">
-      <thead><tr><th>Team</th><th>Pathway · stance</th><th>Tokens</th><th>Actions sent</th><th>Status</th></tr></thead><tbody>${teamRows}</tbody></table></div></section>
+      <thead><tr><th>Team</th><th>Pathway · stance</th><th>Tokens</th><th>Actions sent</th><th>Status</th></tr></thead><tbody>${teamRows}</tbody></table></div>
+      ${teams.some((t) => !t.bot) ? `<details id="dd" style="margin-top:12px"><summary class="small" style="cursor:pointer">Delete one player's entries</summary><div class="form" style="margin-top:8px"><label class="field"><span>Player</span><select id="ds"><option value="">Pick</option>${teams.filter((t) => !t.bot).flatMap((t) => t.seats.map((s) => `<option value="${esc(t.id)}|${s}">${esc(t.name)} · ${SEAT_NAMES[s]}</option>`)).join("")}</select></label><button class="btn" onclick="act.delSeat()" ${busy ? "disabled" : ""}>Delete entries</button></div></details>` : ""}</section>
     <section class="panel" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0">Resolution, in the fixed order</h2>
       <div class="steps">${stepCards}</div>
       <div class="form"><button class="btn ${r.next === "shocks" && ["locked", "resolving"].includes(r.phase) ? "gold" : "primary"}" onclick="act.next()" ${disabled ? "disabled" : ""}>${esc(primaryLabel())}</button>
         ${r.round ? `<button class="btn" onclick="act.replay(false)" ${busy ? "disabled" : ""}>Replay the round</button>` : ""}
         ${["locked", "resolving", "resolved"].includes(r.phase) ? `<button class="btn" onclick="act.replay(true)" ${busy ? "disabled" : ""}>Rewind the round</button>` : ""}</div>
       ${msg ? `<div class="small">${esc(msg)}</div>` : ""}
-      ${r.round && r.phase !== "done" && (r.applied > 0 || r.round > 1) ? `<details><summary class="small" style="cursor:pointer">Override a result</summary><div class="form" style="margin-top:8px">
+      ${r.round && r.phase !== "done" && (r.applied > 0 || r.round > 1) ? `<details id="do"><summary class="small" style="cursor:pointer">Override a result</summary><div class="form" style="margin-top:8px">
         <label class="field"><span>Team</span><select id="ot">${teams.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></label>
         <label class="field"><span>Tokens (+ or −)</span><input id="ok" inputmode="decimal" style="width:120px"></label>
         <label class="field" style="flex:1"><span>Why, for the debrief</span><input id="or"></label>
@@ -276,12 +289,12 @@ function render() {
   if (!codes) { app.innerHTML = codeView(); return; }
   if (!roomId) { app.innerHTML = rooms ? roomsView() : "<div class='wrap'>Connecting…</div>"; return; }
   if (!S) { app.innerHTML = `<div class="wrap">${err ? `<p class="err">${esc(err)}</p>` : "Connecting…"}</div>`; return; }
-  const keep = ["ot", "ok", "or"].map((id) => [id, $("#" + id) && $("#" + id).value]);
-  const open = !!$("details[open]");
+  const keep = ["ot", "ok", "or", "ds"].map((id) => [id, $("#" + id) && $("#" + id).value]);
+  const open = ["dd", "do"].filter((id) => $("#" + id) && $("#" + id).open);
   shown = JSON.stringify([S, rooms, busy, msg]);
   app.innerHTML = roomView();
   for (const [id, v] of keep) if (v != null && $("#" + id)) $("#" + id).value = v;
-  if (open && $("details")) $("details").open = true;
+  for (const id of open) if ($("#" + id)) $("#" + id).open = true;
 }
 setInterval(() => { const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline); }, 1000);
 render();

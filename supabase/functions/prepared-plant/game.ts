@@ -619,7 +619,7 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
 
 // One team's view: the wall, plus its own private state. Slips (Test, Scout)
 // are those of the last round fully resolved: they go out at the end of a round.
-export function teamView(rules: Rules, b: Bundle, teamId: string) {
+export function teamView(rules: Rules, b: Bundle, teamId: string, seat: string | null = null) {
   const teams = [...b.teams].sort((x, y) => x.ord - y.ord);
   const i = teams.findIndex((t) => t.id === teamId), me = teams[i];
   const pr = progressOf(b.room);
@@ -681,8 +681,9 @@ export function teamView(rules: Rules, b: Bundle, teamId: string) {
         }
         : null,
       submission: own(b.submissions)[0] ?? null,
-      estimates: own(b.estimates),
-      taps: own(b.taps),
+      // a phone gets its own seat's answers and the team's estimate, never a teammate's
+      estimates: own(b.estimates).filter((x) => x.seat === "team" || x.seat === seat),
+      taps: own(b.taps).filter((x) => x.seat === seat),
       // a 3-player team has no Finance seat: Market and policy reads Finance's memo
       memos: memoOpen ? own(b.memos).map((m) => ({ ...m, reader: seatsFor(me.size).includes(m.seat) ? m.seat : "market" })) : [],
       // at lock, the lead ticks which memo facts the decision used

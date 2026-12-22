@@ -131,8 +131,9 @@ Deno.test("a round: the lead sends, seat estimates during Plan, team estimate an
   assertEquals((await send("POST", "/api/round/taps", { round: 1, seat: "tech", said: true, asked: true, agree: true }, north)).status, 409); // after the dice
   const ns = (await send("GET", "/api/state", undefined, north)).json;
   assertEquals(ns.me.state.comp.S, "own");
-  assertEquals(ns.me.estimates.length, 2);
-  assertEquals(ns.me.taps.length, 1);
+  // a phone that names no seat gets the team's estimate only
+  assertEquals(ns.me.estimates.map((e: { seat: string }) => e.seat), ["team"]);
+  assertEquals(ns.me.taps, []);
   assertEquals(db.tables.submissions.find((s) => s.team_id === "south")!.by, "facilitator");
 });
 
@@ -291,4 +292,71 @@ Deno.test("a two-team room plays three rounds, the reckoning and the debrief", a
   assertEquals(d.status, 200, JSON.stringify(d.json));
   assertEquals(d.json.quality.length, 2);
   assertEquals(d.json.taps.map((t: { rounds: unknown[] }) => t.rounds.length), [3, 3]);
+});
+
+Deno.test("privacy: a phone gets its own seat's estimate and taps, never a teammate's", async () => {
+  const { db, send, room, north } = await smallRoom();
+  await send("POST", "/api/team/seal", { path: "P3", stance: "IP" }, north);
+  await db.update("teams", { room_id: room, id: "south" }, { path: "P2", stance: "DIS", sealed_at: "x" });
+  await send("POST", "/api/round/open", { room });
+  const seats = ["tech", "ops", "market", "finance"];
+  for (const [k, seat] of seats.entries()) assertEquals((await send("POST", "/api/round/estimate", { round: 1, seat, value: 11 + k }, north)).status, 200);
+  await send("POST", "/api/round/lock", { room, round: 1 });
+  for (const seat of seats) assertEquals((await send("POST", "/api/round/taps", { round: 1, seat, said: true, asked: false, agree: seat === "ops" }, north)).status, 200);
+  for (const [k, seat] of seats.entries()) {
+    const me = (await send("GET", "/api/state?seat=" + seat, undefined, north)).json.me;
+    assertEquals(me.estimates.map((e: { seat: string; value: number }) => [e.seat, e.value]), [[seat, 11 + k]]);
+    assertEquals(me.taps.map((t: { seat: string }) => t.seat), [seat]);
+  }
+  for (const q of ["", "?seat=", "?seat=team", "?seat=all"]) {
+    const me = (await send("GET", "/api/state" + q, undefined, north)).json.me;
+    assertEquals([me.estimates.length, me.taps.length], [0, 0], q);
+  }
+  assertEquals((await send("GET", "/api/state?room=" + room)).json.taps.length, 4, "the facilitator still sees them");
+});
+
+Deno.test("deletion: one seat's entries go, the table's moves and result stay", async () => {
+  const { db, send, room, code, tcode } = await playGolden(GOLDEN.games[0]);
+  for (const r of [1, 2, 3]) {
+    for (const seat of ["tech", "ops"]) {
+      await db.upsert("estimates", { room_id: room, team_id: "t0", round: r, seat, value: 40, facts: [], at: "x" });
+      await db.upsert("decision_taps", { room_id: room, team_id: "t0", round: r, seat, said: true, asked: true, agree: false, at: "x" });
+    }
+    await db.upsert("estimates", { room_id: room, team_id: "t0", round: r, seat: "team", value: 50, facts: [], at: "x" });
+  }
+  const before = structuredClone(db.tables), results = (await send("GET", "/api/state?room=" + room)).json.results;
+  const body = { room, team: "t0", seat: "ops" };
+  assertEquals((await send("POST", "/api/console/delete-seat", body, { code, team: tcode.t0 })).status, 403);
+  assertEquals((await send("POST", "/api/console/delete-seat", { ...body, seat: "team" })).status, 400);
+  assertEquals((await send("POST", "/api/console/delete-seat", { ...body, team: "nope" })).status, 404);
+  assertEquals(db.tables, before, "a refused delete changes nothing");
+  assertEquals((await send("POST", "/api/console/delete-seat", body)).status, 200);
+  for (const t of ["estimates", "decision_taps", "tabled", "seats"]) {
+    assertEquals(db.tables[t], before[t].filter((x) => !(x.team_id === "t0" && x.seat === "ops")), t);
+    assert(db.tables[t].length < before[t].length, t);
+  }
+  for (const t of ["rooms", "teams", "rounds", "submissions", "memo_deals"]) assertEquals(db.tables[t], before[t], t);
+  assertEquals((await send("GET", "/api/state?room=" + room)).json.results, results);
+  const d = (await send("GET", `/api/debrief?room=${room}&runs=5`)).json;
+  assertEquals(d.calibration[0].rounds[0].seats.find((x: { seat: string }) => x.seat === "ops").value, null);
+  assertEquals(d.taps[0].rounds[0].of, 1);
+});
+
+Deno.test("deletion: a room goes with everything in it, and no other room does", async () => {
+  const { db, send, code, north, room } = await smallRoom();
+  await send("POST", "/api/room/create", { id: "keep", seed: 1, teams: [{ id: "a", company: "Halvoy", size: 4 }] });
+  await send("POST", "/api/room/join", { seat: "tech", device: "d" }, north);
+  assertEquals((await send("POST", "/api/console/delete-room", { room, confirm: room }, north)).status, 403);
+  assertEquals((await send("POST", "/api/console/delete-room", { room })).status, 400);
+  assertEquals((await send("POST", "/api/console/delete-room", { room, confirm: "keep" })).status, 400);
+  assertEquals(db.tables.rooms.length, 2);
+  assertEquals((await send("POST", "/api/console/delete-room", { room, confirm: room })).status, 200);
+  assertFalse(JSON.stringify(db.tables).includes(`"${room}"`), "nothing left of the room");
+  assertEquals((await send("GET", "/api/state", undefined, { code })).status, 401);
+  assertEquals((await send("GET", "/api/rooms")).json.rooms.map((r: { id: string }) => r.id), ["keep"]);
+  // every table of the game hangs on a room, so the database takes the same rows
+  const sql = Deno.readTextFileSync(new URL("../supabase/migrations/20261127120000_prepared_plant.sql", import.meta.url));
+  const tables = sql.split("create table if not exists public.prepared_plant_").slice(1);
+  assertEquals(tables.length, 10);
+  for (const t of tables.slice(1)) assert(t.split(");\n")[0].includes("on delete cascade"), t.slice(0, 20));
 });

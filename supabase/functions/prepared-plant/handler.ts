@@ -3,7 +3,9 @@
 //
 // GET  /api/health
 // GET  /api/rooms                      facilitator: every room, with its codes
-// GET  /api/state[?room=<id>]          role-filtered: wall, team or console
+// GET  /api/state[?room=<id>][&seat=]  role-filtered: wall, team or console. A phone names its seat and gets
+//                                      that seat's estimate and taps, never a teammate's. The team code is shared,
+//                                      so this keeps answers off other phones; it does not prove who is asking.
 // GET  /api/debrief?room=<id>[&runs=n] facilitator, after the reckoning
 // POST /api/room/create                facilitator {name, seed?, plan_minutes?, fix_paths?, teams:[{id,name,company,size,bot?}]}
 //                                      fix_paths: teams choose only among pathways on which every seat has a memo
@@ -20,6 +22,9 @@
 // POST /api/console/roll               facilitator {room, expect}: the shocks step, with its dice
 // POST /api/console/override           facilitator {room, team, tokens, reason}
 // POST /api/console/replay             facilitator {room, round, rewind?}
+// POST /api/console/delete-seat        facilitator {room, team, seat}: one player's estimates, taps, tabled cards and
+//                                      device; the team's moves, its team estimate and its result stay
+// POST /api/console/delete-room        facilitator {room, confirm: <the room id>}: the room and everything in it
 //
 // Codes, as in Six Moves: x-code carries the facilitator code (a secret of its
 // own) or a room code; x-team carries a team code. A room code alone is the
@@ -91,6 +96,8 @@ export interface Db {
   upsert(t: Table, row: Row): Promise<void>;
   // Returns how many rows changed.
   update(t: Table, where: Row, patch: Row): Promise<number>;
+  // Deletes the rows that match, and what hangs on them; returns how many matched. Never call it without a key.
+  remove(t: Table, where: Row): Promise<number>;
 }
 
 export type Deps = {
@@ -291,7 +298,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         return reply({ role: "facilitator", ...consoleView(RULES, all, await codesOf(deps.pepper, b)), mistakes: asks });
       }
       if (who.role === "wall") return reply({ role: "wall", ...wallView(RULES, b) });
-      return reply({ role: "team", ...teamView(RULES, b, who.team) });
+      return reply({ role: "team", ...teamView(RULES, b, who.team, url.searchParams.get("seat")) });
     }
     if (route === "GET /api/debrief") {
       onlyF();
@@ -494,6 +501,23 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         await log(db, room.id, now, "facilitator", "rewind", { round: r });
       }
       return reply({ ok: true, round: r, steps: STEPS.slice(0, n).map((s, k) => ({ step: s, same: same[k] })), same: same.every(Boolean) && stored.length === n });
+    }
+
+    // ---- deletion, as the participant notice promises
+    if (route === "POST /api/console/delete-seat") {
+      onlyF();
+      const t = myTeam(), seat = seatOf(t);
+      const mine = { room_id: room.id, team_id: t.id, seat };
+      const removed: Record<string, number> = {};
+      for (const table of ["estimates", "decision_taps", "tabled", "seats"] as const) removed[table] = await db.remove(table, mine);
+      await log(db, room.id, now, "facilitator", "delete-seat", { team: t.id, seat });
+      return reply({ ok: true, removed });
+    }
+    if (route === "POST /api/console/delete-room") {
+      onlyF();
+      if (body.confirm !== room.id) fail(400, "Confirm with the room's id. This cannot be undone.");
+      if (await db.remove("rooms", { id: room.id }) !== 1) fail(409, "The room was already gone.");
+      return reply({ ok: true, deleted: room.id });
     }
 
     return reply({ error: "Not found." }, 404);
