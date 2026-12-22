@@ -48,9 +48,9 @@ The game runs three rounds (2029, 2033, 2037) and a reckoning in 2040. Each roun
 
 To serve a need a team must be complete: Product, Plant, Approval and Channel, owned, rented or got through a partner. Six needs may land. Each has public odds per round, in sixths, and a hidden band that shifts those odds by {P['band']} sixths up or down for the whole game. A Test reveals your own needs' band.
 
-When a need lands, teams that are complete and ready share its whole pool. Ready means your own plant is warm (the Ready action; a warm plant earns no day job and costs {P['carry_warm']} a year) or, with a plant from a partner, you paid to keep it warm. If nobody is ready, complete teams share {int(P['late_share'] * 100)}% of the pool a round later. Needs that never land pay complete teams {int(P['final_share'] * 100)}% at the 2040 reckoning.
+When a need lands, teams that are complete and ready share its whole pool. Ready means your own plant is warm (the Ready action; a warm plant earns no day job and costs {P['carry_warm']} a round) or, with a plant from a partner, you paid to keep it warm. One round later, teams that are complete but did not share it then split a further {int(P['late_share'] * 100)}% of the pool, ready or not. Needs that never land pay complete teams {int(P['final_share'] * 100)}% at the 2040 reckoning.
 
-Your own plant is either idle (costs {P['carry_idle']} a year), on a day job (earns about 1 a year) or warm. Rented pieces last one round and must be renewed. The room has {P['rent_slots_S']} plant slots and {P['rent_slots_C']} channel slots to rent.
+Your own plant is either idle (costs {P['carry_idle']} a round), on a day job (earns about 1 a round) or warm. Rented pieces last the round you rent them and the next, and can be renewed. The room has {P['rent_slots_S']} plant slots and {P['rent_slots_C']} channel slots to rent.
 
 Money raised by a spin-out is paid back at the end with a premium: venture capital {P['raise_charge']['vc']}x, others 1x. Incumbents earn from legacy plants early and pay {P['strand']} per legacy plant still open in 2040.
 

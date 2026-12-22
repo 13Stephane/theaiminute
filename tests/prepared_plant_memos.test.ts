@@ -35,7 +35,7 @@ Deno.test(`memo bank ${co} on ${path}: every seat and round has a memo for every
     market: [["band_early", "band_late"], ["band_early", "band_late"], ["landed", "not_landed"]],
     finance: [["one"], ["one"], ["one"]],
   };
-  if (co !== "Halvoy") want.market[1].push("landed"); // Halvøy has no memo yet for a need that landed in 2029
+  want.market[1].push("landed"); // the need landed in 2029
   assert(RULES.companies[co].nat.includes(path) && RULES.pathways[path].needs.includes(BANK.need), `${co} ${path} ${BANK.need}`);
   for (const [seat, rounds] of Object.entries(want)) {
     rounds.forEach((vs, k) => {
@@ -114,7 +114,7 @@ Deno.test("dealing: Operations previews next round's event and counts crop-fed p
   assert(o.text.includes("Three crop-fed plants are running"), o.text);
   assert(o.text.includes("One more and the sugar price goes up"));
   assertFalse(o.text.includes("["), o.text);
-  assert(o.facts.some((f) => f.text === "Three crop-fed plants in the region; at 4, each pays about one token a year more"));
+  assert(o.facts.some((f) => f.text === "Three crop-fed plants in the region; at 4, each pays about one token a round more"));
   w.teams[0].comp.S = null;
   w.teams[0].s_loc = null;
   o = seatMemo(w, 2, "ops");
@@ -128,14 +128,14 @@ Deno.test("dealing: a Halvøy team off nitrogen gets Operations and Finance only
   assertEquals(dealTeam(RULES, g, 0, row("g", "Grundstof"), 1), []);
 });
 
-Deno.test("dealing: a need that landed in 2029 replaces the 2033 signal where the bank has a memo for it", () => {
+Deno.test("dealing: a need that landed in 2029 replaces the 2033 signal", () => {
   for (const [co, path] of [["Kaldvik", "P7"], ["Kaldvik", "P8"], ["Nodula", "P3"], ["Switchyard", "P4"], ["Halvoy", "P3"]]) {
     const w = world([[co, path]]), need = BANKS[co].need;
     w.band[need] = 2;
     const key = () => dealTeam(RULES, w, 0, row("x", co), 2).find((m) => m.seat === "market")!.memo_key;
     assertEquals(key(), `${co}.market.2.band_early`);
     w.landed[need] = 1;
-    assertEquals(key(), `${co}.market.2.${co === "Halvoy" ? "band_early" : "landed"}`);
+    assertEquals(key(), `${co}.market.2.landed`);
   }
 });
 
@@ -157,7 +157,7 @@ Deno.test("dealing: the ELPIS four get four finished memos each round, in 300 ro
       w.do_round(r);
     }
   }
-  for (const co of ["Kaldvik", "Nodula", "Switchyard"]) {
+  for (const co of ["Halvoy", "Kaldvik", "Nodula", "Switchyard"]) {
     for (const m of BANKS[co].memos) for (const q of m.paths ?? (co === "Kaldvik" ? ["P7", "P8"] : [""])) {
       assert(seen.has(`${co}.${m.seat}.${m.round}.${m.variant}${co === "Kaldvik" ? q : ""}`), `${co}.${m.seat}.${m.round}.${m.variant} ${q} never dealt`);
     }

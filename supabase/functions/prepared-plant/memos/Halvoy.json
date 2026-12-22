@@ -1,7 +1,7 @@
 {
   "company": "Halvoy",
   "source": "https://claude.ai/artifact/M2UokaxaK6HEMSwhV7Whdr",
-  "about": "Halvøy Nitrogen's seat memos, from the doc 'The Prepared Plant · Halvøy Nitrogen: dossier and memos' (v0.2 draft, 2026-11-26). Text is the doc's, word for word. A text part is a string, or {if, text} shown only when the condition holds. Slots in brackets are filled from the game state. Facts are what the lead can tick at lock; key marks the fact the answer key says only that seat holds.",
+  "about": "Halvøy Nitrogen's seat memos, from the doc 'The Prepared Plant · Halvøy Nitrogen: dossier and memos' (v0.2 draft, 2026-11-26). Text is the doc's, with costs and timings corrected to the v0.2 rules on 2026-12-22, and a 2033 Market memo added for a need that landed in 2029. A text part is a string, or {if, text} shown only when the condition holds. Slots in brackets are filled from the game state. Facts are what the lead can tick at lock; key marks the fact the answer key says only that seat holds.",
   "need": "nitrogen",
   "event_lines": {
     "abroad": "A broker in Singapore is offering fermentation capacity at half our cost; our grant terms, if any, forbid it.",
@@ -18,10 +18,10 @@
       "seat": "tech", "round": 1, "variant": "route_normal", "paths": ["P3"],
       "title": "Re: where we stand on biological nitrogen.",
       "text": [
-        "We do not have a strain. We have a good agronomy team, a registration team that has done this thirty times, and a lab that has spent four years on the wrong organism. Two options. Build our own: two years, maybe three, and I would put our odds of a commercial strain by 2033 at about even. Or license: a university spin-out in Copenhagen has a strain that held 80% of synthetic yield in two field seasons. They need a plant and a channel; we have one of the two. On regulation, I have good news. Our people met the agency in October. Because the spin-out's strain is selected, not edited, it is likely to go through the ordinary biostimulant route. A file opened this year would probably clear on time. I would open it now, whichever strain we end up with."
+        "We do not have a strain. We have a good agronomy team, a registration team that has done this thirty times, and a lab that has spent four years on the wrong organism. Two options. Build our own: we can do it, but it costs two tokens and ties up the whole lab, and what it earns is ours. Or license, for one token and a share of what we earn: a university spin-out in Copenhagen has a strain that held 80% of synthetic yield in two field seasons. They need a plant and a channel; we have one of the two. On regulation, I have good news. Our people met the agency in October. Because the spin-out's strain is selected, not edited, it is likely to go through the ordinary biostimulant route. A file opened this year would probably clear on time. I would open it now, whichever strain we end up with."
       ],
       "facts": [
-        { "id": "tech.strain", "text": "We have no strain: build our own, about even by 2033, or license the Copenhagen one" },
+        { "id": "tech.strain", "text": "We have no strain: build our own for two tokens, or license one for a token and a share of what we earn" },
         { "id": "tech.route", "text": "The approval route looks ordinary: a file opened now would probably clear on time", "key": true }
       ]
     },
@@ -29,10 +29,10 @@
       "seat": "tech", "round": 1, "variant": "route_slow", "paths": ["P3"],
       "title": "Re: where we stand on biological nitrogen.",
       "text": [
-        "We do not have a strain. We have a good agronomy team, a registration team that has done this thirty times, and a lab that has spent four years on the wrong organism. Two options. Build our own: two years, maybe three, and I would put our odds of a commercial strain by 2033 at about even. Or license: a university spin-out in Copenhagen has a strain that held 80% of synthetic yield in two field seasons. They need a plant and a channel; we have one of the two. On regulation, I am less comfortable. The agency told our people in October that edited strains will probably get an extra review cycle. Nobody could tell us whether that applies to this one. A pilot with field data would settle it. Without one, I would assume we lose a round."
+        "We do not have a strain. We have a good agronomy team, a registration team that has done this thirty times, and a lab that has spent four years on the wrong organism. Two options. Build our own: we can do it, but it costs two tokens and ties up the whole lab, and what it earns is ours. Or license, for one token and a share of what we earn: a university spin-out in Copenhagen has a strain that held 80% of synthetic yield in two field seasons. They need a plant and a channel; we have one of the two. On regulation, I am less comfortable. The agency told our people in October that edited strains will probably get an extra review cycle. Nobody could tell us whether that applies to this one. A pilot with field data would settle it. Without one, I would assume we lose a round."
       ],
       "facts": [
-        { "id": "tech.strain", "text": "We have no strain: build our own, about even by 2033, or license the Copenhagen one" },
+        { "id": "tech.strain", "text": "We have no strain: build our own for two tokens, or license one for a token and a share of what we earn" },
         { "id": "tech.route", "text": "The approval route may take an extra cycle: without a pilot, assume we lose a round", "key": true }
       ]
     },
@@ -67,7 +67,7 @@
         "Technically, yes or no, depending on decisions already made: I will not pretend otherwise. If we hold a product, an approval and access to a plant, the remaining risk is scale-up: the first commercial batch is always worse than the pilot, by 10 to 20% in my experience. If we hold fewer than all three, no amount of good science this year makes us ready this year. My last recommendation: if a partner can close a gap faster than we can, take the partner, even at a cut. Being second to market on nitrogen biology is worth a great deal less than being first."
       ],
       "facts": [
-        { "id": "tech.gaps", "text": "Without product, approval and plant, nothing this year makes us ready this year", "key": true },
+        { "id": "tech.gaps", "text": "Science cannot close a missing product, approval or plant this year: buy it or partner", "key": true },
         { "id": "tech.partner", "text": "A partner who closes a gap faster is worth a cut" }
       ]
     },
@@ -75,12 +75,12 @@
       "seat": "ops", "round": 1, "variant": "one",
       "title": "Re: the plants, and what a new one would mean.",
       "text": [
-        "North and South made money last year, just. Every €10 on the gas price takes about a third off what they earn. If we close one, we save its exposure and free a site with permits, power and a rail siding: building there costs a quarter less than a greenfield. Closing in 2029 costs us nothing in severance; closing later costs more each year, and the unions know it. If we build a fermentation plant, I want to know what it does on the days the shock does not come. An idle plant costs about two tokens a year to keep warm. A plant with a contract-manufacturing job pays its way, but it cannot switch to our product overnight. Contract capacity exists, three lines in the region, and two of them are already in talks.",
+        "North and South made money last year, just. Every €10 on the gas price takes about a third off what they earn. If we close one, we save its exposure and free a site with permits, power and a rail siding: building there costs a quarter less than a greenfield. Closing in 2029 costs us nothing in severance; closing later costs more each round, and the unions know it. If we build a fermentation plant, I want to know what it does on the days the shock does not come. A plant standing idle for us costs two tokens a round. A plant with a contract-manufacturing job pays its way, but it cannot switch to our product overnight. Contract capacity exists, three lines in the region, and two of them are already in talks.",
         { "if": "event_line", "text": "[EVENT LINE]" }
       ],
       "facts": [
         { "id": "ops.close", "text": "Closing a unit is free only this year, and its site saves a quarter on a new plant", "key": true },
-        { "id": "ops.idle", "text": "An idle plant costs about two tokens a year; a day job pays but cannot switch overnight" },
+        { "id": "ops.idle", "text": "A plant standing idle for us costs two tokens a round; a day job pays but cannot switch overnight" },
         { "id": "ops.rent", "text": "Contract capacity is scarce: three lines in the region, two already in talks" },
         { "if": "event_line", "id": "ops.event", "text": "[EVENT LINE]" }
       ]
@@ -90,14 +90,14 @@
       "title": "Re: capacity and feedstock.",
       "text": [
         "Sugar-fed fermentation is getting crowded. [CROP_PLANTS] crop-fed plants are running or being built in the region.",
-        { "if": "crowd_next", "text": "One more and the sugar price goes up for all of us, by about one token a year each." },
-        { "if": "crowd_far", "text": "[CROP_GAP] more and the sugar price goes up for all of us, by about one token a year each." },
-        { "if": "crowd_reached", "text": "That is enough: the sugar price goes up for all of us, by about one token a year each." },
+        { "if": "crowd_next", "text": "One more and the sugar price goes up for all of us, by about one token a round each." },
+        { "if": "crowd_far", "text": "[CROP_GAP] more and the sugar price goes up for all of us, by about one token a round each." },
+        { "if": "crowd_reached", "text": "That is enough: the sugar price goes up for all of us, by about one token a round each." },
         "If the harvest fails, it goes up again, whoever caused it. The South plant is ageing; keeping it open past 2037 means a write-down we will not avoid. If we have a fermentation plant, I need a decision this round: keep it earning on a day job, or hold it warm for our own product. I cannot do both.",
         { "if": "event_line", "text": "[EVENT LINE]" }
       ],
       "facts": [
-        { "id": "ops.crowd", "text": "[CROP_PLANTS] crop-fed plants in the region; at [CROP_THRESHOLD], each pays about one token a year more" },
+        { "id": "ops.crowd", "text": "[CROP_PLANTS] crop-fed plants in the region; at [CROP_THRESHOLD], each pays about one token a round more" },
         { "id": "ops.warm", "text": "The plant can earn a day job or stay warm for our product, not both", "key": true },
         { "id": "ops.south", "text": "Keeping the South plant open past 2037 means a write-down" },
         { "if": "event_line", "id": "ops.event", "text": "[EVENT LINE]" }
@@ -121,11 +121,11 @@
       "text": [
         "Lunch with the crop director of the Nordic farmers' association. Members are more worried about gas than at any time since 2022; two cooperatives have asked her privately about biological nitrogen “in case it gets bad.” Her view, and mine: a gas shock before the end of the decade is probably coming, and the farmers who switch first will not switch back.",
         { "if": "rival_on_path", "text": "(She also mentioned a Copenhagen spin-out pitching a strain to the same cooperatives.)" },
-        "Nobody holds a mandate for nitrogen: no agency reserves capacity, no buyer has promised volume. We could change that. A buyers' pact with the cooperatives would pay us to stay ready. A national nitrogen standard would make demand arrive whether or not the gas does. Either takes two years of lobbying, and starting is the only part that is cheap."
+        "Nobody holds a mandate for nitrogen: no agency reserves capacity, no buyer has promised volume. We could change that. A buyers' pact with the cooperatives would pay us to stay ready. A national nitrogen standard would make demand arrive whether or not the gas does. Either takes two rounds of lobbying in a row, and starting is the only part that is cheap."
       ],
       "facts": [
         { "id": "market.band", "text": "A gas shock before the end of the decade is probably coming", "key": true },
-        { "id": "market.mandate", "text": "Nobody holds a nitrogen mandate; a buyers' pact or a standard takes two years of lobbying" },
+        { "id": "market.mandate", "text": "Nobody holds a nitrogen mandate; a buyers' pact or a standard takes two rounds in a row" },
         { "if": "rival_on_path", "id": "market.rival", "text": "A Copenhagen spin-out is pitching the same cooperatives" }
       ]
     },
@@ -135,11 +135,11 @@
       "text": [
         "Lunch with the crop director of the Nordic farmers' association. Members are calm: gas is in storage, forward prices are flat, and her members' priority is labour, not nitrogen. She thinks a real shock before 2035 is unlikely, though she was careful to say “nobody knows.”",
         { "if": "rival_on_path", "text": "(She mentioned a Copenhagen spin-out pitching a strain to two cooperatives, “without much success.”)" },
-        "Nobody holds a mandate for nitrogen. If we want one, a buyers' pact would pay us to wait, and a national standard would create demand on a date we can see. Both take two years of lobbying. In a calm market, lobbying is cheap and nobody else is doing it."
+        "Nobody holds a mandate for nitrogen. If we want one, a buyers' pact would pay us to wait, and a national standard would create demand on a date we can see. Both take two rounds of lobbying in a row. In a calm market, lobbying is cheap and nobody else is doing it."
       ],
       "facts": [
         { "id": "market.band", "text": "A real gas shock before 2035 is unlikely", "key": true },
-        { "id": "market.mandate", "text": "Nobody holds a nitrogen mandate; a buyers' pact or a standard takes two years of lobbying" },
+        { "id": "market.mandate", "text": "Nobody holds a nitrogen mandate; a buyers' pact or a standard takes two rounds in a row" },
         { "if": "rival_on_path", "id": "market.rival", "text": "A Copenhagen spin-out is pitching cooperatives, without much success" }
       ]
     },
@@ -176,6 +176,22 @@
       ]
     },
     {
+      "seat": "market", "round": 2, "variant": "landed", "paths": ["P3"],
+      "title": "Re: the shock came early.",
+      "text": [
+        "The gas went in 2029, sooner than most of us said out loud. The association's members paid whoever could deliver, and they remember the names. There is one payment left: anyone complete by the end of this round shares about a third of what the first ones shared. After that, nitrogen owes us nothing new.",
+        { "if": "rival_has_channel", "text": "(The Copenhagen spin-out has a channel partner now and is talking to the same cooperatives about volume.)" },
+        { "if": "rival_quiet", "text": "(The Copenhagen spin-out has gone quiet; my guess is money.)" },
+        "The case for a buyers' pact went with the shock: nobody signs a promise for a crisis they have already had. If we are one piece short, close it now. If we are two short, tell the board before the board tells us."
+      ],
+      "facts": [
+        { "id": "market.late", "text": "Complete by the end of this round, we still share about a third; after that, nothing new", "key": true },
+        { "id": "market.pact", "text": "The buyers' pact is off the table: the shock has already come" },
+        { "if": "rival_has_channel", "id": "market.rival", "text": "The Copenhagen spin-out has a channel partner and is talking volume" },
+        { "if": "rival_quiet", "id": "market.rival", "text": "The Copenhagen spin-out has gone quiet" }
+      ]
+    },
+    {
       "seat": "market", "round": 3, "variant": "landed", "paths": ["P3"],
       "title": "Re: after the shock.",
       "text": [
@@ -200,11 +216,11 @@
       "seat": "finance", "round": 1, "variant": "one",
       "title": "Re: what the board will bear.",
       "text": [
-        "We have about €480m of transformation room before the covenant gets close, and the foundation will read any cut to the dividend as a failure of management, not of markets. Our two plants still pay, a little, until 2037; after that, any plant still open is a write-down. The foundation's investment committee sees a gas shock before 2035 as unlikely, and I share their caution. My advice: buy information before assets. A pilot is cheap. A licence costs us a share of future margin but no balance sheet. A plant we own costs four tokens' worth and two more every year it sits idle. If we must build, build where we close: a retired site saves a quarter."
+        "We have about €225m of transformation room, nine tokens, before the covenant gets close, and the foundation will read any cut to the dividend as a failure of management, not of markets. Our two plants still pay, a little, until 2037; after that, any plant still open is a write-down. The foundation's investment committee sees a gas shock before 2035 as unlikely, and I share their caution. My advice: buy information before assets. A pilot is cheap. A licence costs us a share of future margin but no balance sheet. A plant we own costs four tokens' worth and two more every round it sits idle. If we must build, build where we close: a retired site saves a quarter."
       ],
       "facts": [
         { "id": "finance.late", "text": "The foundation sees a gas shock before 2035 as unlikely", "key": true },
-        { "id": "finance.info", "text": "A plant costs four tokens and two a year idle; a pilot is cheap" },
+        { "id": "finance.info", "text": "A plant costs four tokens and two a round idle; a pilot is cheap" },
         { "id": "finance.legacy", "text": "The old plants pay a little until 2037, then any still open is a write-down" }
       ]
     },
@@ -224,11 +240,11 @@
       "seat": "finance", "round": 3, "variant": "one",
       "title": "Re: the 2040 numbers.",
       "text": [
-        "By 2040 the board will judge this programme on one line: value created, net of everything we raised and spent to create it. Money raised is not money made; every token we borrowed or sold counts against us. Plants still open in 2040 are written down. A shock that arrives after 2040 pays about half of what it would pay now, and only to whoever is ready. If we are complete, keeping it warm costs little. If we are not, this is the last round in which spending changes the answer."
+        "By 2040 the board will judge this programme on one line: value created, net of everything we raised and spent to create it. Money raised is not money made; every token we borrowed or sold counts against us. Plants still open in 2040 are written down. If no shock has come by 2040, the settlement pays about 40% of the full price to whoever is complete, ready or not. If we are complete, keeping it warm costs little. If we are not, this is the last round in which spending changes the answer."
       ],
       "facts": [
         { "id": "finance.net", "text": "2040 value is net of everything raised: money raised is not money made" },
-        { "id": "finance.after", "text": "A shock after 2040 pays only a fraction, and only to whoever is ready" },
+        { "id": "finance.after", "text": "If no shock comes by 2040, whoever is complete is still paid about 40%, ready or not" },
         { "id": "finance.last", "text": "If we are not complete, this is the last round in which spending changes the answer", "key": true }
       ]
     }
