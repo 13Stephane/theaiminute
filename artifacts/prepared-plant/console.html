@@ -92,7 +92,7 @@ const act = {
   enter(ev) { ev.preventDefault(); const c = $("#fc").value.trim(); if (!c) return; codes = { code: c }; store.set("console.codes", codes); pull(); },
   open(id) { roomId = id; store.set("console.room", id); pull(); },
   rooms() { roomId = null; store.del("console.room"); S = null; pull(); },
-  keep() { setup.name = $("#rn").value; setup.seed = $("#rs").value; setup.plan = $("#rp").value; },
+  keep() { setup.name = $("#rn").value; setup.seed = $("#rs").value; setup.plan = $("#rp").value; setup.free = !$("#rf").checked; },
   count(n) {
     act.keep();
     n = Math.max(1, Math.min(8, Number(n) || 1));
@@ -114,7 +114,7 @@ const act = {
   create() {
     const teams = setup.teams.map((t, i) => ({ id: "t" + (i + 1), name: t.name || "Table " + (i + 1), company: t.company, size: t.size, ...(t.bot ? { bot: t.bot } : {}) }));
     if (teams.some((t) => !t.company)) { toast("Each table needs a company.", true); return; }
-    const body = { name: $("#rn").value, plan_minutes: Number($("#rp").value) || 8, teams };
+    const body = { name: $("#rn").value, plan_minutes: Number($("#rp").value) || 8, fix_paths: $("#rf").checked, teams };
     const seed = $("#rs").value.trim();
     if (seed) body.seed = Number(seed);
     post("/api/room/create", body, (r) => { roomId = r.room; store.set("console.room", r.room); toast("Room created. Seed " + r.seed + "."); });
@@ -172,6 +172,7 @@ function roomsView() {
           <td><select aria-label="Players" onchange="act.set(${i},'size',this.value)" style="min-height:40px;border:1px solid var(--dash);border-radius:8px"><option${t.size === 4 ? " selected" : ""}>4</option><option${t.size === 3 ? " selected" : ""}>3</option></select></td>
           <td>${setup.teams.length > 1 ? `<button class="btn" style="min-height:40px" onclick="act.drop(${i})" aria-label="Remove ${esc(t.name || "this table")}">Remove</button>` : ""}</td></tr>`).join("")}
       </tbody></table>
+      <label style="display:flex;gap:10px;align-items:center;min-height:40px"><input id="rf" type="checkbox"${setup.free ? "" : " checked"} style="width:20px;height:20px"><span>Fix pathways to the ones where every seat has a memo</span></label>
       <div class="form"><button class="btn" onclick="act.deal()">Deal companies</button><button class="btn primary" onclick="act.create()" ${busy ? "disabled" : ""}>Create the room</button></div>
     </section>${err ? `<p class="err">${esc(err)}</p>` : ""}</div>`;
 }

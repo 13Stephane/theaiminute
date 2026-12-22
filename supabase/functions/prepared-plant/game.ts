@@ -112,6 +112,7 @@ export type TeamRow = {
   company: string;
   size: number;
   ord: number;
+  paths?: string[] | null; // the pathways this room offers the team; none set: all of the company's
   path: string | null;
   stance: string | null;
   sealed_at: string | null;
@@ -284,7 +285,7 @@ export function replay(rules: Rules, b: Bundle, upto: Progress, keep = true): Re
       const a = toActions(rules, teams, t, s.cards);
       acts[s.round] = Array.isArray(a) ? a : [];
     }
-    return t.bot ? new Bot(t.company, genesFor(rules, t.company, t.bot, b.room.seed, t.ord), "bot-" + t.bot) : new LivePolicy(t.path!, t.stance!, acts, subs, ids);
+    return t.bot ? new Bot(t.company, { ...genesFor(rules, t.company, t.bot, b.room.seed, t.ord), path: t.path! }, "bot-" + t.bot) : new LivePolicy(t.path!, t.stance!, acts, subs, ids);
   });
   const w = new World(teams.map((t, i) => [t.company, pols[i]]), rules, new Mulberry32(b.room.seed));
   const adjust = (round: number, after: number) => {
@@ -692,7 +693,7 @@ export function teamView(rules: Rules, b: Bundle, teamId: string) {
       hand: w && t && b.room.phase === "plan" ? hand(rules, w, i, teams, r) : [],
       stanceName: me.stance ? STANCE_NAMES[me.stance] : null,
       choices: {
-        pathways: rules.companies[me.company].nat.map((p) => ({ id: p, name: rules.pathways[p].name, needs: rules.pathways[p].needs.map((n) => NEED_SHORT[n]) })),
+        pathways: (me.paths ?? rules.companies[me.company].nat).map((p) => ({ id: p, name: rules.pathways[p].name, needs: rules.pathways[p].needs.map((n) => NEED_SHORT[n]) })),
         stances: rules.stances.map((x) => ({ id: x, name: STANCE_NAMES[x] })),
       },
       years: YEARS,

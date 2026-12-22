@@ -5,7 +5,8 @@
 // GET  /api/rooms                      facilitator: every room, with its codes
 // GET  /api/state[?room=<id>]          role-filtered: wall, team or console
 // GET  /api/debrief?room=<id>[&runs=n] facilitator, after the reckoning
-// POST /api/room/create                facilitator {name, seed?, plan_minutes?, teams:[{id,name,company,size,bot?}]}
+// POST /api/room/create                facilitator {name, seed?, plan_minutes?, fix_paths?, teams:[{id,name,company,size,bot?}]}
+//                                      fix_paths: teams choose only among pathways on which every seat has a memo
 //                                      bot: "novice" | "solid" | "strong" makes a bot table: it seals at once and plays itself
 // POST /api/room/join                  team {seat, device}
 // POST /api/team/seal                  team {path, stance}, in setup only
@@ -58,13 +59,13 @@ import {
 } from "./game.ts";
 import { genesFor, type Level, LEVELS } from "./bots.ts";
 import RULES_JSON from "./rules.json" with { type: "json" };
-import { dealTeam } from "./memos.ts";
+import { dealTeam, memoPaths } from "./memos.ts";
 import { debrief, RUNS } from "./debrief.ts";
 
 export const RULES = RULES_JSON as unknown as Rules;
 
 // Shown by /api/health and on the console, to tell what is live. Raise it on every deploy.
-export const BUILD = "pp-0.5";
+export const BUILD = "pp-0.6";
 
 export type Table = "rooms" | "teams" | "seats" | "rounds" | "submissions" | "estimates" | "memo_deals" | "decision_taps" | "tabled" | "events_log";
 export type Row = Record<string, unknown>;
@@ -263,9 +264,11 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       await db.insert("rooms", room);
       for (const [ord, t] of teams.entries()) {
         const row: TeamRow = { room_id: id, id: t.id, name: String(t.name ?? t.id).slice(0, 40), company: t.company, size: t.size, ord, path: null, stance: null, sealed_at: null };
+        const paths = memoPaths(RULES, t.company);
+        if (body.fix_paths === true && paths.length < RULES.companies[t.company].nat.length) row.paths = paths;
         if (t.bot) {
           const g = genesFor(RULES, t.company, t.bot as Level, seed, ord);
-          Object.assign(row, { bot: t.bot, path: g.path, stance: g.stance, sealed_at: now });
+          Object.assign(row, { bot: t.bot, path: !row.paths || row.paths.includes(g.path) ? g.path : row.paths[0], stance: g.stance, sealed_at: now });
         }
         await db.insert("teams", row);
       }
@@ -320,7 +323,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       const t = myTeam();
       if (room.phase !== "setup") fail(409, "Pathways are sealed before round 1 opens.");
       const co = RULES.companies[t.company];
-      if (!co.nat.includes(String(body.path))) fail(400, "Pick one of the company's pathways.");
+      if (!(t.paths ?? co.nat).includes(String(body.path))) fail(400, t.paths ? "This room fixes your pathway." : "Pick one of the company's pathways.");
       if (!RULES.stances.includes(String(body.stance))) fail(400, "Pick a stance.");
       await db.update("teams", { room_id: room.id, id: t.id }, { path: body.path, stance: body.stance, sealed_at: now });
       await log(db, room.id, now, who.role, "seal", { team: t.id }); // the pathway stays out of the log

@@ -94,7 +94,7 @@ Deno.test("debrief on a played golden game: odds and the 2x2, calibration, facts
     assertEquals(x.untouched.length, x.available - 2);
     assertEquals(x.keyMissed, x.untouched.filter((f: { key: boolean }) => f.key).length);
   }
-  assertEquals(d.facts[1].rounds[0].available, 0, "Kaldvik has no memo bank yet");
+  assert(d.facts[1].rounds[0].available > 0, "Kaldvik has a memo bank");
   assertEquals(d.facts[1].rounds[0].ticked, false);
 
   // 4. taps by round, and so by lead

@@ -186,7 +186,8 @@ const act = {
   },
   changeSeat() { seat = null; store.del(seatKey()); render(); },
   seal(kind, v) {
-    local.seal = { path: (local.seal && local.seal.path) || me().path, stance: (local.seal && local.seal.stance) || me().stance, [kind]: v };
+    const ps = me().choices.pathways;
+    local.seal = { path: (local.seal && local.seal.path) || me().path || (ps.length === 1 ? ps[0].id : null), stance: (local.seal && local.seal.stance) || me().stance, [kind]: v };
     render();
     if (local.seal.path && local.seal.stance) send("/api/team/seal", local.seal, () => toast("Sealed. You can change it until round 1 opens."));
   },
@@ -418,10 +419,10 @@ function leadStatus(lockLeft) {
 }
 
 function sealView() {
-  const m = me(), l = local.seal || {}, path = l.path || m.path, stance = l.stance || m.stance;
+  const m = me(), l = local.seal || {}, one = m.choices.pathways.length === 1, path = l.path || m.path || (one ? m.choices.pathways[0].id : null), stance = l.stance || m.stance;
   return `${header()}<div class="sec" style="gap:10px">
-    <div class="cap">Seal your pathway · other teams never see it</div>
-    ${m.choices.pathways.map((p) => `<button type="button" class="choice${path === p.id ? " on" : ""}" onclick="act.seal('path','${p.id}')"><b>${esc(p.name)}</b><span class="small muted">Serves: ${esc(p.needs.join(", ") || "every team that lands")}</span></button>`).join("")}
+    <div class="cap">${one ? "Your pathway" : "Seal your pathway"} · other teams never see it</div>
+    ${one ? `<div class="choice on"><b>${esc(m.choices.pathways[0].name)}</b><span class="small muted">Serves: ${esc(m.choices.pathways[0].needs.join(", ") || "every team that lands")}</span></div>` : m.choices.pathways.map((p) => `<button type="button" class="choice${path === p.id ? " on" : ""}" onclick="act.seal('path','${p.id}')"><b>${esc(p.name)}</b><span class="small muted">Serves: ${esc(p.needs.join(", ") || "every team that lands")}</span></button>`).join("")}
     <div class="cap" style="margin-top:6px">Your stance</div>
     <div class="grid2">${m.choices.stances.map((s) => `<button type="button" class="choice${stance === s.id ? " on" : ""}" onclick="act.seal('stance','${s.id}')"><b>${esc(s.name)}</b></button>`).join("")}</div>
     <div class="status">${m.sealed ? '<span class="ok">Sealed.</span> You can change it until round 1 opens.' : !path ? '<span class="err">Missing: a pathway.</span>' : !stance ? '<span class="err">Missing: a stance.</span>' : "Sending…"}</div>

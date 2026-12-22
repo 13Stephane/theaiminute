@@ -26,16 +26,20 @@ const row = (id: string, company: string, size = 4): TeamRow => ({ room_id: "r",
 const deal = (w: World, r: number, size = 4) => dealTeam(RULES, w, 0, row("h", "Halvoy", size), r);
 const seatMemo = (w: World, r: number, seat: string) => deal(w, r).find((m) => m.seat === seat)!;
 
-Deno.test("memo bank: every seat and round has a memo for every state, conditions and slots are known, house style holds", () => {
+// Every bank, on each pathway its Technology memos cover.
+for (const [co, BANK] of Object.entries(BANKS)) for (const path of [...new Set(BANK.memos.flatMap((m) => m.paths ?? []))])
+Deno.test(`memo bank ${co} on ${path}: every seat and round has a memo for every state, conditions and slots are known, house style holds`, () => {
   const want: Record<string, string[][]> = {
     tech: [["route_normal", "route_slow"], ["route_normal", "route_slow"], ["one"]],
     ops: [["one"], ["one"], ["one"]],
     market: [["band_early", "band_late"], ["band_early", "band_late"], ["landed", "not_landed"]],
     finance: [["one"], ["one"], ["one"]],
   };
+  if (co !== "Halvoy") want.market[1].push("landed"); // Halvøy has no memo yet for a need that landed in 2029
+  assert(RULES.companies[co].nat.includes(path) && RULES.pathways[path].needs.includes(BANK.need), `${co} ${path} ${BANK.need}`);
   for (const [seat, rounds] of Object.entries(want)) {
     rounds.forEach((vs, k) => {
-      const got = BANK.memos.filter((m) => m.seat === seat && m.round === k + 1).map((m) => m.variant).sort();
+      const got = BANK.memos.filter((m) => m.seat === seat && m.round === k + 1 && (!m.paths || m.paths.includes(path))).map((m) => m.variant).sort();
       assertEquals(got, [...vs].sort(), `${seat} round ${k + 1}`);
     });
   }
@@ -120,7 +124,44 @@ Deno.test("dealing: Operations previews next round's event and counts crop-fed p
 Deno.test("dealing: a Halvøy team off nitrogen gets Operations and Finance only; a company without a bank gets nothing", () => {
   const w = world([["Halvoy", "P2"], ["Nodula", "P3"]]);
   assertEquals(deal(w, 1).map((m) => m.seat), ["ops", "finance"]);
-  assertEquals(dealTeam(RULES, w, 1, row("n", "Nodula"), 1), []);
+  const g = world([["Grundstof", "P9"]]);
+  assertEquals(dealTeam(RULES, g, 0, row("g", "Grundstof"), 1), []);
+});
+
+Deno.test("dealing: a need that landed in 2029 replaces the 2033 signal where the bank has a memo for it", () => {
+  for (const [co, path] of [["Kaldvik", "P7"], ["Kaldvik", "P8"], ["Nodula", "P3"], ["Switchyard", "P4"], ["Halvoy", "P3"]]) {
+    const w = world([[co, path]]), need = BANKS[co].need;
+    w.band[need] = 2;
+    const key = () => dealTeam(RULES, w, 0, row("x", co), 2).find((m) => m.seat === "market")!.memo_key;
+    assertEquals(key(), `${co}.market.2.band_early`);
+    w.landed[need] = 1;
+    assertEquals(key(), `${co}.market.2.${co === "Halvoy" ? "band_early" : "landed"}`);
+  }
+});
+
+Deno.test("dealing: the ELPIS four get four finished memos each round, in 300 rooms", () => {
+  const seen = new Set<string>();
+  for (let seed = 1; seed <= 300; seed++) {
+    const w = world([["Halvoy", "P3"], ["Kaldvik", seed % 2 ? "P7" : "P8"], ["Nodula", "P3"], ["Switchyard", "P4"]], seed);
+    for (const r of [1, 2, 3]) {
+      w.teams.forEach((t, i) => {
+        const ms = dealTeam(RULES, w, i, row("t" + i, t.co), r);
+        assertEquals(ms.map((m) => m.seat), ["tech", "ops", "market", "finance"], `${t.co} ${r}`);
+        for (const m of ms) {
+          assertFalse(/[[\]]|undefined/.test(m.text + m.facts.map((f) => f.text).join(" ")), m.memo_key);
+          assertEquals(new Set(m.facts.map((f) => f.id)).size, m.facts.length, m.memo_key);
+          seen.add(m.memo_key + (t.co === "Kaldvik" ? t.path : ""));
+        }
+      });
+      w.round = r;
+      w.do_round(r);
+    }
+  }
+  for (const co of ["Kaldvik", "Nodula", "Switchyard"]) {
+    for (const m of BANKS[co].memos) for (const q of m.paths ?? (co === "Kaldvik" ? ["P7", "P8"] : [""])) {
+      assert(seen.has(`${co}.${m.seat}.${m.round}.${m.variant}${co === "Kaldvik" ? q : ""}`), `${co}.${m.seat}.${m.round}.${m.variant} ${q} never dealt`);
+    }
+  }
 });
 
 // ------------------------------------------------------------------ through the endpoints
@@ -150,14 +191,14 @@ Deno.test("round open deals the memos: the team sees its own during Plan, the me
   await send("POST", "/api/team/seal", { path: "P3", stance: "IP" }, N);
   assertEquals(db.tables.memo_deals.length, 0);
   assertEquals((await send("POST", "/api/round/open", { room: "m" })).status, 200);
-  assertEquals(db.tables.memo_deals.map((m) => m.seat).sort(), ["finance", "market", "ops", "tech"]);
+  for (const id of ["h", "n"]) assertEquals(db.tables.memo_deals.filter((m) => m.team_id === id).map((m) => m.seat).sort(), ["finance", "market", "ops", "tech"]);
 
   const me = (await send("GET", "/api/state", undefined, H)).json.me;
   assertEquals(me.memos.find((m: { seat: string }) => m.seat === "finance").reader, "market");
   assertEquals(me.memos.filter((m: { reader: string }) => m.reader === "market").length, 2);
   assert(me.memos.every((m: { text: string }) => !m.text.includes("[")), "a slot left unfilled");
   const other = JSON.stringify((await send("GET", "/api/state", undefined, N)).json);
-  for (const m of db.tables.memo_deals) assertFalse(other.includes((m.text as string).split("\n")[1].slice(0, 40)), "another team sees a Halvøy memo");
+  for (const m of db.tables.memo_deals.filter((m) => m.team_id === "h")) assertFalse(other.includes((m.text as string).split("\n")[1].slice(0, 40)), "another team sees a Halvøy memo");
   const con = (await send("GET", "/api/state?room=m")).json;
   assertEquals(con.teamsFull.find((t: { id: string }) => t.id === "h").memos.length, 4);
 
@@ -168,4 +209,39 @@ Deno.test("round open deals the memos: the team sees its own during Plan, the me
   assertEquals(locked.facts.filter((f: { key?: boolean }) => f.key).length, 4);
   const ids = locked.facts.map((f: { id: string }) => f.id);
   assertEquals(new Set(ids).size, ids.length, "fact ids repeat within a round");
+});
+
+Deno.test("fixed pathways: a room can offer only the pathways where every seat has a memo; without the option nothing changes", async () => {
+  const { send } = setup();
+  const teams = [["h", "Halvoy"], ["k", "Kaldvik"], ["n", "Nodula"], ["s", "Switchyard"]].map(([id, company]) => ({ id, name: id, company, size: 4 }));
+  const want: Record<string, string[]> = { h: ["P3"], k: ["P7", "P8"], n: ["P3"], s: ["P4"] };
+  for (const fix_paths of [true, false]) {
+    const c = (await send("POST", "/api/room/create", { seed: 5, fix_paths, teams })).json;
+    for (const t of teams) {
+      const H = { code: c.codes.room, team: c.codes.teams[t.id] };
+      const st = (await send("GET", "/api/state", undefined, H)).json;
+      const got = st.me.choices.pathways.map((p: { id: string }) => p.id);
+      assertEquals(got, fix_paths ? want[t.id] : RULES.companies[t.company].nat, t.company);
+      for (const path of RULES.companies[t.company].nat) {
+        assertEquals((await send("POST", "/api/team/seal", { path, stance: "VCH" }, H)).status, got.includes(path) ? 200 : 400, `${t.company} ${path}`);
+      }
+      await send("POST", "/api/team/seal", { path: got[0], stance: "VCH" }, H);
+    }
+    if (!fix_paths) continue;
+    assertEquals((await send("POST", "/api/round/open", { room: c.room })).status, 200);
+    for (const t of teams) {
+      const st = (await send("GET", "/api/state", undefined, { code: c.codes.room, team: c.codes.teams[t.id] })).json;
+      assertEquals(st.me.memos.length, 4, t.company);
+    }
+  }
+  // a bot at a fixed table keeps to the pathway too, in the replay as in its row
+  for (let seed = 1; seed <= 12; seed++) {
+    const c = (await send("POST", "/api/room/create", { seed, fix_paths: true, teams: teams.map((t) => ({ ...t, bot: "solid" })) })).json;
+    await send("POST", "/api/round/open", { room: c.room });
+    const f = (await send("GET", "/api/state?room=" + c.room)).json;
+    f.teamsFull.forEach((t: { id: string; path: string }, i: number) => {
+      assert(want[t.id].includes(t.path), `${t.id} ${t.path}`);
+      assertEquals(f.world.teams[i].path, t.path);
+    });
+  }
 });
