@@ -157,3 +157,26 @@ Deno.test("the pause: two questions and two minutes after rounds 1 and 2, never 
     leads.push(n.me.nextLead);
   }
 });
+
+Deno.test("a team can bid only for a need its pathway serves: the card says so, and a bid sent anyway is refused", async () => {
+  const { send, db } = setup(), at = "r5";
+  const c = await send("POST", "/api/room/create", { id: at, seed: 77, teams: [{ id: "north", name: "North", company: "Halvoy", size: 4 }, { id: "south", name: "South", company: "Switchyard", size: 4 }] });
+  const who = (t: string) => ({ code: c.json.codes.room, team: c.json.codes.teams[t] });
+  await send("POST", "/api/team/seal", { path: "P3", stance: "VCH" }, who("north")); // serves nitrogen, which has no buyer
+  await send("POST", "/api/team/seal", { path: "P4", stance: "DIS" }, who("south")); // serves pandemic and critical medicines
+  await send("POST", "/api/round/open", { room: at });
+  // deno-lint-ignore no-explicit-any
+  const bid = async (t: string) => (await send("GET", "/api/state", undefined, who(t))).json.me.hand.find((h: any) => h.id === "Bid");
+  assertEquals((await bid("north")).off, "No buyer yet for what you serve");
+  // deno-lint-ignore no-explicit-any
+  assertEquals((await bid("south")).targets.map((x: any) => x.id).sort(), ["medicines", "pandemic"]);
+  // both hold an EU plant in time, so only the pathway separates them
+  assertEquals((await send("POST", "/api/round/submit", { room: at, team: "north", round: 1, cards: [{ seat: "ops", card: "Build", target: "S" }, { seat: "market", card: "Bid", target: "medicines", amount: 3 }], plant_state: "idle" })).status, 200);
+  assertEquals((await send("POST", "/api/round/submit", { room: at, team: "south", round: 1, cards: [{ seat: "ops", card: "Rent", target: "S" }, { seat: "market", card: "Bid", target: "medicines", amount: 1 }] })).status, 200);
+  await send("POST", "/api/round/lock", { room: at, round: 1 });
+  await send("POST", "/api/console/step", { room: at, expect: "1.0", through: true });
+  const b = bundle(db.tables), w = replay(RULES, b, { round: 1, applied: STEPS.length, reckoned: false }, false).world!;
+  assertEquals(w.teams.map((t) => Object.keys(t.contract)), [[], ["medicines"]]); // the higher bid does not count
+  const o = teamRecap(RULES, b, 0, 1).actions[1];
+  assertEquals([o.ok, o.tokens, o.text], [false, 0, "Your pathway doesn't serve that need."]);
+});

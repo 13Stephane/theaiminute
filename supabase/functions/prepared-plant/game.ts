@@ -575,12 +575,12 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
     off: poor(P.scout_cost) ? "Not enough tokens" : null,
   });
 
-  const bidTo: Target[] = w.holders.filter((n) => !(n in w.landed)).map((n) => ({ id: n, label: `${NEED_SHORT[n]} · ${MANDATE_HOLDERS[n] ?? "market"}` }));
+  const bidTo: Target[] = w.holders.filter((n) => t.needs.includes(n) && !(n in w.landed)).map((n) => ({ id: n, label: `${NEED_SHORT[n]} · ${MANDATE_HOLDERS[n] ?? "market"}` }));
   const canS = builds.some((x) => x.id === "S") || rents.some((x) => x.id === "S");
   add({
     id: "Bid", card: "Bid", label: "Bid", cost: "Bid", pick: "need", targets: bidTo, amount: { max: Math.max(0, Math.floor(t.tokens)) },
     note: w.eu_S(t, r) ? "Highest sealed bid wins the contract" : "Counts only with an EU plant by the bids step",
-    off: P.one_contract && Object.keys(t.contract).length ? "You already hold a contract" : !bidTo.length ? "No mandate holder to bid to yet" : !w.eu_S(t, r) && !canS ? "Needs a plant in the EU" : null,
+    off: P.one_contract && Object.keys(t.contract).length ? "You already hold a contract" : !bidTo.length ? (t.needs.every((n) => n in w.landed) ? "What you serve has already landed" : "No buyer yet for what you serve") : !w.eu_S(t, r) && !canS ? "Needs a plant in the EU" : null,
   });
 
   const allyBoard: Target[] = BOARD.filter((k) => t.comp[k as Key] === null && w.legal(t, ["Ally", k])).map((k) => ({ id: k, label: `${COMP_NAMES[k]} · board firm`, cost: P.ally_board_cost }));

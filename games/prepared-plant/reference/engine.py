@@ -358,13 +358,13 @@ class World:
                 t.log[r - 1].append('Allied')
                 o.log[r - 1].append('AlliedWith')
 
-        # bids
+        # bids: only for a need the team's pathway serves
         bids = {}
         for t in alive:
             for a in choices[t.i]:
                 if a[0] == 'Bid':
                     n, amt = a[1], a[2]
-                    if n in self.holders and n not in self.landed and n not in t.contract and self.eu_S(t, r) and t.tokens >= amt \
+                    if n in t.needs and n in self.holders and n not in self.landed and n not in t.contract and self.eu_S(t, r) and t.tokens >= amt \
                             and not (P['one_contract'] and t.contract):
                         bids.setdefault(n, []).append((amt, rng.random(), t))
         for n, lst in bids.items():

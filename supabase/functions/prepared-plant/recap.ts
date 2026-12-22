@@ -130,6 +130,7 @@ export function teamRecap(rules: Rules, b: Bundle, i: number, round: number): Te
         const n = c.target!, { w0, x, y } = around("bids"), got = take("bid");
         if (y.contract[n] === round && x.contract[n] === undefined) return yes(`You won the ${low(need(n))} contract.`, got.tokens);
         if (n in x.contract || (rules.params.one_contract && Object.keys(x.contract).length)) return no("You already held a contract.");
+        if (!x.needs.includes(n)) return no("Your pathway doesn't serve that need.");
         if (!w0.holders.includes(n)) return no("There was nobody to bid to yet.");
         if (n in w0.landed) return no("That need had already landed.");
         if (!w0.eu_S(x, round)) return no("A bid needs a plant in the EU by then.");

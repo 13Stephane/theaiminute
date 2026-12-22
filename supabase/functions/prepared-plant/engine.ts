@@ -259,7 +259,7 @@ export const STEPS = [
   "pivots", // pivots and position moves (retire a legacy unit, raise money)
   "builds", // builds, allies with board firms, readying, then rentals
   "alliances", // team alliances
-  "bids", // mandate bids
+  "bids", // mandate bids, only for a need the team's pathway serves
   "market", // making a market
   "intel", // tests and scouts; public moves become known
   "shocks", // dice for each need, surge and late payouts, the platform
@@ -644,7 +644,7 @@ export class World {
         if (a[0] === "Bid") {
           const n = a[1] as string, amt = a[2] as number;
           if (
-            this.holders.includes(n) && !(n in this.landed) && !(n in t.contract) && this.eu_S(t, r) && t.tokens >= amt &&
+            t.needs.includes(n) && this.holders.includes(n) && !(n in this.landed) && !(n in t.contract) && this.eu_S(t, r) && t.tokens >= amt &&
             !(P.one_contract && Object.keys(t.contract).length > 0)
           ) {
             (bids[n] ??= []).push([amt, rng.random(), t]);
