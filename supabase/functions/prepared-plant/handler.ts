@@ -61,6 +61,7 @@ import { genesFor, type Level, LEVELS } from "./bots.ts";
 import RULES_JSON from "./rules.json" with { type: "json" };
 import { dealTeam, memoPaths } from "./memos.ts";
 import { debrief, RUNS } from "./debrief.ts";
+import { mistakes } from "./mistakes.ts";
 
 export const RULES = RULES_JSON as unknown as Rules;
 
@@ -283,7 +284,12 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
     // ---- the views
     if (route === "GET /api/state") {
-      if (isF) return reply({ role: "facilitator", ...consoleView(RULES, withBots(RULES, b), await codesOf(deps.pepper, b)) });
+      if (isF) {
+        const all = withBots(RULES, b);
+        // what to ask each team in the debrief: here only, never on the wall, the phones or the projected debrief
+        const asks = room.phase === "done" ? mistakes(RULES, all) : [];
+        return reply({ role: "facilitator", ...consoleView(RULES, all, await codesOf(deps.pepper, b)), mistakes: asks });
+      }
       if (who.role === "wall") return reply({ role: "wall", ...wallView(RULES, b) });
       return reply({ role: "team", ...teamView(RULES, b, who.team) });
     }
