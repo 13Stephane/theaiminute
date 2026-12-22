@@ -126,6 +126,9 @@ const act = {
     if (r.phase === "setup" || r.phase === "resolved" && r.round < 3) return post("/api/round/open", {});
     if (r.phase === "plan") return post("/api/round/lock", { round: r.round });
     const path = r.next === "shocks" ? "/api/console/roll" : "/api/console/step";
+    // the lead's number is easy to miss on the phone, and the debrief is empty without it
+    const silent = r.next === "shocks" ? S.missing.filter((x) => x.what.includes("the team estimate")).map((x) => nameOf(x.team) + " (" + SEAT_NAMES[x.seat] + ")") : [];
+    if (silent.length && !confirm("No team estimate yet from the lead of " + silent.join(", ") + ". It closes when the dice roll, and the debrief will have a gap. Roll the dice anyway?")) return;
     const through = !single && r.next !== "shocks" && r.next !== "reckoning" && r.phase !== "resolved";
     post(path, { expect: r.round + "." + r.applied, ...(through ? { through: true } : {}) }, (x) => toast(x.step === "reckoning" ? "The 2040 reckoning is applied." : x.step === "shocks" ? "The dice are rolled." : x.steps.length > 1 ? "Applied " + x.steps.length + " steps." : "Applied: " + x.step + "."));
   },

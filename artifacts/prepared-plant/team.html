@@ -341,6 +341,7 @@ function header(lockLeft) {
     <div class="serif" style="font-size:24px;font-weight:700">${esc(m.companyName)}</div>
     <div style="font-size:13px;opacity:.9">${esc([m.pathway, m.stanceName, kind].filter(Boolean).join(" · "))}</div>
     ${st ? `<div style="display:flex;align-items:center;gap:8px;margin-top:4px">${dots(after)}<span style="font-size:14px;font-weight:600">${tok(after)} tokens${draft && draft.slots.length && S.room.phase === "plan" ? " after these actions" : ""}</span></div>` : ""}
+    ${st && st.charge && !m.final ? `<div class="small" id="owed" style="opacity:.8">Owed to investors in 2040: ${tok(st.charge)}</div>` : ""}
     <div class="small" style="opacity:.8">${roomLine()}</div>
     <div class="small" style="opacity:.8">${seatName(seat)}${isLead() ? " · <b>you lead this round</b>" : " · lead: " + seatName(m.lead)}</div>
   </div>`;
@@ -549,6 +550,22 @@ function recapView(fold) {
     : `<div class="sec"><div class="cap">Your round in ${c.year}</div>${body}</div>`;
 }
 
+// After 2040: the result, why, and the last money.
+function finalView() {
+  const f = me().final;
+  if (!f) return "";
+  const line = (l, v, strong) => `<div class="rl${strong ? " strong" : ""}"><span>${esc(l)}</span><span>${v}</span></div>`;
+  const before = f.start + f.value - f.lines.reduce((s, x) => s + x.tokens, 0);
+  return `<div class="sec"><div class="cap">Your result in 2040</div><div class="card recap" id="final">
+    <div class="serif" style="font-size:28px;font-weight:700">${f.ok ? "You succeeded" : "You did not succeed"}</div>
+    <div>${esc(f.toYou)}</div><div class="small muted">${esc(f.means)}</div>
+    <div class="cap" style="margin-top:6px">Your tokens</div>
+    ${line("End of 2037", tok(before), true)}
+    ${f.lines.map((o) => line(o.label, signed(o.tokens))).join("")}
+    ${line("What you started with", signed(-f.start))}
+    ${line("Value created", tok(f.value), true)}</div></div>`;
+}
+
 function pauseView() {
   const p = S.pause;
   if (!p) return "";
@@ -578,14 +595,14 @@ function render() {
   else {
     if (ph === "plan" && isLead()) syncDraft();
     else if (ph !== "plan") draft = null;
-    body = header(lockLeft) + complements();
+    body = header(lockLeft) + (ph === "done" ? finalView() : "") + complements();
     if (S.event && ph !== "done") body += `<div class="sec"><div class="card small" style="background:var(--warn-soft);color:var(--warn-ink)"><b>${esc(S.event.title)}.</b> ${esc(S.event.text)}</div></div>`;
     if (ph === "plan") {
       body += howView() + memos() + estimate();
       body += isLead() ? slotsView(true) + targets() + handView() + tableView() + leadStatus(lockLeft) : slotsView(false) + handView();
     } else if (ph === "locked" || ph === "resolving") body += slotsView(false) + lockView();
     else if (ph === "resolved") body += recapView(false) + pauseView() + `<div class="sec"><div class="card">${S.room.round < 3 ? `Round ${S.room.round} is resolved. The next round opens soon.` : "The last round is resolved. The 2040 reckoning is next."}</div></div>`;
-    else if (ph === "done") body += `<div class="sec"><div class="card">The 2040 reckoning is done. The debrief follows.</div></div>` + recapView(true);
+    else if (ph === "done") body += `<div class="sec"><div class="card">The debrief follows.</div></div>` + recapView(true);
     if (ph !== "resolved" && ph !== "done") body += recapView(true);
     body += movesView();
   }

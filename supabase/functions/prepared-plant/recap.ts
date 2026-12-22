@@ -15,7 +15,7 @@ import { type Key, req, type Rules, STEPS, type Team, World } from "./engine.ts"
 import { type Bundle, type Card, COMP_NAMES, NEED_SHORT, num, type Progress, replay, SOURCE_NAMES, type TeamRow, YEARS } from "./game.ts";
 
 export type Outcome = { label: string; ok: boolean; text: string; tokens: number };
-export type TeamRecap = { year: number; start: number; end: number; actions: Outcome[]; other: { label: string; tokens: number }[]; notes: string[] };
+export type TeamRecap = { year: number; needs: string[]; start: number; end: number; actions: Outcome[]; other: { label: string; tokens: number }[]; notes: string[] };
 export type WallRecap = { year: number; landed: { id: string; name: string; paid: number }[]; late: { name: string; paid: number }[]; waiting: string[] };
 
 type Row = [number, string, string, number];
@@ -175,7 +175,7 @@ export function teamRecap(rules: Rules, b: Bundle, i: number, round: number): Te
     if (had) had.tokens = num(had.tokens + x[3]);
     else other.push({ label, tokens: num(x[3]) });
   }
-  return { year: YEARS[round - 1], start: num(at(0).teams[i].tokens), end: num(t.tokens), actions, other: other.filter((o) => o.tokens !== 0), notes: notes(at(STEPS.indexOf("shocks") + 1), z, t, round, at(0).teams[i]) };
+  return { year: YEARS[round - 1], needs: [...t.needs], start: num(at(0).teams[i].tokens), end: num(t.tokens), actions, other: other.filter((o) => o.tokens !== 0), notes: notes(at(STEPS.indexOf("shocks") + 1), z, t, round, at(0).teams[i]) };
 }
 
 // What a player would otherwise have to work out: why a need of theirs landed
