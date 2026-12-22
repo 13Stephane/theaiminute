@@ -25,6 +25,9 @@ const NAMES: Record<string, string> = { tech: "Technology", ops: "Operations", m
 // what a sensible table reaches for first; the rest of the hand follows
 const WANT: Record<number, string[]> = { 1: ["Test", "Build", "Raise"], 2: ["Build", "Rent", "Ready"], 3: ["Build", "Rent", "Ready"] };
 
+const RULES = JSON.parse(await Deno.readTextFile(new URL("../supabase/functions/prepared-plant/rules.json", import.meta.url)));
+const DEBRIEF_ONLY = "For the debrief only. It doesn't change the game.";
+
 type Phone = { page: Page; table: number; seat: string };
 const warnings = new Set<string>();
 const report: string[] = [];
@@ -48,6 +51,7 @@ async function healthy(ps: Page[]) {
     const t = await p.text();
     const bad = t.match(/\bundefined\b|\bNaN\b|\[object |\bnull\b/i);
     need(!bad, `${p.name}: the page shows "${bad?.[0]}" near "${t.slice(Math.max(0, (bad?.index ?? 0) - 40), (bad?.index ?? 0) + 30).replace(/\s+/g, " ")}"`);
+    need(!/board firm/i.test(t), `${p.name}: it still says "board firm"`);
     if (p.name.includes(" · ")) {
       const wide = await p.js<number>("document.documentElement.scrollWidth - window.innerWidth");
       if (wide > 1) warnings.add(`${p.name}: the phone page is ${wide} px wider than the screen`);
@@ -75,6 +79,9 @@ try {
   const table = (i: number) => phones.filter((p) => p.table === i);
   const seatAt = (i: number, id: string) => table(i).find((p) => p.seat === id)!;
   let roomCode = "", codes: string[] = [], links: string[] = [];
+  const kept = [false, false]; // unfinished actions that survived a reload, and a change of seat
+  let held = false; // a tap that lasted through a redraw still counted
+  const ended = new Map<number, number>(); // each table's tokens at the end of the last round
 
   await step("The console refuses a wrong code and accepts the right one", async () => {
     await desk.goto(PP + "console.html?live");
@@ -97,10 +104,12 @@ try {
     await desk.type("#rs", SEED, "the seed");
     need(await desk.js(`document.querySelector("#rf").checked`), "Console: pathways are not fixed by default, so a seat could be left without a memo");
     await desk.press("Create the room");
-    await desk.until(`S && S.room.phase === "setup" && document.body.innerText.includes("Waiting for every team to seal")`, "the new room");
+    await desk.until(`S && S.room.phase === "setup" && document.body.innerText.includes(${JSON.stringify(`Waiting for ${TABLES.slice(0, 3).map((t) => t[0]).join(", ")} and 1 more to seal`)})`, "the new room, naming the tables that have not sealed");
     ({ roomCode, codes, links } = await desk.js(`({ roomCode: S.codes.room, codes: S.teamsFull.map((t) => S.codes.teams[t.id]), links: [...document.querySelectorAll("a")].filter((a) => a.innerText === "join link").map((a) => a.href) })`));
     need(links.length === 4 && codes.length === 4, "Console: it does not show a code and a join link for each table");
     need(new Set([...codes, roomCode]).size === 5, "Console: two codes are the same");
+    const shown = await desk.js<string>(`document.querySelector("#codes").innerText`);
+    need([roomCode, ...codes].every((c) => shown.includes(c)), "Console: a code is missing from the codes panel");
     return "room and four team codes shown";
   });
 
@@ -109,6 +118,13 @@ try {
     await wall.type("#rc", roomCode, "the room code field");
     await wall.click(`document.querySelector("form button")`, "the wall's button");
     await wall.until(`!!document.querySelector("#stage")`, "the wall");
+    const name = await desk.js<string>(`S.room.name`), seen = await wall.text();
+    need(seen.includes(name) && seen.includes(roomCode.toUpperCase()), "Wall: it does not say which room it shows");
+    need(!codes.some((c) => seen.includes(c)), "Wall: it shows a team's code");
+    await wall.press("Change room");
+    await wall.type("#rc", roomCode, "the room code field after leaving the room");
+    await wall.click(`document.querySelector("form button")`, "the wall's button");
+    await wall.until(`!!document.querySelector("#stage")`, "the wall again");
   });
 
   await step("Sixteen phones join, one per seat", async () => {
@@ -134,6 +150,9 @@ try {
   await step("Every table seals its choices", async () => {
     await each([0, 1, 2, 3], async (i) => {
       const p = table(i)[0].page;
+      const told = await p.js<{ stance: boolean; path: boolean }>(`({ stance: [...document.querySelectorAll('[onclick*="seal(\\'stance\\'"]')].every((b) => /you can't:.{8}/i.test(b.innerText) && /you gain:.{8}/i.test(b.innerText)), path: S.me.choices.pathways.every((x) => x.note && document.body.innerText.includes(x.note)) })`);
+      need(told.stance, `${p.name}: a stance does not say what it rules out and what it gains`);
+      need(told.path, `${p.name}: a pathway does not say what it means`);
       if (await p.js(`S.me.choices.pathways.length > 1`)) await p.click(`document.querySelector('[onclick*="seal(\\'path\\'"]')`, "the first pathway");
       await p.click(`document.querySelectorAll('[onclick*="seal(\\'stance\\'"]')[${i % 2}]`, "a stance");
       await p.until(`S.me.sealed && document.body.innerText.includes("Sealed.")`, "the choices to be sealed");
@@ -158,6 +177,28 @@ try {
         return t;
       }) as string[];
       need(new Set(texts).size === phones.length, `Two seats have the same memo in ${year}`);
+      await each(phones, async (p) => { // what the phone was sent, not only what it shows
+        const sent = await p.page.js<string[]>(`S.me.memos.map((m) => m.reader)`);
+        need(sent.length && sent.every((x) => x === p.seat), `${p.page.name}: the phone was sent the memos of ${sent.join(", ") || "nobody"}`);
+      });
+    });
+
+    await step(`${year}: the screens say who does what, what estimates are for, and that odds can shift`, async () => {
+      await each(phones, async (p) => {
+        const x = await p.page.js(`({ how: document.querySelector("#how")?.innerText ?? "", lead: seatName(S.me.lead), mine: isLead(), text: document.body.innerText })`);
+        need(/alone:/i.test(x.how) && /together:/i.test(x.how), `${p.page.name}: it does not say when to work alone and when to talk`);
+        need(x.mine ? /you decide:/i.test(x.how) : /the lead decides:/i.test(x.how) && x.how.includes(x.lead), `${p.page.name}: it does not say who decides`);
+        need(x.text.includes(DEBRIEF_ONLY), `${p.page.name}: the estimate does not say what it is for`);
+        const bid = await p.page.js<{ note: string; to: string[]; path: string } | null>(`(() => { const h = myHand().find((c) => c.id === "Bid"); return h && { note: h.note, to: h.targets.map((t) => t.id), path: S.me.path }; })()`);
+        if (bid) {
+          need(/pays you \d/.test(bid.note), `${p.page.name}: the Bid card does not say what a contract pays`);
+          const wrong = bid.to.filter((n) => !RULES.pathways[bid.path].needs.includes(n));
+          need(!wrong.length, `${p.page.name}: it can bid for ${wrong.join(", ")}, which its pathway does not serve`);
+        }
+      });
+      const odds = await wall.js(`(() => { const e = document.querySelector(".odds"); if (!e) return null; const b = e.getBoundingClientRect(); return { text: e.innerText, seen: b.top > 0 && b.bottom <= innerHeight }; })()`);
+      need(odds?.seen && /hidden/i.test(odds.text), "Wall: it does not say that something hidden can shift the odds");
+      need(/early/i.test(odds.text) === /late/i.test(odds.text), "Wall: it says which way a need leans"); // its strength may be shown, its direction may not
     });
 
     const tabled = [0, 0, 0, 0]; // cards each table put down this round
@@ -212,8 +253,28 @@ try {
           await p.click(`document.querySelector('[onclick="act.place(\\'${c}\\')"]')`, `the tabled card ${c}`);
           await p.until(`draft.slots.some((s) => s.id === "${c}")`, `${c} in an action slot`);
           if (await p.js(`!!missing(draft)`)) {
+            const seen = await p.js<string>(`(() => { const o = document.querySelector("#opt-" + draft.slots[${n}].card); if (!o) return "missing"; const b = o.getBoundingClientRect(); return b.top >= -1 && b.top < innerHeight - 40 ? "" : "off the screen, at " + Math.round(b.top); })()`);
+            need(!seen, `${p.name}: the options for ${c} are ${seen}`);
+            if (i < 2 && !kept[i]) { // table one reloads with the action unfinished, table two leaves the seat and returns
+              if (i === 0) { await p.cdp("Page.reload"); await sleep(300); }
+              else { await sleep(600); await p.press("Change seat"); await p.until(`!seat`, "the list of seats"); await p.press(NAMES[id]); }
+              await p.until(`typeof S !== "undefined" && S && seat === "${id}" && !!document.querySelector(".status")`, "the lead's page to come back");
+              const back = await p.js<string>(`draft && draft.slots[${n}] && draft.slots[${n}].id === "${c}" && missing(draft) ? "" : JSON.stringify(draft && draft.slots)`);
+              need(!back, `${p.name}: after ${i ? "a change of seat" : "a reload"}, the unfinished ${c} is lost: ${back}`);
+              kept[i] = true;
+            }
             const chip = `document.querySelector('[onclick^="act.target(${n},"]')`;
-            if (await p.js(`!!${chip}`)) await p.click(chip, `a target for ${c}`);
+            if (i === 2 && !held && await p.js(`!!${chip}`)) { // table three's finger is down while the page saves: the tap must still count
+              await p.click(`document.querySelector('[onclick="act.unplace(${n})"]')`, `${c}, to take it back`);
+              await sleep(600);
+              await p.click(`document.querySelector('[onclick="act.place(\\'${c}\\')"]')`, `the tabled card ${c}`);
+              await p.until(`!!${chip}`, `the options for ${c}`);
+              await p.hold(chip, 600);
+              await sleep(200);
+              need(!await p.js(`!!missing(draft)`), `${p.name}: a tap on an option for ${c} was lost, because the page redrew under the finger`);
+              held = true;
+            }
+            if (await p.js(`!!missing(draft) && !!${chip}`)) await p.click(chip, `a target for ${c}`);
           }
           await p.until(`!missing(draft) && (draft.msg || document.body.innerText.includes("of 3 actions"))`, `${c} to be sent`);
           await sleep(500);
@@ -252,7 +313,16 @@ try {
       await each(phones, async (p, i) => {
         await p.page.until(`S.room.phase === "locked"`, "the lock");
         need(!await p.page.js(`!!document.querySelector(".memo")`), `${p.page.name}: the memo is still there after the lock`);
+        const lock = await p.page.js(`({ facts: S.me.facts.length, lead: isLead(), times: document.body.innerText.split(${JSON.stringify(DEBRIEF_ONLY)}).length - 1 })`);
+        need(lock.lead ? lock.facts > 0 : !lock.facts, `${p.page.name}: ${lock.lead ? "the lead has no memo facts to tick" : "a seat that doesn't lead was sent the memo facts"}`);
+        need(lock.times === (lock.lead ? 3 : 1), `${p.page.name}: "for the debrief only" shows ${lock.times} times after the lock`);
         for (const [k, key] of ["said", "asked", "agree"].entries()) {
+          if (k === 1 && r === 1 && i % 5 === 0) { // a reload between two answers
+            await p.page.cdp("Page.reload");
+            await sleep(300);
+            await p.page.until(`typeof S !== "undefined" && S && seat === "${p.seat}" && !!document.querySelector('[onclick^="act.tap("]')`, "the three statements after a reload");
+            need(await p.page.js(`!!local.taps && typeof local.taps.said === "boolean"`), `${p.page.name}: a reload lost the first of the three answers`);
+          }
           await p.page.click(`document.querySelector('[onclick="act.tap(\\'${key}\\',${(i + k + r) % 3 !== 0})"]')`, `an answer to "${key}"`);
         }
         await p.page.until(`!!myTaps()`, "the three answers to be sent");
@@ -266,13 +336,23 @@ try {
       await healthy(pages);
     });
 
-    await step(`${year}: the console resolves the round, step by step`, async () => {
-      const n = await desk.js<number>(`S.steps.length`);
-      for (let k = 0; k < n; k++) {
-        need((await room()).applied === k, `Console: step ${k} was skipped or applied twice`);
-        await desk.click(`document.querySelector('[onclick="act.next()"]')`, `step ${k + 1}`);
-        await desk.until(`!busy && S.room.applied === ${k + 1}`, `step ${k + 1} to be applied`);
+    // Rounds one and three use the console's three presses; round two goes one step at a time.
+    const single = r === 2;
+    await step(`${year}: the console resolves the round, ${single ? "one step at a time" : "in three presses"}`, async () => {
+      if (await desk.js<boolean>(`document.querySelector("#one").checked`) !== single) await desk.click(`document.querySelector("#one")`, "the one-step box");
+      await desk.until(`/every seat has answered/i.test(document.querySelector("#missing")?.innerText ?? "")`, "the console to say every seat has answered");
+      const n = await desk.js<number>(`S.steps.length`), dice = await desk.js<number>(`S.steps.indexOf("shocks")`);
+      const stops = single ? Array.from({ length: n }, (_, k) => k + 1) : [dice, dice + 1, n];
+      let at = 0;
+      for (const to of stops) {
+        need((await room()).applied === at, `Console: the round is at step ${(await room()).applied}, not ${at}`);
+        const label = await desk.js<string>(`document.querySelector('[onclick="act.next()"]').innerText`);
+        need(/roll the dice/i.test(label) === (at === dice), `Console: before step ${at + 1} the button says "${label}"`);
+        await desk.click(`document.querySelector('[onclick="act.next()"]')`, `the press to step ${to}`);
+        await desk.until(`!busy && S.room.applied >= ${to}`, `step ${to} to be applied`);
+        at = to;
       }
+      need((await room()).applied === n, "Console: the round went past its last step");
       need((await room()).phase === "resolved", "Console: the round is not resolved after its last step");
       await desk.press("Replay the round");
       await desk.until(`msg.includes("the same state")`, "the replay to match");
@@ -282,9 +362,50 @@ try {
       const over = await wall.js<string[]>(`[...document.querySelectorAll("#stage *")].filter((e) => e.children.length === 0 && e.textContent.trim() && (e.offsetTop + e.offsetHeight > 1082 || e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== "inline")).map((e) => e.textContent.trim().slice(0, 50))`);
       if (over.length) warnings.add(`Wall, ${year}: text runs off the screen: ${over[0]}`);
       if (r === 2) { await wall.shot(OUT + "/4-wall-resolved.png"); await desk.shot(OUT + "/5-console-resolved.png"); }
-      return `${n} steps, and the replay gives the same result`;
+      return `${stops.length} presses, and the replay gives the same result`;
+    });
+
+    await step(`${year}: each phone sums up its own round, and the wall names nobody who was paid`, async () => {
+      await each(phones, async (p) => {
+        const x = await p.page.js(`({ c: S.me.recap, tokens: S.me.state.tokens, sent: S.me.submission ? S.me.submission.cards.length : 0, text: document.querySelector(".recap")?.innerText ?? "" })`);
+        need(x.c && x.text, `${p.page.name}: there is no summary of the round`);
+        const sum = x.c.start + [...x.c.actions, ...x.c.other].reduce((t: number, a: { tokens: number }) => t + a.tokens, 0);
+        need(Math.abs(sum - x.c.end) < 0.011, `${p.page.name}: the summary's lines add up to ${sum}, not ${x.c.end}`);
+        need(Math.abs(x.c.end - x.tokens) < 0.011, `${p.page.name}: the summary ends at ${x.c.end} tokens, but the team has ${x.tokens}`);
+        need(x.c.actions.length === x.sent, `${p.page.name}: ${x.sent} actions sent, ${x.c.actions.length} in the summary`);
+        const last = ended.get(p.table);
+        need(last === undefined || p.seat !== "tech" || Math.abs(last - x.c.start) < 0.011, `${p.page.name}: the round starts at ${x.c.start} tokens, but the last one ended at ${last}`);
+      });
+      for (const p of phones) ended.set(p.table, await p.page.js<number>(`S.me.recap.end`));
+      const w = await wall.js(`({ recap: S.recap, names: S.teams.flatMap((t) => [t.name, t.companyName]).filter(Boolean), text: document.body.innerText })`);
+      need(w.recap && /what the room saw/i.test(w.text), "Wall: there is no summary of the round");
+      const named = w.names.find((n: string) => JSON.stringify(w.recap).includes(n));
+      need(!named, `Wall: the summary of who was paid names ${named}`);
+      if (r === 1) { await wall.shot(OUT + "/4a-wall-recap.png"); await phones[0].page.shot(OUT + "/4b-phone-recap.png"); }
+      // The pause: two questions on every screen after rounds one and two, none after round three.
+      const screens = [desk, wall, ...phones.map((p) => p.page)];
+      const pauses = await each(screens, (p) => p.js(`({ data: S.pause, text: document.querySelector("#pause")?.innerText ?? "", left: document.querySelector("#pause .pauseLeft")?.innerText ?? "" })`)) as { data: { until: string; questions: string[] } | null; text: string; left: string }[];
+      for (const [k, x] of pauses.entries()) {
+        const who = screens[k].name;
+        if (r === 3) { need(!x.data && !x.text, `${who}: there is a pause after the last round`); continue; }
+        need(x.data && x.text, `${who}: the pause is missing`);
+        need(x.data!.questions.length === 2 && x.data!.until === pauses[0].data!.until, `${who}: the pause differs from the console's`);
+        need(/^[0-2]:[0-5][0-9]$/.test(x.left), `${who}: the countdown says "${x.left}"`);
+        if (k > 0) need(x.data!.questions.every((q) => x.text.includes(q)), `${who}: a question is missing from the pause`);
+      }
+      if (r < 3) await each(phones, async (p) => {
+        const x = await p.page.js(`({ next: seatName(S.me.nextLead), text: document.querySelector("#pause").innerText })`);
+        need(x.next && x.text.includes(x.next), `${p.page.name}: the pause does not name the next lead`);
+      });
+      const failedCards = await each(phones.filter((p) => p.seat === "tech"), (p) => p.page.js(`S.me.recap.actions.filter((a) => !a.ok).map((a) => a.label + ": " + a.text)`));
+      const no = (failedCards as string[][]).flat();
+      return no.length ? `did not work: ${no.join("; ")}` : "every action worked";
     });
   }
+
+  await step("Unfinished actions came back, and a slow tap still counted", async () => {
+    need(kept[0] && kept[1] && held, "No lead had an unfinished action to test, so this run proves nothing about it");
+  });
 
   await step("2040: the reckoning gives every table a result", async () => {
     await desk.press("The 2040 reckoning");

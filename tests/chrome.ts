@@ -182,6 +182,14 @@ export class Page {
     }
   }
 
+  // A slow tap: the finger stays down while the page may redraw.
+  async hold(element: string, ms: number) {
+    const p = await this.js<{ x: number; y: number }>(`(() => { const b = ${element}.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+    await this.cdp("Input.dispatchMouseEvent", { type: "mousePressed", x: p.x, y: p.y, button: "left", clickCount: 1 });
+    await sleep(ms);
+    await this.cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x: p.x, y: p.y, button: "left", clickCount: 1 });
+  }
+
   button(label: string) {
     return `[...document.querySelectorAll("button, a.btn")].find((b) => b.innerText.replace(/\\s+/g, " ").trim().startsWith(${JSON.stringify(label)}))`;
   }
