@@ -53,7 +53,8 @@ const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-
 let codes = store.get("console.codes"), roomId = store.get("console.room"), S = null, rooms = null, err = "", msg = "", busy = false, shown = "", single = !!store.get("console.single");
 let setup = { name: "The Prepared Plant", seed: "", plan: 8, teams: [] };
 // Who plays a table: people on phones, or a bot (supabase/functions/prepared-plant/bots.ts)
-const BOT_CHOICES = [["", "People"], ["novice", "Bot, novice"], ["solid", "Bot, solid"], ["strong", "Bot, strong"]];
+const BOT_CHOICES = [["", "People"], ["novice", "Bot, novice"], ["solid", "Bot, solid"], ["strong", "Bot, strong"],
+  ["vera", "Vera Lind, tests first"], ["magnus", "Magnus Holt, builds early"], ["sofia", "Sofia Reyes, looks for partners"], ["otto", "Otto Brink, buys cheap"]];
 const botName = (lvl) => (BOT_CHOICES.find(([v]) => v === lvl) || [, "Bot"])[1];
 const STEP_TEXT = {
   events: "The event's effects and offers", choose: "The actions each team sent, checked against its stance",
@@ -242,7 +243,7 @@ function roomView() {
       : r.phase === "setup" ? (t.sealed_at ? '<span class="sent">Sealed</span>' : '<span class="not">Not sealed</span>')
       : sub ? (sub.cards.length >= 3 ? '<span class="sent">Sent</span>' : `<span class="part">${sub.cards.length} of 3</span>`)
       : `<span class="not">Not sent${lockLeft ? " · " + lockLeft : ""}</span>`;
-    return `<tr><td><b>${esc(t.name)}</b><div class="small muted">${esc((S.teams.find((x) => x.id === t.id) || {}).companyName || t.company)}${t.bot ? "" : ` · code ${esc(S.codes.teams[t.id])} · <a href="${esc(joinLink(t.id))}" target="_blank" rel="noopener">join link</a>`}</div>${t.bot ? `<div class="small"><span class="botTag">${esc(botName(t.bot))}</span></div>` : `<div class="small muted">Seats: ${t.joined.map((j) => SEAT_NAMES[j.seat]).join(", ") || "none yet"} · lead ${SEAT_NAMES[t.lead]}</div>`}${t.memos && t.memos.length ? `<div class="small muted">Memos: ${esc(t.memos.join(", "))}</div>` : ""}</td>
+    return `<tr><td><b>${esc(t.name)}</b><div class="small muted">${esc((S.teams.find((x) => x.id === t.id) || {}).companyName || t.company)}${t.bot ? "" : ` · code ${esc(S.codes.teams[t.id])} · <a href="${esc(joinLink(t.id))}" target="_blank" rel="noopener">join link</a>`}</div>${t.bot ? `<div class="small"><span class="botTag">${esc(botName(t.bot))}</span></div>${(S.teams.find((x) => x.id === t.id) || {}).says ? `<div class="small" style="margin-top:4px"><span class="muted">${S.teams.find((x) => x.id === t.id).says.year}:</span> “${esc(S.teams.find((x) => x.id === t.id).says.text)}”</div>` : ""}` : `<div class="small muted">Seats: ${t.joined.map((j) => SEAT_NAMES[j.seat]).join(", ") || "none yet"} · lead ${SEAT_NAMES[t.lead]}</div>`}${t.memos && t.memos.length ? `<div class="small muted">Memos: ${esc(t.memos.join(", "))}</div>` : ""}</td>
       <td>${t.path ? esc(S.names.pathways[wt ? wt.path : t.path]) + " · " + esc(S.names.stances[t.stance]) : "—"}</td>
       <td>${wt ? tok(wt.tokens) : "—"}</td>
       <td>${sub ? esc(sub.cards.map(cardText).join(" · ")) || "—" : "—"}${sub && sub.by === "facilitator" ? ' <span class="small muted">(sent by you)</span>' : ""}</td>

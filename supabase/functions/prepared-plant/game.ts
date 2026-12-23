@@ -9,7 +9,8 @@ import { teamRecap, wallRecap } from "./recap.ts";
 import { finalOf, wallFinal } from "./story.ts";
 import { allianceNote, allyNote, bidNote, leanNote, leanSize, pathwayNote, plantNotes, stanceNote } from "./explain.ts";
 import { type Action, eventOddsMod, type Key, type Policy, type RoundCtx, type Rules, STEPS, type Team, World } from "./engine.ts";
-import { Bot, genesFor, type Level } from "./bots.ts";
+import { Bot, type BotKind, genesFor } from "./bots.ts";
+import { CHARACTER_NAMES, isCharacter, lineFor, publicMoves } from "./characters.ts";
 import { Mulberry32 } from "./prng.ts";
 
 export const YEARS = [2029, 2033, 2037, 2040]; // R1, R2, R3, the reckoning
@@ -119,7 +120,7 @@ export type TeamRow = {
   path: string | null;
   stance: string | null;
   sealed_at: string | null;
-  bot?: Level | null; // a bot table: it seals at create and plays inside the replay
+  bot?: BotKind | null; // a bot table: it seals at create and plays inside the replay
 };
 export type SeatRow = { room_id: string; team_id: string; seat: string; device: string; joined_at: string };
 export type RoundRow = {
@@ -485,6 +486,14 @@ export function wallView(rules: Rules, b: Bundle) {
       movesYear = YEARS[mr - 1];
     }
   }
+  // each character's one line, about the last round fully resolved
+  const said = pr.reckoned || pr.applied === STEPS.length ? pr.round : pr.round - 1, says: Record<string, { year: number; text: string }> = {};
+  if (said >= 1 && teams.some((t) => isCharacter(t.bot))) {
+    const a = replay(rules, b, { round: said, applied: 0, reckoned: false }, false).world!, z = replay(rules, b, { round: said, applied: STEPS.length, reckoned: false }, false).world!;
+    teams.forEach((t, i) => {
+      if (isCharacter(t.bot)) says[t.id] = { year: YEARS[said - 1], text: lineFor(t.bot, publicMoves(a, z, i, said, (j) => teams[j].name, (n) => NEED_SHORT[n].toLowerCase()), said) };
+    });
+  }
   const cropUsers = w ? w.teams.filter((t) => !t.failed && t.crop && w.has_S(t, r) && !rules.companies[t.co].feed_exempt).length : 0;
   return {
     ...header(rules, b, w),
@@ -498,6 +507,8 @@ export function wallView(rules: Rules, b: Bundle) {
       sealed: !!t.sealed_at,
       submitted: !!t.bot || b.submissions.some((s) => s.team_id === t.id && s.round === b.room.round),
       bot: t.bot ?? null,
+      character: isCharacter(t.bot) ? CHARACTER_NAMES[t.bot] : null,
+      says: says[t.id] ?? null,
     })),
     moves,
     movesYear,
