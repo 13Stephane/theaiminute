@@ -60,17 +60,22 @@ const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-
 let codes = store.get("wall.codes"), S = null, err = "", shown = "";
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six"];
 
+let asks = 0, answered = 0; // requests overlap: one older than the last answer shown is ignored
 async function pull() {
   if (!codes) return;
-  const asked = codes;
+  const asked = codes, n = ++asks;
   try {
     const s = await api(codes, "GET", "/api/state");
+    if (n < answered) return;
+    answered = n;
     if (codes !== asked) return; // the wall left this room while the answer was on its way
+    retrying();
     if (s.role !== "wall") { store.del("wall.codes"); codes = null; err = "That is not a room code."; render(); return; }
     if (!err && JSON.stringify(s) === shown) return;
     S = s; err = ""; shown = JSON.stringify(s);
   } catch (e) {
-    if (codes !== asked) return;
+    if (codes !== asked || n < answered) return;
+    if (retrying(e) && S) return; // the wall keeps what it had
     if (e.status === 401) { store.del("wall.codes"); codes = null; err = "That code was not recognised."; }
     else err = e.message;
   }
@@ -78,7 +83,7 @@ async function pull() {
 }
 function enter(ev) { ev.preventDefault(); const c = $("#rc").value.trim(); if (!c) return; codes = { code: c }; store.set("wall.codes", codes); pull(); }
 
-function changeRoom() { store.del("wall.codes"); codes = null; S = null; err = ""; shown = ""; render(); $("#rc").focus(); }
+function changeRoom() { retrying(); store.del("wall.codes"); codes = null; S = null; err = ""; shown = ""; render(); $("#rc").focus(); }
 
 // Two looks over the same state: the harbour (harbour.js) or the plain cards. Kept on this computer.
 let look = store.get("wall.look") === "plain" ? "plain" : "harbour", lit = {}, litRoom = "";

@@ -4,6 +4,7 @@
 
 const BUILD = "pp-0.6"; // raise it with BUILD in supabase/functions/prepared-plant/handler.ts
 const POLL_MS = 3000;
+const WAIT_MS = 8000; // how long a request for the latest state may go unanswered
 const FAM = { build: "var(--build)", learn: "var(--learn)", deal: "var(--deal)", steer: "var(--steer)", pivot: "var(--pivot)" };
 const SEAT_NAMES = { tech: "Technology", ops: "Operations", market: "Market and policy", finance: "Finance" };
 const COMP_NAMES = { P: "Product", S: "Plant", A: "Approval", C: "Channel" };
@@ -17,22 +18,31 @@ const store = {
 };
 
 // codes: {code, team?}
+// Only a request for the latest state has a time limit: asking again is
+// harmless. What a player sends has none, because it may have arrived. Nor has
+// the debrief, which replays the whole game.
 async function api(codes, method, path, body) {
-  let r;
+  let r, late = false;
+  const stop = new AbortController();
+  const timer = method === "GET" && /^\/api\/(state|rooms)\b/.test(path) ? setTimeout(() => { late = true; stop.abort(); }, WAIT_MS) : 0;
+  const failed = () => {
+    clearTimeout(timer);
+    const e = new Error(late ? "No answer from the game server. Retrying." : "You are offline. Retrying.");
+    e.code = "network";
+    return e;
+  };
   try {
     r = await fetch(API_URL.replace(/\/+$/, "") + path, {
       method,
       headers: { "content-type": "application/json", "x-code": codes.code || "", "x-team": codes.team || "" },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
+      signal: stop.signal,
     });
-  } catch {
-    const e = new Error("You are offline. Retrying.");
-    e.code = "network";
-    throw e;
-  }
+  } catch { throw failed(); }
   let j = null;
-  try { j = await r.json(); } catch { /* empty */ }
+  try { j = await r.json(); } catch { if (late) throw failed(); /* else empty */ }
+  clearTimeout(timer);
   if (!r.ok) {
     const e = new Error((j && j.error) || "HTTP " + r.status);
     e.status = r.status;
@@ -40,6 +50,22 @@ async function api(codes, method, path, body) {
     throw e;
   }
   return j;
+}
+
+// A bar at the top of the screen while the latest state cannot be fetched: call
+// it with the error, and with nothing once an answer has come. True if it shows.
+function retrying(e) {
+  const on = !!e && e.code === "network";
+  let bar = $("#retrying");
+  if (on && !bar) {
+    bar = document.createElement("div");
+    bar.id = "retrying";
+    bar.setAttribute("role", "status");
+    bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99;padding:10px 16px;background:#7a2318;color:#fff;font:600 16px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none";
+    document.body.append(bar);
+  }
+  if (bar) { bar.hidden = !on; if (on && bar.textContent !== e.message) bar.textContent = e.message; }
+  return on;
 }
 
 // Polls while the page is visible; fn returns a promise.
