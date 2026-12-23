@@ -8,17 +8,20 @@
 const app = $("#app"), KEY = "after.facilitator";
 let code = "", D = null;
 try { code = sessionStorage.getItem(KEY) || ""; } catch { /* private mode */ }
+// The Prepared Plant's console, on this same site, keeps the same code: whoever is signed in there is signed in here.
+let borrowed = false;
+if (!code) try { code = JSON.parse(localStorage.getItem("pp.console.codes"))?.code || ""; borrowed = !!code; } catch { /* not signed in there */ }
 const call = (method, path, body) => api({ "x-code": code }, method, path, body);
 const link = (s) => new URL("./", location.href).href + "#" + s.code;
 const plus = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
 
 function signIn(message = "") {
   app.innerHTML = `<h1>After the game</h1><form><label for="fc">Facilitator code</label><input id="fc" type="password" autocomplete="off"><p id="err" class="err" role="alert">${esc(message)}</p><div class="row"><button>Open</button></div></form>`;
-  $("form").onsubmit = (e) => { e.preventDefault(); code = $("#fc").value.trim(); load(); };
+  $("form").onsubmit = (e) => { e.preventDefault(); code = $("#fc").value.trim(); borrowed = false; load(); };
 }
 async function load() {
   if (!code) return signIn();
-  try { D = await call("GET", "/api/sessions"); } catch (e) { return signIn(e.status === 401 || e.status === 404 ? "That code was not recognised." : e.message); }
+  try { D = await call("GET", "/api/sessions"); } catch (e) { return signIn(e.status !== 401 && e.status !== 404 ? e.message : borrowed ? "" : "That code was not recognised."); }
   if (!D.sessions) return signIn("That code was not recognised."); // a session code opens no facilitator page
   try { sessionStorage.setItem(KEY, code); } catch { /* private mode */ }
   home();
