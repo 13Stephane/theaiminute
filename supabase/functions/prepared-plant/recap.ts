@@ -12,7 +12,7 @@
 // resolved the card.
 
 import { type Key, req, type Rules, STEPS, type Team, World } from "./engine.ts";
-import { type Bundle, type Card, COMP_NAMES, NEED_SHORT, num, type Progress, replay, SOURCE_NAMES, type TeamRow, YEARS } from "./game.ts";
+import { type Bundle, type Card, COMP_NAMES, NEED_SHORT, num, type Progress, replay, SOURCE_NAMES, teamLabel, type TeamRow, YEARS } from "./game.ts";
 
 export type Outcome = { label: string; ok: boolean; text: string; tokens: number };
 export type TeamRecap = { year: number; needs: string[]; start: number; end: number; actions: Outcome[]; other: { label: string; tokens: number }[]; notes: string[] };
@@ -78,7 +78,7 @@ export function teamRecap(rules: Rules, b: Bundle, i: number, round: number): Te
   function outcome(c: Card): Outcome {
     const k = c.target as Key, isBoard = !!c.target && c.target in COMP_NAMES;
     const j = c.card === "Ally" && !isBoard ? teams.findIndex((x: TeamRow) => x.id === c.target) : -1;
-    const label = cardLabel(c, j);
+    const label = cardLabel(c, j >= 0 ? teamLabel(teams[j]) : null);
     const no = (text: string): Outcome => ({ label, ok: false, text, tokens: 0 });
     const yes = (text: string, tokens = 0): Outcome => ({ label, ok: true, text, tokens });
     if (seen.has(c.card)) return no("Only the first card of a kind counts in a round.");
@@ -118,13 +118,13 @@ export function teamRecap(rules: Rules, b: Bundle, i: number, round: number): Te
           if (got.hit) return yes(`A board partner now covers your ${low(COMP_NAMES[k])}, for a cut of what you earn.`, got.tokens);
           return no(y.comp[k] !== null ? "You already had one." : SHORT_OF_TOKENS);
         }
-        const { w0, y, x } = around("alliances"), who = teams[j]?.name ?? "that team";
+        const { w0, y, x } = around("alliances"), who = teams[j] ? teamLabel(teams[j]) : "that team";
         if (y.ally === j) return yes(`You and ${who} are allied and share payouts.`);
         if (x.ally !== null || y.ally !== null) return no("You already had an ally.");
         if (y.corp) return no("Corporate money rules out an alliance.");
         const o = w0.teams[j];
         if (o?.ally !== null || o?.corp) return no(`${who} was not free to ally.`);
-        return no(`${who} did not agree to it this round.`);
+        return no(`${who} did not accept your offer this round. It cost you no tokens.`);
       }
       case "Bid": {
         const n = c.target!, { w0, x, y } = around("bids"), got = take("bid");
@@ -167,6 +167,23 @@ export function teamRecap(rules: Rules, b: Bundle, i: number, round: number): Te
     return no("It had no effect.");
   }
 
+  // both sides of an alliance that came to nothing: an accept nobody met, and an offer not accepted
+  function allyNotes(): string[] {
+    const { w0, x, y } = around("alliances");
+    if (x.ally !== null) return [];
+    if (y.ally !== null) return y.log[round - 1].includes("AlliedWith") ? [`${teamLabel(teams[y.ally])} offered an alliance and you had accepted: you are now allied.`] : [];
+    const willing = b.submissions.find((s) => s.team_id === me.id && s.round === round)?.allies ?? [];
+    const ctxOffers = teams.filter((_, j) => j !== i && w0.teams[j].log[round - 1].includes(`Ally(${i})`)).map((o) => o.id);
+    const out: string[] = [];
+    for (const o of teams) {
+      if (o.id === me.id) continue;
+      if (willing.includes(o.id) && !ctxOffers.includes(o.id)) out.push(`You were ready to accept an offer from ${teamLabel(o)}, but it made none this round.`);
+      else if (!willing.includes(o.id) && ctxOffers.includes(o.id)) out.push(`${teamLabel(o)} offered you an alliance. You had not marked it as accepted, so nothing happened.`);
+      else if (willing.includes(o.id) && ctxOffers.includes(o.id)) out.push(`${teamLabel(o)} offered you an alliance and you had accepted, but one of you was no longer free to ally.`);
+    }
+    return out;
+  }
+
   // the rest of the money, in the order it moved, one line per reason
   const other: { label: string; tokens: number }[] = [];
   for (const x of rows) {
@@ -175,7 +192,7 @@ export function teamRecap(rules: Rules, b: Bundle, i: number, round: number): Te
     if (had) had.tokens = num(had.tokens + x[3]);
     else other.push({ label, tokens: num(x[3]) });
   }
-  return { year: YEARS[round - 1], needs: [...t.needs], start: num(at(0).teams[i].tokens), end: num(t.tokens), actions, other: other.filter((o) => o.tokens !== 0), notes: notes(at(STEPS.indexOf("shocks") + 1), z, t, round, at(0).teams[i]) };
+  return { year: YEARS[round - 1], needs: [...t.needs], start: num(at(0).teams[i].tokens), end: num(t.tokens), actions, other: other.filter((o) => o.tokens !== 0), notes: [...allyNotes(), ...notes(at(STEPS.indexOf("shocks") + 1), z, t, round, at(0).teams[i])] };
 }
 
 // What a player would otherwise have to work out: why a need of theirs landed
@@ -197,12 +214,12 @@ function notes(w: World, z: World, t: Team, round: number, before: Team): string
   return out;
 }
 
-function cardLabel(c: Card, ally: number): string {
+function cardLabel(c: Card, ally: string | null): string {
   const t = c.target;
   if (c.card === "Position") return t === "retire" ? "Retire a legacy unit" : `Raise: ${t === "vc" ? "VC" : low(SOURCE_NAMES[t ?? ""] ?? "money")}`;
   if (c.card === "Market") return `Make the ${low(need(t ?? ""))} market`;
   if (c.card === "Bid") return `Bid ${c.amount} for ${low(need(t ?? ""))}`;
-  if (c.card === "Ally") return ally >= 0 ? "Ally with another team" : `Ally with a board partner: ${low(COMP_NAMES[t as Key] ?? "")}`;
+  if (c.card === "Ally") return ally ? `Ally with ${ally}` : `Ally with a board partner: ${low(COMP_NAMES[t as Key] ?? "")}`;
   if (c.card === "Build" || c.card === "Rent") return `${c.card}: ${low(COMP_NAMES[t as Key] ?? "")}`;
   return c.card;
 }
