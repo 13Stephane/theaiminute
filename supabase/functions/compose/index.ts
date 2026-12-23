@@ -2,7 +2,7 @@
 // verification on (the default); logic.ts then insists on an editor.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { handleCompose, mistralCaller } from "./logic.ts";
+import { handleCompose, mistralCaller, serverKey } from "./logic.ts";
 
 const env = (k: string) => {
   const v = Deno.env.get(k);
@@ -10,7 +10,7 @@ const env = (k: string) => {
   return v;
 };
 
-const sb = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+const sb = createClient(env("SUPABASE_URL"), serverKey((k) => Deno.env.get(k)), { auth: { persistSession: false } });
 
 const deps = {
   editorForToken: async (token: string) => {

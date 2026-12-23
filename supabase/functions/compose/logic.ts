@@ -8,6 +8,18 @@ export const MISTRAL_MODEL = "mistral-small-latest"; // as the editor used befor
 export const MAX_TOKENS = 1000;
 const MAX_SYSTEM = 8000, MAX_USER = 4000;
 
+// The key for the database: the project's new secret key when there is one (Supabase
+// provides them as a JSON object, by name), else the legacy service-role key.
+export function serverKey(get: (name: string) => string | undefined): string {
+  let keys: Record<string, string> = {};
+  try {
+    keys = JSON.parse(get("SUPABASE_SECRET_KEYS") || "{}") ?? {};
+  } catch { /* unreadable: use the legacy key */ }
+  const key = keys.default || Object.values(keys)[0] || get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!key) throw new Error("no Supabase server key");
+  return key;
+}
+
 export interface ComposeDeps {
   // The signed-in editor's email for this bearer token, or null.
   editorForToken: (token: string) => Promise<string | null>;

@@ -1,6 +1,6 @@
 // deno test tests/compose_test.ts
 import { assertEquals } from "jsr:@std/assert@1";
-import { handleCompose, MAX_TOKENS, MISTRAL_MODEL, mistralCaller } from "../supabase/functions/compose/logic.ts";
+import { handleCompose, MAX_TOKENS, MISTRAL_MODEL, mistralCaller, serverKey } from "../supabase/functions/compose/logic.ts";
 
 const ORIGIN = "https://www.theaiminute.blog";
 const calls: [string, string][] = [];
@@ -54,4 +54,12 @@ Deno.test("the Mistral call uses the server's model, limit and key", async () =>
   }) as typeof fetch;
   assertEquals(await mistralCaller("server-secret", fake)("sys", "usr"), "hello");
   assertEquals([sent.model, sent.max_tokens, auth], [MISTRAL_MODEL, MAX_TOKENS, "Bearer server-secret"]);
+});
+
+Deno.test("the server key: a new secret key first, the legacy one otherwise", () => {
+  const from = (env: Record<string, string>) => serverKey((k) => env[k]);
+  assertEquals(from({ SUPABASE_SECRET_KEYS: '{"other":"b","default":"a"}', SUPABASE_SERVICE_ROLE_KEY: "old" }), "a");
+  assertEquals(from({ SUPABASE_SECRET_KEYS: '{"other":"b"}', SUPABASE_SERVICE_ROLE_KEY: "old" }), "b");
+  for (const none of ["", "{}", "not json"]) assertEquals(from({ SUPABASE_SECRET_KEYS: none, SUPABASE_SERVICE_ROLE_KEY: "old" }), "old");
+  assertEquals(from({ SUPABASE_SERVICE_ROLE_KEY: "old" }), "old");
 });

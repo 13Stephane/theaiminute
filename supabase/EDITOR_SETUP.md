@@ -48,7 +48,7 @@ Do the steps **in this order**. The old editor keeps working until step 6, becau
 | Key | Where | What it needs before the legacy keys go |
 |---|---|---|
 | anon | `config.js` (loaded by the June and AIM26 course pages), `index.html`, `editor.html`, `admin/index.html` | The publishable key. Requests that send the anon key as `Authorization: Bearer` must send it in `apikey` only: a publishable key is not a JWT. |
-| service role | the functions `ai`, `admin`, `six-moves`, `prepared-plant`, `constellation`, `compose`, through `SUPABASE_SERVICE_ROLE_KEY` | Read the secret key from `SUPABASE_SECRET_KEYS` instead, then redeploy. |
+| service role | the functions `ai`, `admin`, `six-moves`, `prepared-plant`, `constellation`, through `SUPABASE_SERVICE_ROLE_KEY` | Read the secret key from `SUPABASE_SECRET_KEYS` instead, then redeploy. `compose` already does, and falls back to the old one. |
 | both | `course_place` (source not in this repository) | Read the secret key as above, and stop forwarding the caller's anon key as `Authorization: Bearer`. |
 | not known | live-room, in the same project; its source is not in this repository | Check in the dashboard. |
 
