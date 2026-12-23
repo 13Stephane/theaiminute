@@ -580,13 +580,14 @@ function movesView() {
     <div class="card small" style="line-height:1.6">${S.moves.map(esc).join("<br>")}</div></div>`;
 }
 
+let atResult = false; // the 2040 result has been brought to the top of the screen, once
 function render() {
   stale = false;
   const app = $("#app");
   if (!codes) { app.innerHTML = codeView(); return; }
   if (!S) { app.innerHTML = `<div class="sec" style="padding-top:48px">${err ? `<p class="err">${esc(err)}</p>` : "Connecting…"}</div>`; return; }
   lastJSON = JSON.stringify(S);
-  if (!seat || !me().seats.includes(seat)) { app.innerHTML = seatView(); return; }
+  if (!seat || !me().seats.includes(seat)) { atResult = false; app.innerHTML = seatView(); return; }
   if (!restored && stateSeat === seat) restoreLocal();
   const ph = S.room.phase;
   const lockLeft = ph === "plan" ? left(S.deadline) : null;
@@ -608,6 +609,12 @@ function render() {
   }
   app.innerHTML = body + (err ? `<div class="sec"><p class="err">${esc(err)}</p></div>` : "") +
     `<div class="foot"><button onclick="act.changeSeat()">Change seat</button><button onclick="signOut('')">Leave</button></div><div class="stamp">Build ${BUILD}</div>`;
+  if (ph !== "done") atResult = false;
+  else if (!atResult) {
+    atResult = true;
+    history.scrollRestoration = "manual"; // a reload starts at the result too
+    scrollTo({ top: 0, behavior: "instant" });
+  }
 }
 
 setInterval(() => { const p = $(".pauseLeft"); if (p && S && S.pause) p.textContent = pauseLeft(S.pause); const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline) + " to lock"; }, 1000);
