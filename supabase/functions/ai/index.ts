@@ -4,6 +4,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk@0.131.0";
 import { handle } from "./gate.ts";
 import { supabaseStore } from "./store.ts";
+import { serverKey } from "../_shared/keys.ts";
 
 const anthropic = new Anthropic({
   apiKey: Deno.env.get("ANTHROPIC_API_KEY"),
@@ -11,7 +12,7 @@ const anthropic = new Anthropic({
   maxRetries: 1,
 });
 
-const store = supabaseStore(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const store = supabaseStore(Deno.env.get("SUPABASE_URL")!, serverKey()!);
 
 Deno.serve((req) =>
   handle(req, {

@@ -3,3 +3,6 @@
 supabase/.temp/
 
 .env.six-moves
+
+# Local keys for running the functions on this computer
+.dev.vars*

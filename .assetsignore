@@ -7,3 +7,4 @@ README.md
 .gitignore
 .assetsignore
 games
+wrangler.jsonc
