@@ -141,7 +141,7 @@ export function debrief(rules: Rules, b: Bundle, runs = RUNS) {
     name: t.name,
     rounds: [1, 2, 3].map((r) => {
       const dealt = b.memos.filter((m) => m.team_id === t.id && m.round === r)
-        .flatMap((m) => m.facts.map((f) => ({ id: f.id, text: f.text, key: !!f.key, seat: m.seat })));
+        .flatMap((m) => m.facts.map((f) => ({ id: f.id, text: f.text, key: !!f.key })));
       const used = new Set(est(t.id, r, "team")?.facts ?? []);
       const untouched = dealt.filter((f) => !used.has(f.id));
       return {
@@ -150,7 +150,7 @@ export function debrief(rules: Rules, b: Bundle, runs = RUNS) {
         available: dealt.length,
         used: dealt.filter((f) => used.has(f.id)).length,
         ticked: !!est(t.id, r, "team"),
-        untouched,
+        untouched: untouched.map(({ text, key }) => ({ text, key })), // never whose memo it was: that points to a person
         keyMissed: untouched.filter((f) => f.key).length,
       };
     }),
