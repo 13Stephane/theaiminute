@@ -50,6 +50,7 @@ import {
   leadFor,
   type LogRow,
   type Override,
+  debriefOpened,
   progressOf,
   replay,
   type RoomRow,
@@ -307,11 +308,14 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       onlyF();
       if (room.phase !== "done") fail(409, "The debrief opens after the 2040 reckoning.");
       const runs = Math.max(0, Math.min(RUNS, Number(url.searchParams.get("runs") ?? RUNS) || 0));
+      // the phones' replay opens now; if this can't be recorded the debrief still opens, and the next opening tries again
+      if (!debriefOpened(b)) await log(db, room.id, now, "facilitator", "debrief", {}).catch((e) => console.error("prepared-plant:", e));
       return reply(debrief(RULES, withBots(RULES, b), runs));
     }
     if (route === "GET /api/replay") {
       if (who.role === "wall") fail(403, "The wall cannot do this.");
       if (room.phase !== "done") fail(409, "The replay opens after the 2040 reckoning.");
+      if (!isF && !debriefOpened(b)) fail(409, "Your replay opens with the debrief.");
       const all = commentary(RULES, withBots(RULES, b), CHANCE_RUNS, who.role === "team" ? who.team : undefined);
       return reply({ role: isF ? "facilitator" : "team", ...all });
     }

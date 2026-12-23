@@ -75,7 +75,7 @@ async function load() {
     who = D.game ? "" : D.teams[0].id;
     err = "";
   } catch (e) {
-    err = e.status === 409 ? "The replay opens after the 2040 reckoning." : e.message;
+    err = e.message;
     if (!mine && (e.status === 401 || e.status === 403)) { store.del("console.codes"); codes = null; }
   }
   render();

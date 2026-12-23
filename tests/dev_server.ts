@@ -151,6 +151,7 @@ Deno.serve({ port: PORT, hostname: "127.0.0.1" }, async (req) => {
           plantDb.tables[t].push({ ...row, ...(t === "rooms" ? { id, name: "Golden game " + no } : { room_id: id }) });
         }
       }
+      plantDb.nextId = Math.max(plantDb.nextId, ...plantDb.tables.events_log.map((e) => Number(e.id) + 1));
       for (const team of plantDb.tables.teams.filter((t) => t.room_id === id)) {
         const seats = team.size === 3 ? ["tech", "ops", "market"] : ["tech", "ops", "market", "finance"];
         for (const r of [1, 2, 3]) {
