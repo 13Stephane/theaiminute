@@ -4,12 +4,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@0.131.0";
 import { handleAdmin } from "./handler.ts";
+import { serverKey } from "../_shared/keys.ts";
 import type { LensDb } from "./lenses.ts";
 import type { DraftModel } from "../constellation/reader.ts";
 import type { Attempt } from "../constellation/pricing.ts";
 import { SCHEMA as SNAPSHOT_SCHEMA, type Snapshot } from "../constellation/snapshot.ts";
 
-const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+const db = createClient(Deno.env.get("SUPABASE_URL")!, serverKey()!, {
   auth: { persistSession: false },
 });
 const must = <T>(r: { data: T; error: unknown }) => {
