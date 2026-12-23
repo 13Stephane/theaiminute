@@ -570,7 +570,8 @@ function finalView() {
     ${line("End of 2037", tok(before), true)}
     ${f.lines.map((o) => line(o.label, signed(o.tokens))).join("")}
     ${line("What you started with", signed(-f.start))}
-    ${line("Value created", tok(f.value), true)}</div></div>`;
+    ${line("Value created", tok(f.value), true)}
+    <a class="btn primary" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="replay.html?${new URLSearchParams([...new URLSearchParams(location.search)].filter(([k]) => k !== "as").concat([["as", "team"]]))}">Replay your game</a></div></div>`;
 }
 
 function pauseView() {

@@ -277,7 +277,8 @@ export type Replay = { world: World | null; ctx: RoundCtx | null; snapshots: Sna
 // Seed + seals + submissions + overrides, played up to `upto`. Returns the
 // world, the current round's context, and a snapshot after every step of the
 // last round played.
-export function replay(rules: Rules, b: Bundle, upto: Progress, keep = true): Replay {
+// `fresh` throws new dice from the start of round `from`: what came before stays.
+export function replay(rules: Rules, b: Bundle, upto: Progress, keep = true, fresh?: { from: number; seed: number }): Replay {
   if (upto.round < 1) return { world: null, ctx: null, snapshots: [] };
   const teams = [...b.teams].sort((x, y) => x.ord - y.ord);
   const ids = teams.map((t) => t.id);
@@ -303,6 +304,7 @@ export function replay(rules: Rules, b: Bundle, upto: Progress, keep = true): Re
   let ctx: RoundCtx | null = null, snapshots: Snapshot[] = [];
   for (let r = 1; r <= Math.min(3, upto.round); r++) {
     w.round = r;
+    if (fresh && fresh.from === r) w.rng = new Mulberry32(fresh.seed);
     pols.forEach((p) => {
       if (p instanceof LivePolicy) p.round = r;
     });
