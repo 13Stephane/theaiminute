@@ -1,5 +1,5 @@
 // editor.html in Chromium, served at its real address with Supabase stubbed:
-// sign-in by email link, editor-only access, and no key but the anon key.
+// sign-in by email link, editor-only access, and no key but the public one.
 //   npm install --no-save playwright && npx playwright install chromium
 //   node tests/editor_e2e.mjs
 import { readFileSync } from "node:fs";
@@ -23,7 +23,8 @@ const role = (jwt) => { try { return JSON.parse(Buffer.from(jwt.split(".")[1], "
 
 // The page source itself.
 const jwts = html.match(/eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/g) || [];
-check("page holds no service-role key", jwts.every((j) => role(j) === "anon") && jwts.length === 1, jwts.map(role).join(","));
+const publicKeys = html.match(/sb_publishable_[\w-]+/g) || [];
+check("page holds one public key, no secret or legacy key", publicKeys.length === 1 && jwts.length === 0 && !/sb_secret_/.test(html), jwts.map(role).join(","));
 check("page holds no Mistral key or passwords", !/api\.mistral\.ai|Bearer [A-Za-z0-9]{32}\b|changeme-|PASSWORDS/.test(html));
 
 const STUB = `window.supabase={createClient:()=>({auth:{
@@ -105,9 +106,9 @@ async function open(session) {
   check("saving a post writes as the editor", !!save && JSON.parse(save.body).author === "hanne", save && save.body.slice(0, 80));
 
   const sent = seen.filter((s) => s.method !== "OPTIONS");
-  check("every request carries the anon key and the editor's own token",
-    sent.length >= 4 && sent.every((s) => role(s.headers.apikey) === "anon" && s.headers.authorization === "Bearer tok-hanne"),
-    sent.map((s) => `${s.method} ${s.url.replace(SB, "")} ${role(s.headers.apikey)} ${s.headers.authorization}`).join(" | "));
+  check("every request carries the public key and the editor's own token",
+    sent.length >= 4 && sent.every((s) => s.headers.apikey === publicKeys[0] && s.headers.authorization === "Bearer tok-hanne"),
+    sent.map((s) => `${s.method} ${s.url.replace(SB, "")} ${s.headers.apikey === publicKeys[0]} ${s.headers.authorization}`).join(" | "));
   check("nothing goes to Mistral from the browser", !seen.some((s) => s.url.includes("mistral")));
 
   await page.click("text=Log out");

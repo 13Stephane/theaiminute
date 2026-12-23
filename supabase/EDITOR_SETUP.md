@@ -2,7 +2,7 @@
 
 `editor.html` no longer carries the Supabase service-role key, the Mistral key or the placeholder passwords. Editors sign in with an emailed link; the database decides what they may do (`migrations/20261230120000_editor_access.sql`); the AI Composer calls Mistral through the `compose` edge function, which holds the key.
 
-Do the steps **in this order**. The old editor keeps working until step 6, because the service-role key ignores the new rules. **Merging does not end the leak:** both keys stay in this public repository's history until steps 1 and 8 retire them.
+Do steps 1 to 7 **in this order**; step 8 can go ahead of steps 2 to 7. The old editor keeps working until step 6, because the service-role key ignores the new rules, unless step 8 switches that key off first. **Merging does not end the leak:** both keys stay in this public repository's history until steps 1 and 8 retire them.
 
 1. **Replace the Mistral key.** Create a new key in the Mistral console, run `supabase secrets set MISTRAL_API_KEY=...`, then revoke the old one.
    *Breaks:* the live editor's Composer, until step 6. `course_place` reads the same secret and moves to the new key.
@@ -35,21 +35,24 @@ Do the steps **in this order**. The old editor keeps working until step 6, becau
 6. **Merge the pull request.** Cloudflare publishes the new editor.
    *Breaks:* the old passwords. Reload any open editor tab.
 7. **Check the live site.** Sign in at `/editor` with each address, save a draft, upload an image, run the Composer. Then open `/` in a private window: published posts show, the draft does not.
-8. **Retire the Supabase keys. This needs a code change first.** Supabase cannot replace the service-role key alone: switching it off also switches off the anon key. In order:
-   1. Create a publishable and a secret key in *Project Settings → API keys*.
-   2. Move everything in the table below to them, deploy, and check it.
-   3. Disable the legacy keys. This can be undone, but undoing it brings the leaked key back to life.
+8. **Retire the Supabase keys.** This does not wait for steps 2 to 7. It waits only for the switch to the new keys (branch `keys/new-supabase-keys`, and `course_place`). Supabase cannot replace the service-role key alone: switching it off also switches off the anon key. In order:
+   1. Deploy the switch: the functions and `course_place` first, then the pages. Check the blog, `/admin/`, a course page and a game.
+   2. Check in the dashboard that nothing else, live-room included, still uses the legacy keys.
+   3. Disable the legacy keys in *Project Settings → API keys*. This can be undone, but undoing it brings the leaked key back to life.
+      *Breaks:* the old editor, completely, until steps 2 to 6 are done. If they already are, nothing.
    4. In the JWT signing keys settings, migrate and rotate, wait at least 1 hour 15 minutes, then revoke the legacy JWT secret. The leaked key is signed with that secret, so disabling the legacy keys is not the end of it.
 
    Supabase's own guide: <https://supabase.com/docs/guides/security/rotate-leaked-api-keys>.
 
-## What uses the current Supabase keys
+## What uses the Supabase keys
 
-| Key | Where | What it needs before the legacy keys go |
+| Key | Where | State |
 |---|---|---|
-| anon | `config.js` (loaded by the June and AIM26 course pages), `index.html`, `editor.html`, `admin/index.html` | The publishable key. Requests that send the anon key as `Authorization: Bearer` must send it in `apikey` only: a publishable key is not a JWT. |
-| service role | the functions `ai`, `admin`, `six-moves`, `prepared-plant`, `constellation`, through `SUPABASE_SERVICE_ROLE_KEY` | Read the secret key from `SUPABASE_SECRET_KEYS` instead, then redeploy. `compose` already does, and falls back to the old one. |
-| both | `course_place` (source not in this repository) | Read the secret key as above, and stop forwarding the caller's anon key as `Authorization: Bearer`. |
+| publishable | `editor.html` | On this branch. |
+| publishable | `config.js` (loaded by the June and AIM26 course pages), `index.html`, `admin/index.html` | On `keys/new-supabase-keys`. The headers stay as they are: on 23 December 2026 the blog's own read worked on the live project with this key in `apikey`, with and without the same value as `Authorization: Bearer`. |
+| secret | `compose` | On this branch: reads `SUPABASE_SECRET_KEYS`, else the legacy key. |
+| secret | the functions `ai`, `admin`, `six-moves`, `prepared-plant`, `constellation` | On `keys/new-supabase-keys`. |
+| secret | `course_place` | Patched in the private course repository. |
 | not known | live-room, in the same project; its source is not in this repository | Check in the dashboard. |
 
 The artifact, game and Constellation pages call edge functions without a Supabase key. They depend only on the functions.

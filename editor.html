@@ -418,9 +418,9 @@
   /* ══ CONFIG ══ */
   // Editors sign in by email link (Supabase Auth). What a signed-in editor may
   // do is decided by row-level security (supabase/migrations/20261230120000_editor_access.sql);
-  // this page holds only the public anon key.
+  // this page holds only the project's public (publishable) key.
   const SUPABASE_URL  = 'https://kcobpakjfluuyfzswtoq.supabase.co';
-  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtjb2JwYWtqZmx1dXlmenN3dG9xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc0MTEyMTgsImV4cCI6MjA5Mjk4NzIxOH0.qSlZOSGMtfBWfNlrJrO-SWLRumLFZb0qVkZPWh1dRWM';
+  const SUPABASE_ANON = 'sb_publishable_hl7L4oNbvCgKCJZpKrQ-aw_9Q02_Mox';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
   const SITE_URL         = 'https://theaiminute.blog';
 
