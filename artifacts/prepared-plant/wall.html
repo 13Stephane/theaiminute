@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="pp.css">
+<link rel="stylesheet" href="harbour.css">
 <style>
 html,body{height:100%;overflow:hidden}
 #fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--cream)}
@@ -49,10 +50,12 @@ html,body{height:100%;overflow:hidden}
 </head>
 <body>
 <div id="app"></div>
+<div id="print" aria-hidden="true"></div>
 <script>
 const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-plant";
 </script>
 <script src="pp.js"></script>
+<script src="harbour.js"></script>
 <script>
 let codes = store.get("wall.codes"), S = null, err = "", shown = "";
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six"];
@@ -81,6 +84,10 @@ async function pull() {
 function enter(ev) { ev.preventDefault(); const c = $("#rc").value.trim(); if (!c) return; codes = { code: c }; store.set("wall.codes", codes); pull(); }
 
 function changeRoom() { retrying(); store.del("wall.codes"); codes = null; S = null; err = ""; shown = ""; render(); $("#rc").focus(); }
+
+// Two looks over the same state: the harbour (harbour.js) or the plain cards. Kept on this computer.
+let look = store.get("wall.look") === "plain" ? "plain" : "harbour", lit = {}, litRoom = "";
+function setLook(v) { look = v; store.set("wall.look", v); render(); }
 
 function needCard(n) {
   if (n.landed) {
@@ -135,7 +142,7 @@ function stageView() {
         <div style="display:flex;flex-direction:column;gap:12px"><span class="h">Rental slots taken</span>
           <span class="m">Plant ${S.rentals.S.used} of ${S.rentals.S.slots} · Channel ${S.rentals.C.used} of ${S.rentals.C.slots}</span></div>
       </div></div>`}
-    <div class="room"><span class="nm">${esc(r.name)}</span><span style="flex:none">Room code <b>${esc(codes.code.toUpperCase())}</b></span><button type="button" onclick="changeRoom()">Change room</button></div>
+    <div class="room"><span class="nm">${esc(r.name)}</span><span style="flex:none">Room code <b>${esc(codes.code.toUpperCase())}</b></span><span class="acts"><button type="button" onclick="setLook('harbour')">Harbour look</button><button type="button" onclick="changeRoom()">Change room</button></span></div>
   </div></div>`;
 }
 
@@ -149,14 +156,18 @@ window.addEventListener("resize", fit);
 
 function render() {
   const app = $("#app");
+  $("#print").innerHTML = codes && S && S.final ? harbourPrint() : "";
   if (!codes || !S) {
     app.innerHTML = `<div class="gate"><h1 class="serif" style="font-size:30px">The Prepared Plant · wall</h1>
       ${codes ? "<p>Connecting…</p>" : `<form onsubmit="enter(event)" style="display:flex;flex-direction:column;gap:12px"><label class="field"><span>Room code</span><input id="rc" autocomplete="off" autocapitalize="characters"></label><button class="btn primary">Show the wall</button></form>`}
       ${err ? `<p class="err">${esc(err)}</p>` : ""}</div>`;
     return;
   }
-  app.innerHTML = stageView();
+  if (litRoom !== S.room.id) { lit = {}; litRoom = S.room.id; }
+  app.innerHTML = look === "harbour" ? harbourView(lit) : stageView();
+  lit = Object.fromEntries(S.needs.map((n) => [n.id, hbLit(n)]));
   fit();
+  if (look === "harbour") { harbourFit(app); harbourLight(app); }
 }
 setInterval(() => { const p = $(".pauseLeft"); if (p && S && S.pause) p.textContent = pauseLeft(S.pause); const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline); }, 1000);
 render();

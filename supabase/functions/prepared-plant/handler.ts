@@ -9,7 +9,7 @@
 // GET  /api/debrief?room=<id>[&runs=n] facilitator, after the reckoning
 // POST /api/room/create                facilitator {name, seed?, plan_minutes?, fix_paths?, teams:[{id,name,company,size,bot?}]}
 //                                      fix_paths: teams choose only among pathways on which every seat has a memo
-//                                      bot: "novice" | "solid" | "strong" makes a bot table: it seals at once and plays itself
+//                                      bot: "novice" | "solid" | "strong" or a character (characters.ts) makes a bot table: it seals at once and plays itself
 // POST /api/room/join                  team {seat, device}
 // POST /api/team/seal                  team {path, stance}, in setup only
 // POST /api/round/open                 facilitator {room}: the next round's Plan starts
@@ -62,7 +62,8 @@ import {
   wallView,
   withBots,
 } from "./game.ts";
-import { genesFor, type Level, LEVELS } from "./bots.ts";
+import { type BotKind, genesFor, LEVELS } from "./bots.ts";
+import { CHARACTERS } from "./characters.ts";
 import RULES_JSON from "./rules.json" with { type: "json" };
 import { dealTeam, memoPaths } from "./memos.ts";
 import { debrief, RUNS } from "./debrief.ts";
@@ -258,7 +259,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         if (!t || !ID_RE.test(String(t.id)) || ids.has(t.id)) fail(400, "Each team needs its own id: lowercase letters, digits and dashes.");
         if (!(t.company in RULES.companies) || cos.has(t.company)) fail(400, "Each team needs its own company from the rules.");
         if (t.size !== 3 && t.size !== 4) fail(400, "A team has three or four players.");
-        if (t.bot != null && !(LEVELS as readonly string[]).includes(t.bot)) fail(400, "A bot is novice, solid or strong.");
+        if (t.bot != null && !([...LEVELS, ...CHARACTERS] as string[]).includes(t.bot)) fail(400, "A bot is novice, solid, strong or one of the characters.");
         ids.add(t.id);
         cos.add(t.company);
       }
@@ -275,7 +276,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         const paths = memoPaths(RULES, t.company);
         if (body.fix_paths === true && paths.length < RULES.companies[t.company].nat.length) row.paths = paths;
         if (t.bot) {
-          const g = genesFor(RULES, t.company, t.bot as Level, seed, ord);
+          const g = genesFor(RULES, t.company, t.bot as BotKind, seed, ord);
           Object.assign(row, { bot: t.bot, path: !row.paths || row.paths.includes(g.path) ? g.path : row.paths[0], stance: g.stance, sealed_at: now });
         }
         await db.insert("teams", row);

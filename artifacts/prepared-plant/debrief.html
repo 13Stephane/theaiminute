@@ -48,7 +48,7 @@ const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-
 const qs = new URLSearchParams(location.search);
 let codes = store.get("console.codes"), roomId = qs.get("room") || store.get("console.room"), D = null, err = "", part = 0;
 const PARTS = ["Round by round", "Odds and outcome", "Calibration", "What reached the lead", "How each lead ran it", "Money"];
-const BOT = { novice: "bot, novice", solid: "bot, solid", strong: "bot, strong" };
+const BOT = { novice: "bot, novice", solid: "bot, solid", strong: "bot, strong", vera: "Vera Lind, bot", magnus: "Magnus Holt, bot", sofia: "Sofia Reyes, bot", otto: "Otto Brink, bot" };
 const label = (t) => t.name + (t.bot ? " (" + BOT[t.bot] + ")" : "");
 const QUAD = {
   earned: "Good odds, won", unlucky: "Good odds, lost", lucky: "Long odds, won", expected: "Long odds, lost",
