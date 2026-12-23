@@ -302,6 +302,8 @@
   "rent_cost": 2,
   "rent_slots_S": 3,
   "rent_slots_C": 2,
+  "rent_small_room": 4,
+  "rent_slots_small": 1,
   "test_cost_inc": 0,
   "test_cost_spin": 0,
   "scout_cost": 1,

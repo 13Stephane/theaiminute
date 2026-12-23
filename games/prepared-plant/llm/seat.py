@@ -50,7 +50,7 @@ To serve a need a team must be complete: Product, Plant, Approval and Channel, o
 
 When a need lands, teams that are complete and ready share its whole pool. Ready means your own plant is warm (the Ready action; a warm plant earns no day job and costs {P['carry_warm']} a round) or, with a plant from a partner, you paid to keep it warm. One round later, teams that are complete but did not share it then split a further {int(P['late_share'] * 100)}% of the pool, ready or not. Needs that never land pay complete teams {int(P['final_share'] * 100)}% at the 2040 reckoning.
 
-Your own plant is either idle (costs {P['carry_idle']} a round), on a day job (earns about 1 a round) or warm. Rented pieces last the round you rent them and the next, and can be renewed. The room has {P['rent_slots_S']} plant slots and {P['rent_slots_C']} channel slots to rent.
+Your own plant is either idle (costs {P['carry_idle']} a round), on a day job (earns about 1 a round) or warm. Rented pieces last the round you rent them and the next, and can be renewed. To rent, the room has {P['rent_slots_S']} plant slots and {P['rent_slots_C']} channel slots, or {P['rent_slots_small']} of each with {P['rent_small_room']} tables or fewer.
 
 Money raised by a spin-out is paid back at the end with a premium: venture capital {P['raise_charge']['vc']}x, others 1x. Incumbents earn from legacy plants early and pay {P['strand']} per legacy plant still open in 2040.
 

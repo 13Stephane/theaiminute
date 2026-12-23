@@ -14,7 +14,7 @@ import { MemPlantDb } from "./prepared_plant_memdb.ts";
 const ROOT = new URL("..", import.meta.url).pathname;
 const RULES: Rules = JSON.parse(Deno.readTextFileSync(ROOT + "supabase/functions/prepared-plant/rules.json"));
 const BANK = BANKS.Halvoy;
-const CONDITIONS = ["rival_on_path", "rival_has_channel", "rival_quiet", "crowd_reached", "crowd_next", "crowd_far", "event_line"];
+const CONDITIONS = ["rival_on_path", "rival_has_channel", "rival_quiet", "crowd_reached", "crowd_next", "crowd_far", "one_line", "many_lines", "event_line"];
 
 const idle = (path: string, stance = "VCH"): Policy => ({
   key: "test", path, stance, accept_foreign: false, accept_us: false, choose: () => [], scale_state: () => "idle", accept_ally: () => false,
@@ -229,8 +229,14 @@ Deno.test("fixed pathways: a room can offer only the pathways where every seat h
       }
       await send("POST", "/api/team/seal", { path: got[0], stance: "VCH" }, H);
     }
+    // four tables: one rental line of each kind, on the wall before and after opening, and on the phone
+    const lines = async () => { const x = (await send("GET", "/api/state?room=" + c.room)).json.rentals; return [x.S.slots, x.C.slots]; };
+    assertEquals(await lines(), [1, 1]);
     if (!fix_paths) continue;
     assertEquals((await send("POST", "/api/round/open", { room: c.room })).status, 200);
+    assertEquals(await lines(), [1, 1]);
+    const nodula = (await send("GET", "/api/state?seat=ops", undefined, { code: c.codes.room, team: c.codes.teams[teams.find((t) => t.company === "Nodula")!.id] })).json;
+    assertEquals(nodula.me.hand.find((h: { card: string }) => h.card === "Rent").note, "Plant slots: 1 of 1 left · Channel slots: 1 of 1 left");
     for (const t of teams) {
       for (const seat of ["tech", "ops", "market", "finance"]) {
         const st = (await send("GET", "/api/state?seat=" + seat, undefined, { code: c.codes.room, team: c.codes.teams[t.id] })).json;
@@ -247,5 +253,27 @@ Deno.test("fixed pathways: a room can offer only the pathways where every seat h
       assert(want[t.id].includes(t.path), `${t.id} ${t.path}`);
       assertEquals(f.world.teams[i].path, t.path);
     });
+  }
+});
+
+Deno.test("rental lines: the memos say one line in a four-table room and three in a larger one, as the engine has it", () => {
+  const four: [string, string][] = [["Halvoy", "P3"], ["Kaldvik", "P7"], ["Nodula", "P3"], ["Switchyard", "P4"]];
+  const one = /\bone (rental )?line\b/, three = /\bthree (rental )?lines\b/;
+  const cases: { specs: [string, string][]; lines: number[]; says: RegExp; never: RegExp }[] = [
+    { specs: four, lines: [1, 1], says: one, never: three },
+    { specs: [...four, ["Fjordmark", "P1"]], lines: [3, 2], says: three, never: one },
+  ];
+  for (const { specs, lines, says, never } of cases) {
+    const w = world(specs);
+    assertEquals([w.slots_S, w.slots_C], lines);
+    for (const [i, co] of [[0, "Halvoy"], [2, "Nodula"], [3, "Switchyard"]] as [number, string][]) {
+      const m = dealTeam(RULES, w, i, row("x", co), 1).find((x) => x.seat === "ops")!;
+      const facts = m.facts.filter((f) => f.id === "ops.slots" || f.id === "ops.rent");
+      assertEquals(facts.length, 1, `${co}: one fact about the lines`);
+      for (const t of [m.text, facts[0].text]) {
+        assert(says.test(t), `${co}: ${t}`);
+        assertFalse(never.test(t), `${co}: ${t}`);
+      }
+    }
   }
 });

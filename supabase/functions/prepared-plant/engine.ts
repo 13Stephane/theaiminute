@@ -56,6 +56,8 @@ export type Params = {
   rent_cost: number;
   rent_slots_S: number;
   rent_slots_C: number;
+  rent_small_room: number; // up to this many tables, rent_slots_small lines of each kind
+  rent_slots_small: number;
   test_cost_inc: number;
   test_cost_spin: number;
   scout_cost: number;
@@ -289,6 +291,11 @@ export function eventOddsMod(ev: string): Record<string, number> {
   return {};
 }
 
+// Plant and channel lines to rent in a room of this many tables.
+export function rentSlots(P: Params, tables: number): { S: number; C: number } {
+  return tables <= P.rent_small_room ? { S: P.rent_slots_small, C: P.rent_slots_small } : { S: P.rent_slots_S, C: P.rent_slots_C };
+}
+
 // ------------------------------------------------------------------ world
 
 export class World {
@@ -324,8 +331,7 @@ export class World {
     this.holders = Object.entries(rules.needs).filter(([, v]) => v.mandate).map(([n]) => n);
     this.deck = [...rules.events];
     rng.shuffle(this.deck);
-    this.slots_S = this.P.rent_slots_S;
-    this.slots_C = this.P.rent_slots_C;
+    ({ S: this.slots_S, C: this.slots_C } = rentSlots(this.P, specs.length));
   }
 
   // ---------------------------------------------------------------- helpers

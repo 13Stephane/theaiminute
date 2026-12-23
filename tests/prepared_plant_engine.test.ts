@@ -1,6 +1,6 @@
 // The Prepared Plant engine (supabase/functions/prepared-plant/engine.ts)
-// against the Python reference: the 30 golden games in
-// games/prepared-plant/golden_games.json, each six scripted teams and a seed,
+// against the Python reference: the 40 golden games in
+// games/prepared-plant/golden_games.json, each six scripted teams (four in the last ten) and a seed,
 // must come out exactly as engine.py played them. A failing game is a porting
 // error; the rules are not changed to make it pass.
 
@@ -106,8 +106,9 @@ Deno.test("rules.json: the function's copy is the handoff's, and the golden game
   assertEquals(GOLDEN.rules, RULES.params);
 });
 
-Deno.test("golden games: there are 30", () => {
-  assertEquals(GOLDEN.games.length, 30);
+Deno.test("golden games: 30 with six tables, 10 with four, and a rental is refused in some of the small rooms", () => {
+  assertEquals(GOLDEN.games.map((g: { scripts: Script[] }) => g.scripts.length), [...Array(30).fill(6), ...Array(10).fill(4)]);
+  assert(GOLDEN.games.slice(30).some((g: unknown) => JSON.stringify(g).includes("RentFailed")));
 });
 
 GOLDEN.games.forEach((game: { seed: number; scripts: Script[]; expected: GoldenExpected }, g: number) => {

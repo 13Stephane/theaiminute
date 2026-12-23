@@ -23,9 +23,10 @@ def summary(w):
                ledger=[[e[0], e[1], e[2], round(e[3], 6)] for e in t.ledger]) for t in w.teams], results=[dict(value=round(r['value'], 6), ok=r['ok']) for r in w.results()])
 
 games = []
-for g in range(30):
+for g in range(40):  # 30 rooms of six tables, then 10 of four, where rental lines are fewer
     rng = Mulberry32(1000 + g)
-    cos = rng.sample(INCUMBENTS, 3) + rng.sample(SPINOUTS, 3)
+    k = 3 if g < 30 else 2
+    cos = rng.sample(INCUMBENTS, k) + rng.sample(SPINOUTS, k)
     recs = [Recorder(Policy(co, random_genes(co, rng))) for co in cos]
     seed = 5000 + g
     w = World([(r.co, r) for r in recs], P, Mulberry32(seed)); w.play()

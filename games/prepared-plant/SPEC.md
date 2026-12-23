@@ -10,7 +10,7 @@ A three-screen game app for the ELPIS course "Lead the Biorevolution" (DTU, 25�
 | `PROMPT.md` | The prompt to paste into Claude Code |
 | `reference/` | The Python reference engine (`engine.py`, `rules.py`, `policy.py`, `prng.py`) — the source of truth for every rule |
 | `rules.json` | Every number in the game, exported from `rules.py`. The server reads it; nothing is hard-coded |
-| `golden_games.json` | 30 seeded games: scripted actions for six teams + seed → expected tokens, landings, logs and results. The TypeScript engine must reproduce all 30 exactly |
+| `golden_games.json` | 40 seeded games, 30 with six teams and 10 with four: scripted actions + seed → expected tokens, landings, logs and results. The TypeScript engine must reproduce all 40 exactly |
 | `canvas.md` | Link and notes for the three screen designs |
 
 ## 2. Screens
@@ -27,7 +27,7 @@ Designs: https://claude.ai/artifact/CAZ6ZrJbPjkg7huDLGbgZf (team screen, facilit
 
 **Facilitator console (laptop).** Room setup (teams, companies, seeds); sealed choices; submission status with countdown; resolution steps in the fixed order with "apply step", override and replay; shock odds including hidden bands; pools waiting; event of the round; flags for debrief moments (e.g. two teams opening the same market).
 
-**Wall (projector, 1920×1080, large type).** Year, event, six needs (landed or not, public odds, pool, mandate holder), public moves, feedstock track, rental slots. Never shows hidden bands or sealed pathways.
+**Wall (projector, 1920×1080, large type).** Year, event, six needs (landed or not, public odds, pool, mandate holder), public moves, feedstock track, rental slots (three plant and two channel lines; one of each with four tables or fewer). Never shows hidden bands or sealed pathways.
 
 ## 3. Game flow
 

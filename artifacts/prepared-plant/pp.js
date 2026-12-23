@@ -2,7 +2,7 @@
 // page sets API_URL before loading this file. Every rule and every number
 // comes from the server; this file only talks to it and formats.
 
-const BUILD = "pp-0.8"; // raise it with BUILD in supabase/functions/prepared-plant/handler.ts
+const BUILD = "pp-0.9"; // raise it with BUILD in supabase/functions/prepared-plant/handler.ts
 const POLL_MS = 3000;
 const WAIT_MS = 8000; // how long a request for the latest state may go unanswered
 const FAM = { build: "var(--build)", learn: "var(--learn)", deal: "var(--deal)", steer: "var(--steer)", pivot: "var(--pivot)" };
