@@ -276,7 +276,7 @@ class World:
                         t.charge += amt * P['raise_charge'][src]
                         t.acted_public = True
                         if src == 'vc':
-                            t.vc = True
+                            t.vc = t.vc or True  # raising again does not buy control back
                             self.book(t, amt, 'financing', 'raise:vc')
                         elif src == 'corp':
                             t.corp = True

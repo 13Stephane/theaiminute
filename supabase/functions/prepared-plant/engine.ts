@@ -523,7 +523,7 @@ export class World {
             t.charge += amt * P.raise_charge[src];
             t.acted_public = true;
             if (src === "vc") {
-              t.vc = true;
+              t.vc = t.vc || true; // raising again does not buy control back
               this.book(t, amt, "financing", "raise:vc");
             } else if (src === "corp") {
               t.corp = true;
