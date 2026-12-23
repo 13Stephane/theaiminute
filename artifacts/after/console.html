@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>After the game: facilitator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="after.css"></head><body><main class="wide" id="app"><p>Loading…</p></main>
+<script>const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/after-game";</script>
+<script src="after.js"></script>
+<script>
+const app = $("#app"), KEY = "after.facilitator";
+let code = "", D = null;
+try { code = sessionStorage.getItem(KEY) || ""; } catch { /* private mode */ }
+const call = (method, path, body) => api({ "x-code": code }, method, path, body);
+const link = (s) => new URL("./", location.href).href + "#" + s.code;
+const plus = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+
+function signIn(message = "") {
+  app.innerHTML = `<h1>After the game</h1><form><label for="fc">Facilitator code</label><input id="fc" type="password" autocomplete="off"><p id="err" class="err" role="alert">${esc(message)}</p><div class="row"><button>Open</button></div></form>`;
+  $("form").onsubmit = (e) => { e.preventDefault(); code = $("#fc").value.trim(); load(); };
+}
+async function load() {
+  if (!code) return signIn();
+  try { D = await call("GET", "/api/sessions"); } catch (e) { return signIn(e.status === 401 || e.status === 404 ? "That code was not recognised." : e.message); }
+  if (!D.sessions) return signIn("That code was not recognised."); // a session code opens no facilitator page
+  try { sessionStorage.setItem(KEY, code); } catch { /* private mode */ }
+  home();
+}
+const message = (s) => `A few weeks ago you played ${s.title}. One question: did you do what you planned? It takes a minute, and answering is optional.\n${link(s)}\nYour personal code, if you kept it, brings back what you wrote. We delete all answers by ${day(s.delete_by)}.`;
+function home() {
+  app.innerHTML = `<h1>After the game</h1><p>Three questions on the day, and one some weeks later. The same link serves both.</p><div class="row"><button id="new">New session</button></div>
+  ${D.sessions.map((s, i) => `<section class="card"><h2 style="margin-top:0">${esc(s.title)} · ${esc(s.id)}</h2>
+    <p class="soft">Code to show in the room</p><p class="big">${s.code}</p><p class="link"><a href="${esc(link(s))}">${esc(link(s))}</a></p>
+    <ul><li>${s.asking === "later" ? `It asks the later question since ${day(s.later_on)}.` : `It asks the same-day questions until ${day(s.later_on)}, then the later one.`}</li><li>Answered on the day: ${s.same_day_people}. Answered later: ${s.later_people}.</li><li>Everything is deleted on ${day(s.delete_by)}, or the next time anyone opens a form after that.</li></ul>
+    <div class="row"><button data-do="read" data-i="${i}">Read the answers</button><button class="plain" data-do="msg" data-i="${i}">Message for later</button>${s.asking === "later" ? "" : `<button class="plain" data-do="later" data-i="${i}">Ask the later question now</button>`}<button class="bad" data-do="del" data-i="${i}">Delete</button></div><div class="out"></div></section>`).join("") || "<p>No session yet.</p>"}<p id="err" class="err" role="alert"></p>`;
+  $("#new").onclick = create;
+}
+app.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-do]");
+  if (!b) return;
+  const s = D.sessions[b.dataset.i], out = $(".out", b.closest("section"));
+  if (b.dataset.do === "read") run(b, async () => out.innerHTML = answers(await call("GET", "/api/results?session=" + encodeURIComponent(s.id))));
+  if (b.dataset.do === "msg") { out.innerHTML = `<label>Send this through your usual course channel on ${day(s.later_on)}</label><textarea readonly rows="7">${esc(message(s))}</textarea>`; $("textarea", out).select(); }
+  if (b.dataset.do === "later" && confirm("Ask the later question from now on? People can no longer change their same-day answers.")) run(b, async () => { await call("POST", "/api/session/later", { session: s.id }); await load(); });
+  if (b.dataset.do === "del") { const typed = prompt(`This deletes the session and every answer in it, for good. Type ${s.id} to confirm.`); if (typed !== null) run(b, async () => { await call("POST", "/api/session/delete", { session: s.id, confirm: typed.trim() }); await load(); }); }
+});
+const people = (n) => n === 1 ? "1 person" : n + " people";
+function answers(r) {
+  const few = (n) => n ? `<p class="soft">${people(n)} answered. The answers show once there are ${r.few}.</p>` : `<p class="soft">Nobody has answered yet.</p>`;
+  return `<h2>On the day</h2>${r.same_day.map((q) => `<h3>${esc(q.asks)}</h3>${q.texts ? q.texts.map((t) => `<blockquote>${esc(t)}</blockquote>`).join("") : few(q.people)}`).join("")}
+  <h2>Later</h2>${r.later.did ? `<p>Did they do what they planned? ${DID.map(([k, t]) => `${esc(t)}: ${r.later.did[k]}`).join(" · ")}</p>${r.later.pairs.map((p) => `<div class="card"><p><b>${esc(DID.find((d) => d[0] === p.did)[1])}</b></p>${p.planned.some(Boolean) ? `<p class="soft">Wrote on the day</p>${p.planned.filter(Boolean).map((t) => `<blockquote>${esc(t)}</blockquote>`).join("")}` : ""}${p.happened ? `<p class="soft">${esc(r.later.asks)}</p><blockquote>${esc(p.happened)}</blockquote>` : ""}</div>`).join("")}` : few(r.later.people)}`;
+}
+function create() {
+  const games = Object.entries(D.questions), later = plus(D.today, 42);
+  app.innerHTML = `<h1>New session</h1><form><div class="two"><div><label for="game">Game</label><select id="game">${games.map(([k, g]) => `<option value="${k}">${esc(g.title)}</option>`).join("")}</select></div><div><label for="id">Label, for you only</label><input id="id" maxlength="40" placeholder="room-1" autocomplete="off"></div></div>
+  <label for="title">Title people see</label><input id="title" maxlength="80"><label for="q0">Questions on the day</label><input id="q0" maxlength="200"><div style="height:8px"></div><input id="q1" maxlength="200" aria-label="Second question"><div style="height:8px"></div><input id="q2" maxlength="200" aria-label="Third question">
+  <label for="later">Later, after “Did you do what you planned?”</label><input id="later" maxlength="200"><div class="two"><div><label for="on">Ask it from</label><input id="on" type="date" value="${later}"></div><div><label for="by">Delete everything on</label><input id="by" type="date" value="${plus(later, 20)}"></div></div>
+  <p id="err" class="err" role="alert"></p><div class="row"><button>Create the session</button><button type="button" class="plain" id="cancel">Cancel</button></div></form>`;
+  const fill = () => { const g = D.questions[$("#game").value]; $("#title").value = g.title; [0, 1, 2].forEach((i) => $("#q" + i).value = g.same_day[i] || ""); $("#later").value = g.later; };
+  $("#game").onchange = fill; fill();
+  $("#cancel").onclick = home;
+  $("form").onsubmit = (e) => { e.preventDefault(); run($("form button"), async () => {
+    await call("POST", "/api/session/create", { id: $("#id").value.trim(), game: $("#game").value, title: $("#title").value, same_day: [0, 1, 2].map((i) => $("#q" + i).value), later: $("#later").value, later_on: $("#on").value, delete_by: $("#by").value });
+    await load();
+  }); };
+}
+load();
+</script></body></html>
