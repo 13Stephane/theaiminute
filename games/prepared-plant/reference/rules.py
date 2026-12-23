@@ -4,7 +4,7 @@
 # A need whose market a team made pays D * (1 + mm_pool_growth) to everyone it serves.
 NEEDS = {
     'food':      dict(name='Maize breadbasket failure', odds=[0, 2, 3], D=23, mandate=False),
-    'nitrogen':  dict(name='Gas price shock', odds=[1, 2, 2], D=29, mandate=False),
+    'nitrogen':  dict(name='Gas price shock', odds=[1, 2, 3], D=29, mandate=False),
     'pandemic':  dict(name='Pandemic surge', odds=[0, 1, 2], D=14, mandate=True),
     'medicines': dict(name='Critical medicines shortage', odds=[1, 2, 3], D=12, mandate=True),
     'aviation':  dict(name='Aviation fuel mandate step', odds=[1, 2, 3], D=10, mandate=True),

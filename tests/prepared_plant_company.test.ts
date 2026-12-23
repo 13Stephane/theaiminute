@@ -68,7 +68,7 @@ Deno.test("VC terms: open without a plant, met with one, broken when the engine 
   assertEquals(company(built, at(3)).keep, "100%");
 });
 
-Deno.test("a Test shows the odds with the lean: a late nitrogen is 0 in every round, and nobody sees it untested", () => {
+Deno.test("a Test shows the odds with the lean: a late nitrogen is 0 in 2033 and 1 in 6 in 2037, and nobody sees it untested", () => {
   const plays: Plays = { t1: { 1: { cards: [c("tech", "Test")] } } };
   let late = 0;
   for (let seed = 1; seed <= 12; seed++) {
@@ -78,13 +78,18 @@ Deno.test("a Test shows the odds with the lean: a late nitrogen is 0 in every ro
     assertEquals(odds[0].rounds.map((x) => x.year), [2033, 2037]);
     if (w.band.nitrogen < 0) {
       late++;
-      assert(odds[0].rounds.every((x) => x.real <= (w.deck[1] === "gas" ? 1 : 0)));
+      assertEquals(odds[0].rounds.map((x) => x.real), [w.deck[1] === "gas" ? 1 : 0, 1]); // 2037 can always bring it
     }
     const v = (id: string, plan: Bundle) => teamView(RULES, { ...plan, room: { ...plan.room, round: 2 } }, id, "tech").me;
     assertEquals(v("t1", b).slips!.odds, odds);
     assertEquals(v("t2", b).slips!.odds, null);
   }
   assert(late > 0, "no late seed in the sample");
+});
+
+Deno.test("nitrogen can land by 2037 whatever its lean: Halvoy and Nodula serve nothing else", () => {
+  const o = RULES.needs.nitrogen.odds;
+  assert(Math.max(...o) - RULES.params.band >= 1, `odds ${o} minus a late lean of ${RULES.params.band}`);
 });
 
 Deno.test("cards: Build names what is left, Raise what is owed, and a market says who it is for", () => {
