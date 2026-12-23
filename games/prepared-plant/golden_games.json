@@ -8756,7 +8756,7 @@
      "pandemic": 1,
      "aviation": 1,
      "food": 3,
-     "nitrogen": 4,
+     "nitrogen": 3,
      "medicines": 4,
      "water": 4
     },
@@ -9170,10 +9170,12 @@
      },
      {
       "company": "Nodula",
-      "tokens": 7,
+      "tokens": 39.8,
       "charge": 6.0,
       "failed": false,
-      "served": {},
+      "served": {
+       "nitrogen": "surge"
+      },
       "log": [
        [
         "Position(corp)",
@@ -9237,8 +9239,8 @@
        [
         3,
         "revenue",
-        "contract_fee",
-        2
+        "payout:nitrogen:surge",
+        34.8
        ],
        [
         3,
@@ -9277,8 +9279,8 @@
       "ok": false
      },
      {
-      "value": -6.0,
-      "ok": false
+      "value": 26.8,
+      "ok": true
      }
     ]
    }
@@ -19577,7 +19579,7 @@
      "medicines": 2,
      "aviation": 2,
      "food": 3,
-     "nitrogen": 4,
+     "nitrogen": 3,
      "pandemic": 4,
      "water": 4
     },
@@ -19681,11 +19683,11 @@
      },
      {
       "company": "Halvoy",
-      "tokens": 8.35,
+      "tokens": 9.80625,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "nitrogen": "final"
+       "nitrogen": "late"
       },
       "log": [
        [
@@ -19759,18 +19761,24 @@
        [
         4,
         "revenue",
-        "payout:nitrogen:final",
-        4.35
+        "payout:nitrogen:late",
+        3.80625
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
        ]
       ]
      },
      {
       "company": "Fjordmark",
-      "tokens": 13.0925,
+      "tokens": 11.405937,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "nitrogen": "final"
+       "nitrogen": "late"
       },
       "log": [
        [
@@ -19846,12 +19854,6 @@
        ],
        [
         3,
-        "revenue",
-        "contract_fee",
-        2
-       ],
-       [
-        3,
         "opex",
         "food_spike",
         -1
@@ -19859,8 +19861,14 @@
        [
         4,
         "revenue",
-        "payout:nitrogen:final",
-        11.0925
+        "payout:nitrogen:late",
+        9.705937
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
        ]
       ]
      },
@@ -20134,11 +20142,11 @@
       "ok": false
      },
      {
-      "value": -0.65,
+      "value": 0.80625,
       "ok": false
      },
      {
-      "value": 4.0925,
+      "value": 2.405937,
       "ok": true
      },
      {
