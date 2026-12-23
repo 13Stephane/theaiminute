@@ -196,7 +196,7 @@ function partFacts() {
     <div class="grid2">${D.facts.filter((t) => t.rounds.some((x) => x.available)).map((t) => `<section class="panel"><h2 class="serif" style="font-size:22px;margin-bottom:8px">${esc(t.name)}</h2>
       ${t.rounds.map((x) => `<div style="margin:12px 0 4px"><strong>${[2029, 2033, 2037][x.round - 1]}</strong> <span class="seat">· lead: ${SEAT_NAMES[x.lead]}</span><br>
         ${!x.ticked ? "The lead sent no team estimate, so we don't know which facts counted." : !x.used ? "The lead sent an estimate and ticked no facts." : `Used ${x.used} of ${x.available} facts${x.keyMissed ? `, ${x.keyMissed} key fact${x.keyMissed > 1 ? "s" : ""} left out` : ", every key fact in"}`}</div>
-        ${x.untouched.length && x.ticked ? `<ul class="facts">${x.untouched.map((f) => `<li>${esc(f.text)} <span class="seat">(${SEAT_NAMES[f.seat]})</span>${f.key ? '<span class="tag">Key</span>' : ""}</li>`).join("")}</ul>` : ""}`).join("")}
+        ${x.untouched.length && x.ticked ? `<ul class="facts">${x.untouched.map((f) => `<li>${esc(f.text)}${f.key ? " " + '<span class="tag">Key</span>' : ""}</li>`).join("")}</ul>` : ""}`).join("")}
     </section>`).join("")}</div>`;
 }
 

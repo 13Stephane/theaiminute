@@ -92,6 +92,7 @@ Deno.test("debrief on a played golden game: odds and the 2x2, calibration, facts
     assert(x.available >= 8, JSON.stringify(x));
     assertEquals(x.used, 2);
     assertEquals(x.untouched.length, x.available - 2);
+    for (const f of x.untouched) assertEquals(Object.keys(f).sort(), ["key", "text"], "never whose memo it was");
     assertEquals(x.keyMissed, x.untouched.filter((f: { key: boolean }) => f.key).length);
   }
   assert(d.facts[1].rounds[0].available > 0, "Kaldvik has a memo bank");
