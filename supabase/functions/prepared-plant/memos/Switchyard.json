@@ -145,7 +145,16 @@
    "variant": "one",
    "title": "Re: a switchyard needs a yard.",
    "text": [
-    "Everything we sell happens in a plant, and we do not have one. Build: four tokens of our seven. Rent: two tokens, ready at once, covers this round and the next, and there are three lines for the whole region. Use a partner's: one token and 15% of what we earn, and it still has to be made ready. One thing the others may not mention: the agencies only take bids from a company with its own or a rented plant in Europe. A partner's plant does not count.",
+    "Everything we sell happens in a plant, and we do not have one. Build: four tokens of our seven. Rent: two tokens, ready at once, covers this round and the next.",
+    {
+     "if": "many_lines",
+     "text": "There are three lines for the whole region."
+    },
+    {
+     "if": "one_line",
+     "text": "There is one line for the whole region."
+    },
+    "Use a partner's: one token and 15% of what we earn, and it still has to be made ready. One thing the others may not mention: the agencies only take bids from a company with its own or a rented plant in Europe. A partner's plant does not count.",
     {
      "if": "event_line",
      "text": "[EVENT LINE]"
@@ -162,8 +171,14 @@
      "text": "A plant costs four tokens to build, two to rent for two rounds, or one and 15% with a partner"
     },
     {
+     "if": "many_lines",
      "id": "ops.slots",
      "text": "There are three rental lines for the whole region"
+    },
+    {
+     "if": "one_line",
+     "id": "ops.slots",
+     "text": "There is one rental line for the whole region"
     },
     {
      "if": "event_line",

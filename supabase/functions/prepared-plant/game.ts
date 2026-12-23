@@ -9,7 +9,7 @@ import { teamRecap, wallRecap } from "./recap.ts";
 import { companyOf, raiseTerms } from "./company.ts";
 import { finalOf, wallFinal } from "./story.ts";
 import { allianceNote, allyNote, bidNote, leanNote, leanSize, pathwayNote, plantNotes, stanceNote } from "./explain.ts";
-import { type Action, eventOddsMod, type Key, type Policy, type RoundCtx, type Rules, STEPS, type Team, World } from "./engine.ts";
+import { type Action, eventOddsMod, type Key, type Policy, rentSlots, type RoundCtx, type Rules, STEPS, type Team, World } from "./engine.ts";
 import { Bot, type BotKind, genesFor } from "./bots.ts";
 import { CHARACTER_NAMES, isCharacter, lineFor, publicMoves } from "./characters.ts";
 import { Mulberry32 } from "./prng.ts";
@@ -527,7 +527,7 @@ export function wallView(rules: Rules, b: Bundle) {
         S: { used: w.teams.filter((t) => rentActive(t, "S", r)).length, slots: w.slots_S },
         C: { used: w.teams.filter((t) => rentActive(t, "C", r)).length, slots: w.slots_C },
       }
-      : { S: { used: 0, slots: rules.params.rent_slots_S }, C: { used: 0, slots: rules.params.rent_slots_C } },
+      : { S: { used: 0, slots: rentSlots(rules.params, teams.length).S }, C: { used: 0, slots: rentSlots(rules.params, teams.length).C } },
   };
 }
 

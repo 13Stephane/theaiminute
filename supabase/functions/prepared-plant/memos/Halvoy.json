@@ -75,13 +75,16 @@
       "seat": "ops", "round": 1, "variant": "one",
       "title": "Re: the plants, and what a new one would mean.",
       "text": [
-        "North and South made money last year, just. Every €10 on the gas price takes about a third off what they earn. If we close one, we save its exposure and free a site with permits, power and a rail siding: building there costs a quarter less than a greenfield. Closing in 2029 costs us nothing in severance; closing later costs more each round, and the unions know it. If we build a fermentation plant, I want to know what it does on the days the shock does not come. A plant standing idle for us costs two tokens a round. A plant with a contract-manufacturing job pays its way, but it cannot switch to our product overnight. Contract capacity exists, three lines in the region, and two of them are already in talks.",
+        "North and South made money last year, just. Every €10 on the gas price takes about a third off what they earn. If we close one, we save its exposure and free a site with permits, power and a rail siding: building there costs a quarter less than a greenfield. Closing in 2029 costs us nothing in severance; closing later costs more each round, and the unions know it. If we build a fermentation plant, I want to know what it does on the days the shock does not come. A plant standing idle for us costs two tokens a round. A plant with a contract-manufacturing job pays its way, but it cannot switch to our product overnight.",
+        { "if": "many_lines", "text": "Contract capacity exists, three lines in the region, and two of them are already in talks." },
+        { "if": "one_line", "text": "Contract capacity exists, one line in the region, and we are not the only ones asking." },
         { "if": "event_line", "text": "[EVENT LINE]" }
       ],
       "facts": [
         { "id": "ops.close", "text": "Closing a unit is free only this year, and its site saves a quarter on a new plant", "key": true },
         { "id": "ops.idle", "text": "A plant standing idle for us costs two tokens a round; a day job pays but cannot switch overnight" },
-        { "id": "ops.rent", "text": "Contract capacity is scarce: three lines in the region, two already in talks" },
+        { "if": "many_lines", "id": "ops.rent", "text": "Contract capacity is scarce: three lines in the region, two already in talks" },
+        { "if": "one_line", "id": "ops.rent", "text": "Contract capacity is scarce: one line in the region, and others are asking" },
         { "if": "event_line", "id": "ops.event", "text": "[EVENT LINE]" }
       ]
     },

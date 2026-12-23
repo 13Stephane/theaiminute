@@ -48,6 +48,8 @@ export function memoState(rules: Rules, w: World, i: number, r: number, need: st
       crowd_reached: users >= threshold,
       crowd_next: threshold - users === 1,
       crowd_far: threshold - users >= 2,
+      one_line: w.slots_S === 1,
+      many_lines: w.slots_S > 1,
       event_line: r < 3 && next !== undefined,
     } as Record<string, boolean>,
     slots: {

@@ -157,3 +157,16 @@ Nitrogen goes from 1, 2, 2 to 1, 2, 3 in 6. A late lean takes 2 off every round,
 | Test on minus test off, four tables | +7.1 pp | +7.1 pp | +7.5 pp |
 
 6,000 ELPIS rooms of novice tables per column. No gate changes its result, at four tables or six. G7 and G8 fail as before, for the same companies and the same quadrant. The section "From v0.1 to v0.2" above keeps the numbers of its day.
+
+## Rental lines in small rooms, 23 December 2026
+
+With four tables or fewer the room has one plant line and one channel line to rent, not three and two. Larger rooms keep three and two, so nothing measured at six tables changes. In the ELPIS room nobody was ever refused a rental, so teams had one reason fewer to watch each other.
+
+| Four ELPIS companies, pathways fixed, 4,000 rooms of novice tables | 3 plant, 2 channel | 1 and 1 |
+|---|---|---|
+| Rooms where a rental is refused | 0% | 31% |
+| Success: Halvoy, Kaldvik, Nodula, Switchyard | 44, 18, 29, 30% | 42, 16, 27, 27% |
+
+The cost falls on players who rent. Against three novice tables, Otto falls from 64% to 42% as Nodula and from 52% to 40% as Switchyard. With a different character at each table nothing changes, since only Otto rents. Outside the four ELPIS companies he falls below the 35% floor at one: Grundstof, 27%. The crowding limit stays at four crop-fed plants: at two, crowding came in 92% of rooms and took Nodula to 20%.
+
+The full gate at four tables gives the same verdicts: G1 to G6 pass, G7 and G8 fail for the same reasons. Test is worth +7.7 pp (was +7.1). Kaldvik's field rate falls from 17.1% to 15.5%, close to G7's floor of 15%.
