@@ -191,11 +191,11 @@ function partCalibration() {
 function partFacts() {
   const any = D.facts.some((t) => t.rounds.some((x) => x.available));
   return `<h1>What reached the lead?</h1>
-    <p class="lede">Each seat read a memo the others did not. At lock the lead ticked the facts the decision used. Below are the ones nobody brought to the table. A key fact is the one each memo was written to carry.</p>
+    <p class="lede">Each seat read a memo the others did not. After the lock, the lead ticked the facts the decision used. Below are the facts from that year's memos that were not ticked. That doesn't mean nobody read or used them. A key fact is the one each memo was written to carry. Facts about a choice the team never made are left out.</p>
     ${any ? "" : '<p class="panel">No memos were dealt in this room.</p>'}
     <div class="grid2">${D.facts.filter((t) => t.rounds.some((x) => x.available)).map((t) => `<section class="panel"><h2 class="serif" style="font-size:22px;margin-bottom:8px">${esc(t.name)}</h2>
       ${t.rounds.map((x) => `<div style="margin:12px 0 4px"><strong>${[2029, 2033, 2037][x.round - 1]}</strong> <span class="seat">· lead: ${SEAT_NAMES[x.lead]}</span><br>
-        ${!x.ticked ? "The lead sent no team estimate, so we don't know which facts counted." : !x.used ? "The lead sent an estimate and ticked no facts." : `Used ${x.used} of ${x.available} facts${x.keyMissed ? `, ${x.keyMissed} key fact${x.keyMissed > 1 ? "s" : ""} left out` : ", every key fact in"}`}</div>
+        ${!x.ticked ? "The lead sent no team estimate, so we don't know which facts counted." : !x.used ? "The lead sent an estimate and ticked no facts." : `Used ${x.used} of ${x.available} facts${x.keyMissed ? `. Not ticked: ${x.keyMissed} key fact${x.keyMissed > 1 ? "s" : ""}` : ". Every key fact was ticked"}`}</div>
         ${x.untouched.length && x.ticked ? `<ul class="facts">${x.untouched.map((f) => `<li>${esc(f.text)}${f.key ? " " + '<span class="tag">Key</span>' : ""}</li>`).join("")}</ul>` : ""}`).join("")}
     </section>`).join("")}</div>`;
 }

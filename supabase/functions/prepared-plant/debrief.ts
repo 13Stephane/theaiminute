@@ -19,7 +19,7 @@
 //                revenue, financing), for the page to show in euros and
 //                discount to a net present value.
 
-import { eventOddsMod, type Rules, STEPS, type World } from "./engine.ts";
+import { eventOddsMod, type Rules, STEPS, type Team, type World } from "./engine.ts";
 import { type Bundle, leadFor, NEED_SHORT, num, replay, SEAT_NAMES, seatsFor, YEARS } from "./game.ts";
 import { Mulberry32 } from "./prng.ts";
 import { storyOf } from "./story.ts";
@@ -51,6 +51,17 @@ export function informedOdds(rules: Rules, w: World, needs: string[], r: number)
     }
   }
   return 1 - miss;
+}
+
+// Some memo facts only matter after an earlier choice. A team that never rented a
+// plant did not miss "a line rented in 2029 goes back this round".
+function applies(id: string, r: number, w: World, t: Team, did: string[]): boolean {
+  const canRent = w.legal(t, ["Rent", "S"]);
+  if (r === 1 && (id === "ops.slots" || id === "ops.rent")) return canRent;
+  if (r === 2 && id === "ops.rent") return t.comp.S === "rent";
+  if (r === 2 && id === "market.finish") return Object.values(t.mm_start).includes(1);
+  if (r === 2 && id === "finance.control") return !!t.vc || did.includes("Position(vc)");
+  return true;
 }
 
 const brier = (xs: [number, boolean][]) => xs.length ? num(xs.reduce((s, [p, t]) => s + (p - (t ? 1 : 0)) ** 2, 0) / xs.length) : null;
@@ -136,12 +147,14 @@ export function debrief(rules: Rules, b: Bundle, runs = RUNS) {
   });
 
   // 3. what reached the lead
-  const facts = teams.map((t) => ({
+  const facts = teams.map((t, i) => ({
     id: t.id,
     name: t.name,
     rounds: [1, 2, 3].map((r) => {
+      const w = starts[r - 1], me = w.teams[i];
       const dealt = b.memos.filter((m) => m.team_id === t.id && m.round === r)
-        .flatMap((m) => m.facts.map((f) => ({ id: f.id, text: f.text, key: !!f.key })));
+        .flatMap((m) => m.facts.map((f) => ({ id: f.id, text: f.text, key: !!f.key })))
+        .filter((f) => applies(f.id, r, w, me, end.teams[i].log[r - 1]));
       const used = new Set(est(t.id, r, "team")?.facts ?? []);
       const untouched = dealt.filter((f) => !used.has(f.id));
       return {

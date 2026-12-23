@@ -62,12 +62,12 @@ export const leanSize = (rules: Rules) => `early adds ${rules.params.band} in 6 
 export const leanNote = (rules: Rules) => `Public odds. Each need also has a hidden lean, early or late, for the whole game: ${leanSize(rules)}. A Test shows which.`;
 
 // Under the lead's list of offers to accept.
-export const allianceNote = "Accepting costs nothing. You cover each other's missing complements. If you both serve a need, you split one share of its prize; if only one of you does, that team keeps it.";
+export const allianceNote = "This works only if that team plays its Ally card on you this same round. To make the offer yourself, play your Ally card. Accepting costs nothing. You cover each other's missing complements. If you both serve a need, you split one share of its prize; if only one of you does, that team keeps it.";
 
 export function allyNote(rules: Rules, t: Team): string {
   const P = rules.params, cut = pct(t.stance === "IP" && t.inventor ? P.ally_cut_ip : P.ally_cut);
   return `Board partner: supplied by the game, not by another table. Costs ${P.ally_board_cost}, fills one gap, and takes ${cut} of what you earn. A partner's plant still needs the Ready card. ` +
-    (t.corp ? "Corporate money rules out an alliance with another team." : "Another team: free, if they accept. You cover each other's gaps, and split the prize if you both serve the need.");
+    (t.corp ? "Corporate money rules out an alliance with another team." : "Another team: free, but they must accept in the same round. You cover each other's gaps, and split the prize if you both serve the need.");
 }
 
 export function bidNote(rules: Rules, plant: boolean): string {
