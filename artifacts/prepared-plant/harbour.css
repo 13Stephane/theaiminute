@@ -1,0 +1,75 @@
+/* The Prepared Plant: the wall's harbour look (harbour.js) and its print.
+   Deck palette: midnight #022438, petrol #15494B, ink #102638, gold #F3BF66,
+   ivory #FAF6EC. Gold is only for a need that landed with a team ready. */
+#fit.harbour{background:#022438;color:#FAF6EC}
+.harbour #stage{padding:0;display:block;overflow:hidden}
+.scene{display:block}
+.harbour .scene{position:absolute;inset:0;width:1920px;height:1080px}
+.scene .w{fill:#062B3D;stroke:#3B7072;stroke-width:1.5;transition:fill 1.4s ease,stroke 1.4s ease}
+.scene .pale .w{fill:#FAF6EC;stroke:#FAF6EC}
+.scene .gold .w{fill:#F3BF66;stroke:#F3BF66}
+.scene .glow,.scene .r{opacity:0;transition:opacity 1.8s ease .5s}
+.scene .r{fill:#F3BF66}
+.scene .gold .glow,.scene .gold .r{opacity:1}
+.harbour .top{position:absolute;left:72px;right:72px;top:44px;display:flex;justify-content:space-between;align-items:flex-start;gap:40px}
+.harbour .yr{display:flex;align-items:center;gap:36px}
+.harbour .year,.harbour .clock,.harbour .says{font-family:Georgia,"Times New Roman",serif}
+.harbour .says{font-size:42px;line-height:1.15;max-width:640px}
+.harbour .lock{flex:none;text-align:right;margin-left:auto}
+.harbour .ev{flex:0 1 auto;max-width:760px;background:#15494B;color:#FAF6EC;font-size:28px;padding:18px 26px}
+.harbour .labs{position:absolute;left:72px;width:1776px;top:588px;height:124px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.harbour .lab{padding:0 8px;text-align:center;font-size:23px;line-height:1.22;overflow:hidden}
+.harbour .lab b{display:block;font-size:28px}
+.harbour .lab span{display:block}
+.harbour .lab .p{font-size:21px;line-height:1.2;color:#C9D8D6}
+.harbour .lab.quiet{color:#A9C0C0}
+.harbour .low{position:absolute;left:72px;right:72px;top:812px;height:212px;display:flex;gap:56px}
+.harbour .low>div{min-width:0}
+.harbour .h{font-size:24px;font-weight:700;margin-bottom:10px;display:flex;align-items:baseline;gap:24px}
+.harbour .mv{columns:2;column-gap:36px;column-fill:auto;height:166px;overflow:hidden;font-size:23px;line-height:1.22}
+.harbour .mv.one{columns:1}
+.harbour .mv.small{font-size:20px;line-height:1.2}
+.harbour .mv div{break-inside:avoid;margin-bottom:8px}
+.harbour .mv.small div{margin-bottom:4px}
+.harbour .s{font-size:22px;line-height:1.28}
+.harbour .slots{display:flex;align-items:center;gap:12px;margin-top:8px}
+.harbour .odds{font-size:21px;line-height:1.26;color:#C9D8D6;margin-top:6px}
+.harbour .ask{flex:1;border-radius:16px;background:#FAF6EC;color:#102638;padding:18px 32px}
+.harbour .ask .h{margin:0 0 4px;justify-content:space-between}
+.harbour .ask ol{margin:0;padding-left:32px;font-size:30px;line-height:1.25;font-weight:600}
+.harbour .res{flex:1}
+.harbour .res .h span{font-weight:400;color:#C9D8D6}
+.harbour .cards{display:grid;gap:14px 20px}
+.harbour .card2{display:flex;justify-content:space-between;align-items:center;gap:16px;border:2px solid #4C8486;border-radius:14px;padding:22px 28px;font-size:36px;line-height:1.2}
+.harbour .card2.ok{background:#FAF6EC;border-color:#FAF6EC;color:#102638}
+.harbour .nm2{min-width:0}
+.harbour .nm2 b{display:block;font-size:30px;overflow-wrap:anywhere}
+.harbour .nm2 span{font-size:24px}
+.harbour .many .card2{padding:6px 18px;font-size:28px}
+.harbour .many .nm2 b{font-size:24px}
+.harbour .many .nm2 span{font-size:20px}
+.harbour .room,.harbour .room b,.harbour .room button{color:#C9D8D6}
+.harbour .room button{border-color:#4C8486}
+.room .acts{margin-left:auto;display:flex;gap:12px;flex:none}
+.room .acts button{margin-left:0}
+@media (prefers-reduced-motion:reduce){.scene .w,.scene .glow,.scene .r{transition:none}}
+
+#print{display:none}
+@page{size:A4 landscape;margin:0}
+@media print{
+  html,body{height:auto;overflow:visible;background:#FAF6EC}
+  #app,.toast{display:none}
+  #print{display:block}
+  .sheet{position:relative;box-sizing:border-box;width:297mm;height:209mm;overflow:hidden;background:#FAF6EC;color:#102638;padding:14mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sheet .scene{width:269mm;height:auto}
+  .sheet text{text-anchor:middle;fill:#FAF6EC;font-family:"IBM Plex Sans",Arial,sans-serif}
+  .sheet .pn{font-size:29px;font-weight:700}
+  .sheet .pt{font-size:25px}
+  .sheet .foot{display:flex;justify-content:space-between;align-items:flex-start;gap:12mm;margin-top:9mm}
+  .sheet .t{font:700 28pt/1.1 Georgia,serif}
+  .sheet .u{font:14pt/1.4 Georgia,serif;margin-top:3mm}
+  .sheet .key{flex:none;font-size:11pt;line-height:1.7}
+  .sheet .key span{display:flex;align-items:center;gap:3mm}
+  .sheet .key i{width:4mm;height:4mm;border:.3mm solid #102638}
+  .sheet .by{position:absolute;left:14mm;bottom:12mm;font-size:11pt;color:#15494B}
+}
