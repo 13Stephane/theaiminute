@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Runs supabase/migrations/0002_editor_access.sql against a throwaway local
+# Runs supabase/migrations/20261230120000_editor_access.sql against a throwaway local
 # Postgres that mimics Supabase's roles, auth.jwt() and storage.objects, then
 # checks who may read and write posts and media. Needs PostgreSQL 15+ binaries.
 #
 #   tests/editor_access_test.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
+BIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1 || true)}"
+[ -n "$BIN" ] || BIN="$(dirname "$(command -v postgres || echo /none/postgres)")"   # e.g. Homebrew; or set PGBIN
 DIR="$(mktemp -d)"; PORT=55432
 trap '"$BIN/pg_ctl" -D "$DIR" stop -m fast >/dev/null 2>&1 || true; [ -n "${KEEP_LOG:-}" ] && cp "$DIR/log" /tmp/editor_access_pg.log; rm -rf "$DIR"' EXIT
 if [ "$(id -u)" = 0 ]; then chown -R postgres "$DIR"; RUN="runuser -u postgres --"; else RUN=""; fi
@@ -30,11 +31,13 @@ create table public.posts (id bigserial primary key, title text, status text, au
 grant all on public.posts to anon, authenticated; grant usage on all sequences in schema public to anon, authenticated;
 alter table public.posts enable row level security;
 create policy "wide open" on public.posts for all to anon using (true) with check (true);
+create policy "public reads scheduled posts once due" on public.posts for select to anon, authenticated
+  using (status = 'scheduled' and published_at <= now());
 insert into public.posts (title, status, author) values ('Live post', 'published', 'stephane'), ('A draft', 'draft', 'hanne');
 SQL
 
-$PSQL -f "$ROOT/supabase/migrations/0002_editor_access.sql"
-$PSQL -f "$ROOT/supabase/migrations/0002_editor_access.sql"   # twice: must be idempotent
+$PSQL -f "$ROOT/supabase/migrations/20261230120000_editor_access.sql"
+$PSQL -f "$ROOT/supabase/migrations/20261230120000_editor_access.sql"   # twice: must be idempotent
 $PSQL -c "insert into public.editors values ('stephane@example.com','stephane'), ('hanne@example.com','hanne')"
 
 fail=0
@@ -68,6 +71,12 @@ expect "editor uploads to media"                      "1"        "$(as authentic
 expect "editor cannot upload to another bucket"      "ERROR"      "$(as authenticated 'stephane@example.com' "insert into storage.objects (bucket_id, name) values ('other','x')")"
 expect "stranger cannot upload to media"             "ERROR"      "$(as authenticated 'someone@example.com' "insert into storage.objects (bucket_id, name) values ('media','x')")"
 expect "anon cannot upload to media"                 "ERROR"      "$(as anon '' "insert into storage.objects (bucket_id, name) values ('media','x')")"
+
+# Scheduled publishing must survive the migration.
+$PSQL -c "insert into public.posts (title, status, author, published_at) values
+  ('Due post', 'scheduled', 'hanne', now() - interval '1 minute'), ('Future post', 'scheduled', 'hanne', now() + interval '1 day')"
+expect "anon reads a scheduled post once due"        "[Due post]" "$(as anon '' "select '[' || string_agg(title, '|') || ']' from public.posts where status = 'scheduled'")"
+expect "editor sees scheduled posts before time"     "[2]"        "$(as authenticated 'hanne@example.com' "select '[' || count(*) || ']' from public.posts where status = 'scheduled'")"
 
 [ $fail = 0 ] && echo "all editor-access checks passed" || echo "SOME CHECKS FAILED"
 exit $fail

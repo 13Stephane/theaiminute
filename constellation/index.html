@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<!--
+  CONSTELLATION · the ticker console
+  A static page on theaiminute.blog/constellation/. It holds no keys: everything
+  comes from the `constellation` Supabase function (supabase/functions/constellation),
+  which reads the SEC's XBRL companyfacts, gates the statements, computes the
+  measures and answers questions through Claude. The page's logic is in lib.js,
+  tested in tests/constellation_console.test.ts.
+  Local: deno run --allow-net --allow-read --allow-env --allow-run=git tests/dev_server.ts
+         then http://127.0.0.1:8787/constellation/?live
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constellation · ticker console · The AI Minute</title>
+<meta name="description" content="Five years of a US company's filed financials from the SEC, the three statements, ROIC, economic profit, interest coverage and leverage, and questions answered from the figures.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bone:#faf9f6; --surface:#ffffff; --sunk:#f7f6f2; --line:#e2dfd6; --line2:#ece9e1;
+  --ink:#1d1c1a; --ink2:#4f4c45; --muted:#6b675e;
+  --accent:#1f4e5f; --accent-soft:#eef5f7;
+  --s1:#0083a3; --s2:#d9682a;
+  --high:#9a3b12; --high-bg:#fbeee6; --watch:#7a4b00; --watch-bg:#f6efdc; --note:#1f4e5f; --note-bg:#eef5f7;
+  --good:#1d6b46; --good-bg:#e8f3ec;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bone);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.5}
+a{color:var(--accent)} a:hover{color:#12323d}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #0083a3;outline-offset:2px;border-radius:6px}
+.serif{font-family:'Source Serif 4',Georgia,serif}
+.wrap{max-width:1360px;margin:0 auto;padding:0 32px}
+@media (max-width:700px){.wrap{padding:0 16px}}
+
+/* header */
+header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding-top:12px;padding-bottom:12px}
+.brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;color:var(--ink)}
+.brand b{font-family:'Source Serif 4',Georgia,serif;font-size:21px;font-weight:600}
+.brand span{font-size:13px;color:var(--muted)}
+nav.views{display:flex;flex-wrap:wrap;gap:4px}
+nav.views a{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:9px;text-decoration:none;color:var(--ink2);font-weight:500;font-size:14px}
+nav.views a .n{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+nav.views a:hover{background:var(--sunk);color:var(--ink)}
+nav.views a[aria-current="page"]{background:var(--accent);color:#fff}
+nav.views a[aria-current="page"] .n{color:#d6e6ec}
+nav.views a[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.tickerbadge{margin-left:auto;font-size:13px;color:var(--ink2);padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--sunk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
+.tickerbadge:empty{display:none}
+
+main{padding:32px 0 56px}
+.view{display:flex;flex-direction:column;gap:24px}
+.view[hidden]{display:none}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{margin:4px 0 0;font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:36px;line-height:1.15}
+h2{margin:0;font-family:'Source Serif 4',Georgia,serif;font-weight:600;font-size:24px;line-height:1.25}
+h3{margin:0;font-size:16px;font-weight:600}
+.lede{margin:8px 0 0;max-width:860px;color:var(--ink2)}
+.p{margin:0;color:var(--ink2);font-size:14px}
+.small{font-size:13px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(460px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+@media (max-width:560px){.g2,.g3{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+.btn:hover{background:#12323d}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid #cfc9bb}
+.btn.ghost:hover{background:var(--sunk)}
+.chip{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:13px;font-weight:500;color:var(--ink)}
+.chip:hover{background:var(--sunk)}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:#f2f0ea;border-radius:5px;padding:1px 5px}
+
+/* collect */
+.fetchform{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:600;color:var(--muted)}
+.field input{height:48px;padding:0 14px;border:1px solid #cfc9bb;border-radius:10px;background:#fff}
+#ticker{width:min(340px,100%);font-size:20px;font-weight:600}
+#ticker::placeholder{font-weight:400}
+.source{display:flex;gap:12px;align-items:flex-start;padding:14px;border:2px solid var(--accent);border-radius:12px;background:var(--accent-soft)}
+.source b{display:block}
+.recent{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{padding:12px 14px;border-radius:10px;font-size:14px}
+.status:empty{display:none}
+.status.err{background:var(--high-bg);color:var(--high)}
+.status.busy{background:var(--sunk);color:var(--ink2)}
+.status.ok{background:var(--good-bg);color:var(--good)}
+.matches:empty{display:none}
+.matches{display:flex;flex-direction:column;gap:8px}
+.matches p{margin:0;font-size:14px;color:var(--ink2)}
+.match{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font:inherit;color:var(--ink)}
+.match:hover{background:var(--sunk)}
+.match b{min-width:64px;font-weight:600}
+.match span{color:var(--ink2);font-size:13px}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.log li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.log li:last-child{border-bottom:0}
+.log .mk{font-weight:700;text-align:center}
+.log .mk.pass{color:var(--good)} .log .mk.fail{color:var(--high)} .log .mk.info{color:var(--muted)}
+.log b{font-weight:600}
+.log span.d{display:block;font-size:13px;color:var(--muted)}
+.tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface)}
+.tile .l{font-size:13px;color:var(--muted);font-weight:500}
+.tile .v{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.tile .s{font-size:13px;color:var(--ink2)}
+.conv{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:8px 16px;margin:0;font-size:14px}
+.conv dt{font-weight:600}
+.conv dd{margin:0;color:var(--ink2)}
+
+/* statements */
+.flaglist{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+@media (max-width:560px){.flaglist{grid-template-columns:1fr}}
+.flag{border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:12px 14px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.flag.high{border-left-color:var(--high)} .flag.watch{border-left-color:var(--watch)} .flag.note{border-left-color:var(--note)}
+.flag .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lvl{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
+.lvl.high{background:var(--high-bg);color:var(--high)} .lvl.watch{background:var(--watch-bg);color:var(--watch)} .lvl.note{background:var(--note-bg);color:var(--note)}
+.fnum{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--ink);color:#fff;font-size:11px;font-weight:700}
+.flag p{margin:0;font-size:14px;color:var(--ink2)}
+.flag button{align-self:flex-start;background:none;border:0;padding:0;color:var(--accent);font-weight:600;font-size:13px;cursor:pointer;text-decoration:underline}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table.st{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;min-width:720px}
+table.st caption{caption-side:top;text-align:left;padding:14px 14px 10px;font-weight:600;font-size:16px}
+table.st caption .small{font-weight:400;margin-left:6px}
+table.st th,table.st td{padding:8px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+table.st thead th{font-size:12px;font-weight:600;color:var(--muted);text-align:right;background:var(--sunk);border-top:1px solid var(--line2)}
+table.st thead th:first-child{text-align:left}
+table.st tbody th{font-weight:400;text-align:left;min-width:260px}
+table.st td{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;position:relative}
+table.st tr.total th,table.st tr.total td{font-weight:700}
+table.st tr.derived th{font-style:italic}
+table.st tr:last-child th,table.st tr:last-child td{border-bottom:0}
+.tag{display:none;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--muted);font-style:normal;font-weight:400;word-break:break-all;white-space:normal}
+.showtags .tag{display:block}
+.dtag{font-size:11px;font-style:normal;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:6px}
+td.fl.high{background:var(--high-bg)} td.fl.watch{background:var(--watch-bg)} td.fl.note{background:var(--note-bg)}
+td .mk{position:absolute;top:3px;left:4px;font-size:10px;font-weight:700;color:var(--ink2)}
+.pulse{animation:pulse 1.6s ease-out 1}
+@keyframes pulse{0%{box-shadow:inset 0 0 0 3px #0083a3}100%{box-shadow:inset 0 0 0 3px transparent}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;box-shadow:inset 0 0 0 3px #0083a3}html{scroll-behavior:auto}}
+
+/* measure */
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big{font-size:40px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.delta{font-size:13px;font-weight:600;color:var(--ink2);background:var(--sunk);border-radius:999px;padding:3px 10px}
+.band{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
+.band.strong{background:var(--good-bg);color:var(--good)} .band.adequate{background:var(--watch-bg);color:var(--watch)} .band.weak{background:var(--high-bg);color:var(--high)}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg.chart text{font-family:Inter,system-ui,sans-serif}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;padding:6px 9px;border-radius:7px;white-space:nowrap;transform:translate(-50%,-120%);opacity:0;transition:opacity .08s}
+#tip.on{opacity:1}
+#tip.wrap{white-space:normal;max-width:380px;transform:translate(-50%,calc(-100% - 14px));line-height:1.4}
+.lensnote{border:1px dashed #cfc9bb;border-radius:12px;padding:16px;color:var(--ink2);font-size:14px;background:var(--sunk)}
+.lensmeta{font-size:12.5px;color:var(--muted)}
+.lenswarn{border:1px solid #e6d7a6;background:var(--watch-bg);color:var(--watch);border-radius:10px;padding:10px 12px;font-size:13px}
+.deltachip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;background:var(--sunk);color:var(--ink2)}
+.deltachip.up{background:var(--good-bg);color:var(--good)} .deltachip.down{background:var(--high-bg);color:var(--high)}
+.forcelist{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.forcelist li{display:grid;grid-template-columns:130px 70px 1fr;gap:10px;align-items:baseline;font-size:14px;color:var(--ink2);border-top:1px solid var(--line2);padding-top:8px}
+.forcelist b{color:var(--ink)}
+.moatgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.moattile{border:1px solid var(--line);border-left:6px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:#fff}
+.moattile.absent{border-style:dashed;border-left-width:1px;background:var(--sunk)}
+.moattile p{margin:0;font-size:13.5px;color:var(--ink2)}
+.mt-h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mt-s{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:2px 8px;border:1px dashed var(--muted);color:var(--muted)}
+.mt-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:auto}
+.synth{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.synth div{background:var(--sunk);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--muted)}
+.synth b{display:block;font:600 24px "Source Serif 4",Georgia,serif;color:var(--ink)}
+table.fences td,table.fences th{vertical-align:top}
+.mbt{display:grid;grid-template-columns:1fr 300px 48px;gap:12px;align-items:center;border-top:1px solid var(--line2);padding:10px 0;font-size:14px;color:var(--ink2)}
+.mbt b{font-variant-numeric:tabular-nums;color:var(--ink);text-align:right}
+.signal{display:inline-block;justify-self:start;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:1px 8px;margin-right:6px}
+.signal.filed{background:var(--good-bg);color:var(--good)} .signal.reported{background:var(--note-bg);color:var(--note)} .signal.inferred{background:var(--watch-bg);color:var(--watch)}
+.thesis{font:600 22px/1.35 "Source Serif 4",Georgia,serif;color:var(--ink);margin:0}
+.falsifier{border-left:4px solid var(--s2);background:var(--high-bg);padding:12px 14px;border-radius:0 10px 10px 0;font-size:14.5px;color:var(--ink)}
+.coh{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.coh li{display:grid;grid-template-columns:120px 90px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line2);font-size:14px;color:var(--ink2);align-items:baseline}
+.verdict{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:2px 8px;justify-self:start}
+.verdict.agrees{background:var(--good-bg);color:var(--good)} .verdict.tension{background:var(--high-bg);color:var(--high)} .verdict.open{background:var(--sunk);color:var(--muted)}
+@media (max-width:700px){.forcelist li,.coh li{grid-template-columns:1fr}.mbt{grid-template-columns:1fr}}
+table.st tr.keyrow th{font-weight:600}
+.capin{display:inline-flex;align-items:center;gap:6px}
+.capin input{width:110px}
+table.caps td, table.caps th{vertical-align:middle}
+svg.field{max-width:900px}
+.stressrow{display:grid;grid-template-columns:minmax(220px,1.1fr) 90px 2fr;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.stressrow:first-child{border-top:0}
+.stressrow .lbl{font-size:14px;font-weight:600}
+.stressrow .lbl span{display:block;font-weight:400;color:var(--ink2);font-size:13px}
+.stressrow .cu{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+@media (max-width:720px){.stressrow{grid-template-columns:1fr 80px}.stressrow svg{grid-column:1/-1}}
+.betread{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink2)}
+.chip.peer{gap:8px}
+.chip.peer.err{border-color:var(--high);color:var(--high)}
+.chip.peer .x{font-size:15px;line-height:1;color:var(--muted)}
+tr.focus th, tr.focus td{background:var(--sunk);font-weight:600}
+.peername{display:block;font-weight:400;color:var(--ink2);font-size:12px}
+.apioff{background:repeating-linear-gradient(135deg,#e9e7e2 0 10px,#e2e0da 10px 20px);border:1px dashed #9a978f;border-radius:10px;padding:14px 16px;color:#3f3d39}
+.apioff b{display:block;margin-bottom:6px}
+.apioff p{margin:6px 0}
+.needsapi .askform,.needsapi #sugg,.needsapi #thread{opacity:.4;pointer-events:none;filter:grayscale(1)}
+.unreviewed{display:inline-block;border:1px solid currentColor;border-radius:4px;padding:0 6px;color:#8a5300}
+.ratingh{margin:14px 0 4px;font-size:14px}
+.withheld{border:1px solid var(--high);background:var(--high-bg);color:var(--high);border-radius:12px;padding:16px}
+.valin{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.valin input{width:180px}
+.evbuild{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-variant-numeric:tabular-nums;font-size:14px}
+.evbuild span.op{color:var(--muted)}
+.evbuild b{font-size:18px}
+.check{border-radius:10px;padding:12px 14px;font-size:14px}
+.check.sens{background:var(--watch-bg);color:var(--watch)}
+.check.same{background:var(--good-bg);color:var(--good)}
+
+/* ask */
+.askgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media (max-width:980px){.askgrid{grid-template-columns:1fr}}
+.thread{display:flex;flex-direction:column;gap:16px}
+.q{align-self:flex-end;max-width:80%;background:var(--accent);color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;font-weight:500}
+.a{max-width:92%;background:var(--sunk);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.a p{margin:0}
+.a .meta{font-size:12.5px;color:var(--muted)}
+.a.err{background:var(--high-bg);border-color:#efc9b6;color:var(--high)}
+.cite{display:inline-flex;align-items:center;border:1px solid #b9d3dc;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.6;margin:0 1px}
+.cite:hover{background:#dcebf0}
+.cite.dead{border-style:dashed;color:var(--muted);background:transparent;cursor:default}
+.cursor{display:inline-block;width:8px;height:15px;background:var(--ink2);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.askform textarea{width:100%;min-height:72px;padding:12px 14px;border:1px solid #cfc9bb;border-radius:10px;resize:vertical;background:#fff}
+.askrow{display:flex;gap:12px;align-items:flex-end}
+.askrow textarea{flex:1}
+.banner{border-radius:10px;padding:12px 14px;font-size:14px}
+.banner.off{background:var(--watch-bg);color:var(--watch)}
+.banner:empty{display:none}
+ul.ctx{margin:0;padding-left:18px;font-size:14px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+.empty{border:1px dashed #cfc9bb;border-radius:14px;padding:28px;text-align:center;color:var(--ink2)}
+footer{border-top:1px solid var(--line);padding:20px 0 32px;font-size:13px;color:var(--muted)}
+footer .wrap{display:flex;flex-direction:column;gap:6px}
+@media (max-width:700px){
+  header.top{position:static}
+  .brand span{display:none}
+  .tickerbadge{margin-left:0;max-width:100%}
+  h1{font-size:28px}
+  main{padding-top:20px}
+  .card{padding:18px}
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><b>Constellation</b><span>Ticker console · The AI Minute</span></a>
+    <nav class="views" aria-label="Stages">
+      <a href="#collect" data-view="collect"><span class="n">1</span>Collect</a>
+      <a href="#snapshot" data-view="snapshot" aria-disabled="true"><span class="n">2</span>Snapshot</a>
+      <a href="#measure" data-view="measure" aria-disabled="true"><span class="n">3</span>Measure</a>
+      <a href="#peers" data-view="peers" aria-disabled="true"><span class="n">4</span>Peers</a>
+      <a href="#arena" data-view="arena" aria-disabled="true"><span class="n">5</span>Arena</a>
+      <a href="#moat" data-view="moat" aria-disabled="true"><span class="n">6</span>Moat</a>
+      <a href="#bet" data-view="bet" aria-disabled="true"><span class="n">7</span>Bet</a>
+      <a href="#people" data-view="people" aria-disabled="true"><span class="n">8</span>People</a>
+      <a href="#thesis" data-view="thesis" aria-disabled="true"><span class="n">9</span>Thesis</a>
+      <a href="#ask" data-view="ask" aria-disabled="true"><span class="n">10</span>Ask</a>
+    </nav>
+    <div class="tickerbadge" id="badge"></div>
+  </div>
+</header>
+
+<main class="wrap">
+<!-- ═════ 1 · COLLECT ═════ -->
+<section class="view" id="v-collect" aria-labelledby="h-collect">
+  <div>
+    <div class="eyebrow">Stage 1 · Collect</div>
+    <h1 id="h-collect">Start from a ticker.</h1>
+    <p class="lede">Five fiscal years of filed financials, pulled from the company's own XBRL at the SEC, mapped to the three statements and checked before anything is measured.</p>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <form class="fetchform" id="fetchform" autocomplete="off">
+        <div class="field">
+          <label for="ticker">Ticker, company name or ISIN</label>
+          <input id="ticker" name="ticker" maxlength="80" spellcheck="false" placeholder="AMZN, InBev or BE0974293251" required>
+        </div>
+        <button class="btn" id="fetchbtn" type="submit">Fetch and build the snapshot</button>
+      </form>
+      <div class="status" id="fetchstatus" role="status" aria-live="polite"></div>
+      <div class="matches" id="matches"></div>
+      <div class="source">
+        <div><b>SEC EDGAR · XBRL companyfacts</b><span class="small">Annual facts from 10-K and 20-F filings, in US GAAP or IFRS and in the company's reporting currency. Free and official. The latest filed value wins for each year, so restatements override.</span></div>
+      </div>
+      <div class="recent" id="recent"></div>
+    </div>
+    <div class="card" id="logcard" hidden>
+      <div class="mhead"><h3 id="logtitle">Fetch log</h3><span class="small" id="logtime"></span></div>
+      <ul class="log" id="log"></ul>
+    </div>
+  </div>
+  <div class="card" id="carry" hidden>
+    <div class="mhead"><h3 id="carrytitle">What stage 2 will carry forward</h3><a href="#snapshot" class="btn ghost">Open the statements</a></div>
+    <div class="grid g4" id="tiles"></div>
+  </div>
+  <div class="card">
+    <div class="mhead"><h3>Conventions, stated once and never varied per firm</h3></div>
+    <dl class="conv" id="conv">
+      <dt>Tax on EBIT</dt><dd>21% statutory</dd>
+      <dt>Invested capital</dt><dd>Operating route: operating working capital, property and equipment, operating-lease assets and goodwill, averaged over opening and closing</dd>
+      <dt>Leases</dt><dd>Capitalised, in invested capital and in debt</dd>
+      <dt>Excess cash</dt><dd>Cash and current marketable securities</dd>
+      <dt>WACC</dt><dd>9.0%, set by the curator</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ═════ 2 · SNAPSHOT ═════ -->
+<section class="view" id="v-snapshot" aria-labelledby="h-snapshot" hidden>
+  <div>
+    <div class="eyebrow">Stage 2 · Snapshot</div>
+    <h1 id="h-snapshot">The three statements, as filed</h1>
+    <p class="lede" id="snaplede"></p>
+  </div>
+  <div class="card" id="flagcard">
+    <div class="mhead"><h2>Worth a closer look</h2><span class="small">Flags computed from the filed figures. Each points at the cells it rests on; the 10-K's notes say why.</span></div>
+    <ul class="flaglist" id="flags"></ul>
+  </div>
+  <div class="mhead">
+    <span class="small"><span id="units">$ millions except EPS</span> · expenses in parentheses · fiscal years end <span id="fyends"></span></span>
+    <label class="small"><input type="checkbox" id="showtags"> Show the XBRL tag behind each line</label>
+  </div>
+  <div id="tables" class="view"></div>
+</section>
+
+<!-- ═════ 3 · MEASURE ═════ -->
+<section class="view" id="v-measure" aria-labelledby="h-measure" hidden>
+  <div>
+    <div class="eyebrow">Stage 3 · Measure</div>
+    <h1 id="h-measure">Is the capital earning more than it costs, and can the balance sheet carry it?</h1>
+    <p class="lede" id="measurelede"></p>
+  </div>
+  <div id="withheld" class="withheld" hidden></div>
+  <div id="measured">
+    <div class="view">
+      <h2>A. Performance</h2>
+      <div class="grid g2">
+        <div class="card">
+          <div class="mhead"><h3>Return on invested capital</h3><span class="delta" id="roic-delta"></span></div>
+          <div class="big" id="roic-v"></div>
+          <p class="p" id="roic-t"></p>
+          <div id="roic-chart"></div>
+        </div>
+        <div class="card">
+          <div class="mhead"><h3>Economic profit</h3><span class="delta" id="ep-delta"></span></div>
+          <div class="big" id="ep-v"></div>
+          <p class="p" id="ep-t"></p>
+          <div id="ep-chart"></div>
+        </div>
+      </div>
+      <h2>B. Health</h2>
+      <div class="grid g2">
+        <div class="card">
+          <div class="mhead"><h3>Interest coverage</h3><span class="band" id="icr-band"></span></div>
+          <div class="big" id="icr-v"></div>
+          <p class="p" id="icr-t"></p>
+          <div id="icr-chart"></div>
+        </div>
+        <div class="card">
+          <div class="mhead"><h3>Debt to EBITDA</h3><span class="delta" id="lev-sub"></span></div>
+          <div class="big" id="lev-v"></div>
+          <p class="p" id="lev-t"></p>
+          <div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>With leases</span><span><i style="background:var(--s2)"></i>Debt only</span></div>
+          <div id="lev-chart"></div>
+        </div>
+      </div>
+      <div class="tbl-wrap"><table class="st" id="mtable"></table></div>
+      <h2>C. Valuation</h2>
+      <div class="card">
+        <div class="mhead"><h3>The price comes from outside the filings</h3><span class="small">The SEC carries no prices. Enter the market cap with its date; it stays in this browser.</span></div>
+        <form class="valin" id="valform" autocomplete="off">
+          <div class="field"><label for="mcap" id="mcaplabel">Market cap, $ billions</label><input id="mcap" type="number" min="0" step="0.1" inputmode="decimal" placeholder="1000 = 1 trillion"></div>
+          <div class="field"><label for="mcapdate">As of</label><input id="mcapdate" type="date"></div>
+          <div class="field"><span class="small" id="mcapquote"></span></div>
+        </form>
+        <div id="valout"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 4 · PEERS ═════ -->
+<section class="view" id="v-peers" aria-labelledby="h-peers" hidden>
+  <div>
+    <div class="eyebrow">Stage 4 · Peers</div>
+    <h1 id="h-peers">Who does it compete with, and where does it stand?</h1>
+    <p class="lede" id="peerlede"></p>
+  </div>
+  <div class="card">
+    <div class="mhead"><h3>The peer set</h3><span class="small">You choose the peers. They stay in this browser and in the page's link, so a shared link carries them.</span></div>
+    <form class="fetchform" id="peerform" autocomplete="off">
+      <div class="field"><label for="peerq">Add a peer: ticker, company name or ISIN</label><input id="peerq" maxlength="80" spellcheck="false" placeholder="WMT, Walmart or an ISIN"></div>
+      <button class="btn" id="peerbtn" type="submit">Add</button>
+    </form>
+    <div class="status" id="peerstatus" role="status" aria-live="polite"></div>
+    <div class="matches" id="peermatches"></div>
+    <div class="recent" id="peerchips"></div>
+  </div>
+  <div id="peerout" class="view"></div>
+  <div class="card" id="fieldcard" hidden>
+    <div class="mhead"><h3>Football field: <span id="fieldtitle"></span></h3><span class="small">Market caps are typed in: the SEC carries no prices. They stay in this browser and in the page's link.</span></div>
+    <p class="p">Each bar is the market cap this company would have at its peers' multiples, from the lowest to the highest peer. Type each market cap in that company's own reporting currency; the multiples carry no currency, so peers in euros or kroner compare.</p>
+    <form id="capform" autocomplete="off"></form>
+    <div id="fieldout"></div>
+  </div>
+</section>
+
+<!-- ═════ 5 · ARENA ═════ -->
+<section class="view" id="v-arena" aria-labelledby="h-arena" hidden>
+  <div>
+    <div class="eyebrow">Stage 5 · Arena</div>
+    <h1 id="h-arena">Is there profit in this arena, and which way is value moving?</h1>
+    <p class="lede">L1 and L2 of the read: the industry's five forces, and whether value is migrating toward the company or away from it. Drafted from the annual report with Claude. Hover a citation for the filing's words.</p>
+  </div>
+  <div class="lensnote" id="arenanote" hidden></div>
+  <div id="arenaout" class="view" hidden>
+    <div class="lensmeta" id="arenameta"></div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="mhead"><h3>Five forces: <span id="arenaname"></span></h3><span id="l1chip"></span></div>
+        <div id="forces"></div>
+        <p class="small">Profit pool: <b id="profitpool"></b>. A dashed box was not examined from the filing.</p>
+      </div>
+      <div class="card">
+        <div class="mhead"><h3>Why each force scores as it does</h3></div>
+        <ul class="forcelist" id="forcelist"></ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Value vector</h3><span id="l2chip"></span></div>
+      <div id="vector"></div>
+      <p class="p" id="vectorwhy"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 6 · MOAT ═════ -->
+<section class="view" id="v-moat" aria-labelledby="h-moat" hidden>
+  <div>
+    <div class="eyebrow">Stage 6 · Moat</div>
+    <h1 id="h-moat">What keeps competitors out, and for how long?</h1>
+    <p class="lede">L3, by the moat audit: seven sub-dimensions, each reinforcing, neutral, eroding, a structural threat, or not examined. Only a reinforcing sub-dimension claims a fence, and every fence names the condition it breaks, its clock and a dated falsifier. The synthesis and the position map are computed from the states, never written by hand.</p>
+  </div>
+  <div class="lensnote" id="moatnote" hidden></div>
+  <div id="moatout" class="view" hidden>
+    <div class="lensmeta" id="moatmeta"></div>
+    <div class="card">
+      <div class="mhead"><h3>Seven sub-dimensions</h3><span id="l3chip"></span></div>
+      <div id="moattiles"></div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="mhead"><h3>Synthesis</h3><span class="small">Net index = reinforcing − eroding − 2 × structural threats</span></div>
+        <div class="synth" id="synth"></div>
+        <p class="small" id="halflife"></p>
+      </div>
+      <div class="card">
+        <div class="mhead"><h3>Position map</h3><span class="small" id="quadrant"></span></div>
+        <div id="posmap"></div>
+        <p class="small">Appropriability is the mean score of algorithm and IP, counter-positioning, switching costs and regulation; complementary assets, of data, network and scale. Reinforcing scores +1, neutral 0, eroding −1, structural threat −2; unexamined sub-dimensions are left out.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Fences claimed</h3><span class="small">Each falsifier is dated so the claim can be checked later</span></div>
+      <div class="tbl-wrap"><table class="st fences" id="fences"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 7 · BET ═════ -->
+<section class="view" id="v-bet" aria-labelledby="h-bet" hidden>
+  <div>
+    <div class="eyebrow">Stage 7 · Bet</div>
+    <h1 id="h-bet">Where is the capital going, and how much can go wrong before it stops paying?</h1>
+    <p class="lede">L4 and L5: the bet in management's words with the conditions it needs, from the read of the company; then, from the filings alone, what the company reinvests, what the new capital has earned, and how far profit can fall before three thresholds are crossed.</p>
+  </div>
+  <div class="lensnote" id="betlensnote" hidden></div>
+  <div id="betlens" class="view" hidden>
+    <div class="card">
+      <div class="mhead"><h3>The bet, as the filing states it</h3><span id="l4chip"></span></div>
+      <p class="thesis" id="betstatement" style="font-size:19px"></p>
+      <div id="betcite"></div>
+      <div id="mbt"></div>
+      <p class="small" id="jointodds"></p>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Where it could break</h3><span id="l5chip"></span></div>
+      <ul class="forcelist" id="tensions"></ul>
+    </div>
+  </div>
+  <div id="betwithheld" class="withheld" hidden></div>
+  <div id="betout" class="view">
+    <div class="card">
+      <div class="mhead"><h3>The bet in the figures</h3><span class="small" id="betrange"></span></div>
+      <div id="betread"></div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="mhead"><h3>Capex against depreciation</h3><span class="delta" id="capexda"></span></div>
+        <p class="p">Capex above depreciation and amortization means the asset base is growing; at or below it, the company is replacing what wears out.</p>
+        <div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>Capex</span><span><i style="background:var(--s2)"></i>Depreciation and amortization</span></div>
+        <div id="capex-chart"></div>
+      </div>
+      <div class="card">
+        <div class="mhead"><h3>Return on new capital, by year</h3><span class="delta" id="roiic-sub"></span></div>
+        <p class="p" id="roiic-t"></p>
+        <div id="roiic-chart"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>How much room</h3><span class="small" id="stress-sub"></span></div>
+      <p class="p">How far the profit line could fall from its latest level before each threshold is crossed, everything else held. A short bar means little room.</p>
+      <div id="stress"></div>
+    </div>
+    <div class="tbl-wrap"><table class="st" id="bettable"></table></div>
+  </div>
+</section>
+
+<!-- ═════ 8 · PEOPLE ═════ -->
+<section class="view" id="v-people" aria-labelledby="h-people" hidden>
+  <div>
+    <div class="eyebrow">Stage 8 · People</div>
+    <h1 id="h-people">Can these people carry the bet?</h1>
+    <p class="lede">L6: who leads, how they are paid, how they have spent the cash, and what the filing shows of the culture. Every culture signal says where it comes from: filed in the documents, reported by others, or inferred by the reader.</p>
+  </div>
+  <div class="card" id="ratingscard" hidden>
+    <div class="mhead"><h3>Staff and customers</h3><span class="signal reported">reported</span></div>
+    <p class="small">Ratings the curator read on public review sites, on the date shown, set beside the peers on stage 4. Reviewers choose to write, and a consumer site says little about a business that sells to companies. They are not part of the probability.</p>
+    <div id="ratingsout"></div>
+  </div>
+  <div class="lensnote" id="peoplenote" hidden></div>
+  <div id="peopleout" class="view" hidden>
+    <div class="lensmeta" id="peoplemeta"></div>
+    <div class="card">
+      <div class="mhead"><h3>Leadership</h3><span id="l6chip"></span></div>
+      <div class="tbl-wrap"><table class="st" id="leaders"></table></div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Incentives and capital allocation</h3></div>
+      <p class="p" id="incentives"></p>
+      <p class="p" id="capalloc"></p>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Culture signals</h3><span class="small"><span class="signal filed">filed</span><span class="signal reported">reported</span><span class="signal inferred">inferred</span></span></div>
+      <ul class="forcelist" id="culture"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 9 · THESIS ═════ -->
+<section class="view" id="v-thesis" aria-labelledby="h-thesis" hidden>
+  <div>
+    <div class="eyebrow">Stage 9 · Thesis</div>
+    <h1 id="h-thesis">What is the call, what moves it, and what would prove it wrong?</h1>
+    <p class="lede">The seven lenses as one bridge, from a base rate to a probability, each lens's signed contribution in percentage points against the peer set. A single source of evidence cannot carry the call past 65%. Below it, the read set against the filed figures and the price.</p>
+  </div>
+  <div class="lensnote" id="thesisnote" hidden></div>
+  <div class="card" id="marketcard" hidden>
+    <div class="mhead"><h3>What the market expects</h3><span class="small">The price, turned back into a growth rate</span></div>
+    <form class="valin" id="impform" autocomplete="off">
+      <div class="field"><label for="impcap" id="impcaplabel">Market cap, billions</label><input id="impcap" type="number" min="0" step="0.1" inputmode="decimal"></div>
+      <div class="field"><label for="impwacc">Cost of capital, %</label><input id="impwacc" type="number" min="1" max="30" step="0.5" inputmode="decimal"></div>
+      <div class="field"><label for="impronic">Return on new capital, %</label><input id="impronic" type="number" min="1" max="200" step="1" inputmode="decimal"></div>
+      <div class="field"><label for="impterm">Growth after ten years, %</label><input id="impterm" type="number" min="0" max="6" step="0.5" inputmode="decimal"></div>
+    </form>
+    <div id="impout"></div>
+    <h4 class="ratingh">Analyst view <span class="signal reported">reported</span></h4>
+    <p class="small">Typed in by the curator from public pages, on the date shown. Not part of the read's probability.</p>
+    <div id="analystout"></div>
+  </div>
+  <div id="thesisout" class="view" hidden>
+    <div class="lensmeta" id="thesismeta"></div>
+    <div class="card">
+      <div class="mhead"><h3>The thesis</h3><span class="small" id="horizon"></span></div>
+      <p class="thesis" id="thesisstmt"></p>
+      <p class="small" id="basis"></p>
+      <div class="falsifier" id="falsifier"></div>
+      <div class="lenswarn" id="threat" hidden></div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>The bridge</h3><span class="small" id="bridgesum"></span></div>
+      <div id="bridge"></div>
+    </div>
+    <div class="card">
+      <div class="mhead"><h3>Coherence with the financials</h3><span class="small">Computed from stages 3, 4 and 7 against the read</span></div>
+      <ul class="coh" id="coherence"></ul>
+    </div>
+    <div class="lenswarn" id="lenswarnings" hidden></div>
+    <div class="card">
+      <div class="mhead"><h3>Sources read</h3></div>
+      <div class="p" id="lenssources"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════ 10 · ASK ═════ -->
+<section class="view" id="v-ask" aria-labelledby="h-ask" hidden>
+  <div>
+    <div class="eyebrow">Stage 10 · Ask</div>
+    <h1 id="h-ask">Ask about this read</h1>
+    <p class="lede">Answers come from the snapshot only and cite the lines they use. Click a citation to see the figure.</p>
+  </div>
+  <div class="askgrid">
+    <div class="card">
+      <div class="apioff" id="askoff" hidden>
+        <b>Not available: Ask needs the Claude API</b>
+        <p>An answer is written live by Claude, so it cannot be taken from the filings. The statements, measures, peers and any published read work without it.</p>
+        <p>To switch it on, the site owner signs in at <a href="../admin/">/admin</a>, turns Constellation on and sets a monthly cap. The server also needs an Anthropic API key with credit. Each question is then billed.</p>
+      </div>
+      <div class="banner" id="askbanner" role="status" aria-live="polite"></div>
+      <div class="thread" id="thread" aria-live="polite"></div>
+      <div class="recent" id="sugg"></div>
+      <form class="askform" id="askform">
+        <label for="question" class="small" style="font-weight:600;display:block;margin-bottom:6px">Your question</label>
+        <div class="askrow">
+          <textarea id="question" maxlength="800" placeholder="Ask about a number, a line or a trend"></textarea>
+          <button class="btn" id="askbtn" type="submit">Send</button>
+        </div>
+        <div class="mhead" style="margin-top:8px">
+          <span class="small">The assistant explains the numbers. It gives no investment advice, price targets or valuations.</span>
+          <button class="chip" type="button" id="newconv">New conversation</button>
+        </div>
+      </form>
+    </div>
+    <aside class="view" style="gap:16px">
+      <div class="card">
+        <h3>Sent with each question</h3>
+        <ul class="ctx">
+          <li>The three statements and invested capital, five years</li>
+          <li>The measures and the conventions</li>
+          <li>The checks and the engine's notes</li>
+          <li>Up to six earlier turns of this conversation</li>
+        </ul>
+        <p class="small">The snapshot is cached at the model provider, so follow-ups within a few minutes are cheaper.</p>
+      </div>
+      <div class="card">
+        <h3>Model</h3>
+        <p class="p">Claude Opus 5.5, set on the server. If it declines, the API falls back to another model and the answer says which.</p>
+        <p class="small">Limits: 20 questions per device a day, and a monthly budget for the whole site.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<div class="empty" id="noticker" hidden>Fetch a ticker first: <a href="#collect">go to stage 1</a>.</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Research tool, not investment advice. Figures are SEC XBRL facts as filed; measures follow the conventions on stage 1.</span>
+    <span>Built for The AI Minute. The page holds no keys; the <span class="code">constellation</span> function does the reading.</span>
+  </div>
+</footer>
+<div id="tip" role="tooltip"></div>
+
+<script type="module">
+const CN_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/constellation";
+import * as C from "./lib.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const store = {
+  get(k, fb = null) { try { const v = localStorage.getItem(k); return v === null ? fb : JSON.parse(v); } catch { return fb; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
+};
+function device() {
+  let d = null;
+  try { d = localStorage.getItem("aim_device"); } catch { /* none */ }
+  if (!d || !/^[A-Za-z0-9_-]{8,64}$/.test(d)) {
+    d = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+    try { localStorage.setItem("aim_device", d); } catch { /* none */ }
+  }
+  return d;
+}
+
+const state = { lenses: null, lensesFor: null, snap: null, cached: false, flags: [], history: [], busy: false, ctrl: null, live: null, peers: { list: [], snaps: {}, errors: {} } };
+
+// ── views ───────────────────────────────────────────────────────────────────
+const VIEWS = ["collect", "snapshot", "measure", "peers", "arena", "moat", "bet", "people", "thesis", "ask"];
+function show(view) {
+  if (!VIEWS.includes(view)) view = "collect";
+  const needs = view !== "collect" && !state.snap;
+  for (const v of VIEWS) $("v-" + v).hidden = needs || v !== view;
+  $("noticker").hidden = !needs;
+  for (const a of document.querySelectorAll("nav.views a")) {
+    if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+  if (view === "ask" && state.snap) refreshAsk();
+}
+let pending = null; // a cell to show once the view has changed
+window.addEventListener("hashchange", () => {
+  show(location.hash.slice(1));
+  if (pending) { const p = pending; pending = null; pulse(p); } else window.scrollTo(0, 0);
+});
+function go(view, cells = null) {
+  if (location.hash !== "#" + view) { pending = cells; location.hash = view; }
+  else { show(view); if (cells) pulse(cells); }
+}
+
+// ── collect ─────────────────────────────────────────────────────────────────
+function setStatus(cls, text) { const s = $("fetchstatus"); s.className = "status " + cls; s.textContent = text; }
+function renderRecent() {
+  const r = store.get("cn_recent", []);
+  $("recent").innerHTML = r.length ? `<span class="small">Recent</span>` + r.map((t) => `<button class="chip" type="button" data-t="${esc(t)}">${esc(t)}</button>`).join("") : "";
+}
+$("recent").addEventListener("click", (e) => { const t = e.target.closest("[data-t]"); if (t) { $("matches").innerHTML = ""; $("ticker").value = t.dataset.t; fetchTicker(t.dataset.t); } });
+$("fetchform").addEventListener("submit", (e) => { e.preventDefault(); find($("ticker").value); });
+$("matches").addEventListener("click", (e) => {
+  const m = e.target.closest("[data-t]");
+  if (!m) return;
+  $("matches").innerHTML = "";
+  fetchTicker(m.dataset.t);
+});
+
+// One box: a ticker is tried as one first; a name, an ISIN, or a ticker the SEC
+// does not know goes to the lookup, which answers with SEC filers to pick from.
+async function find(raw) {
+  const q = raw.trim();
+  $("matches").innerHTML = "";
+  const kind = C.queryKind(q);
+  if (kind === "ticker" && (await fetchTicker(q, false, true)) !== "unknown") return;
+  if (q.length < 2) { setStatus("err", C.refusalMessage(400, "lookup query")); return; }
+  $("fetchbtn").disabled = true;
+  setStatus("busy", kind === "isin" ? `Looking up ${q.toUpperCase()}.` : `Searching the SEC's list of filers for “${q}”.`);
+  try {
+    const r = await fetch(`${CN_URL}/lookup?q=${encodeURIComponent(q)}`, { headers: { "X-Device-Id": device() } });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) { setStatus("err", C.refusalMessage(r.status, body.reason, body.error)); return; }
+    const line = `<p>${esc(C.lookupSummary(body, kind === "ticker"))}</p>`;
+    if (body.confident && body.candidates.length) {
+      $("matches").innerHTML = line;
+      setStatus("", "");
+      $("fetchbtn").disabled = false;
+      await fetchTicker(body.candidates[0].ticker);
+      return;
+    }
+    $("matches").innerHTML = line + body.candidates.map((c) =>
+      `<button class="match" type="button" data-t="${esc(c.ticker)}"><b>${esc(c.ticker)}</b><span>${esc(c.name)}${c.also.length ? ` · also ${esc(c.also.join(", "))}` : ""}</span></button>`).join("");
+    setStatus("", "");
+  } catch (e) {
+    setStatus("err", e instanceof TypeError ? "The console could not reach its server. Check the connection and try again." : String(e.message || e));
+  } finally { $("fetchbtn").disabled = false; }
+}
+
+// With `lookupOnMiss`, an unknown ticker returns "unknown" quietly so find() can search instead.
+async function fetchTicker(raw, force = false, lookupOnMiss = false) {
+  const t = raw.trim().toUpperCase();
+  if (!lookupOnMiss) $("ticker").value = t; // a name typed in stays as typed until a filer is found
+  if (!/^[A-Z][A-Z0-9.-]{0,9}$/.test(t)) { setStatus("err", C.refusalMessage(400, "ticker")); return false; }
+  const cached = (() => { try { return JSON.parse(sessionStorage.getItem("cn_snap_" + t) || "null"); } catch { return null; } })();
+  if (!force && cached && cached.snapshot?.schema === C.SCHEMA && Date.now() - Date.parse(cached.snapshot.fetched_at) < 6 * 3600e3) { $("ticker").value = t; load(cached.snapshot, true); return true; }
+  $("fetchbtn").disabled = true;
+  setStatus("busy", `Reading ${t}'s filings at the SEC. A ticker not fetched today takes a few seconds.`);
+  try {
+    const r = await fetch(`${CN_URL}/filings/${encodeURIComponent(t)}`, { headers: { "X-Device-Id": device() } });
+    const body = await r.json().catch(() => ({}));
+    if (lookupOnMiss && r.status === 404 && body.reason === "unknown ticker") return "unknown";
+    if (!r.ok) { setStatus("err", C.refusalMessage(r.status, body.reason, body.error)); return false; }
+    C.checkSnapshot(body.snapshot);
+    $("ticker").value = t;
+    try { sessionStorage.setItem("cn_snap_" + t, JSON.stringify({ snapshot: body.snapshot })); } catch { /* too big or private */ }
+    load(body.snapshot, body.cached);
+    return true;
+  } catch (e) {
+    setStatus("err", e instanceof TypeError ? "The console could not reach its server. Check the connection and try again." : String(e.message || e));
+    return false;
+  } finally { $("fetchbtn").disabled = false; }
+}
+
+function load(snap, cached) {
+  C.checkSnapshot(snap); // also sets the reporting currency the formatters use
+  if (state.snap?.ticker !== snap.ticker) { state.history = []; state.ctrl?.abort(); $("thread").innerHTML = ""; }
+  state.snap = snap; state.cached = cached; state.flags = C.flags(snap);
+  const r = [snap.ticker, ...store.get("cn_recent", []).filter((x) => x !== snap.ticker)].slice(0, 6);
+  store.set("cn_recent", r); renderRecent();
+  const u = new URL(location.href); u.searchParams.set("t", snap.ticker); history.replaceState(null, "", u);
+  $("ticker").value = snap.ticker;
+  const y0 = snap.years[0], y1 = C.latest(snap);
+  $("badge").textContent = `${snap.ticker} · ${snap.name} · ${C.fy(y0)} to ${C.fy(y1)}`;
+  for (const a of document.querySelectorAll("nav.views a")) a.removeAttribute("aria-disabled");
+  setStatus(snap.measurable ? "ok" : "err", snap.measurable
+    ? `${snap.name}: ${snap.years.length} fiscal years read, all checks passed.`
+    : `${snap.name}: the statements were read, but a check failed, so the measures are withheld. The statements are still shown.`);
+  const fresh = state.peersFor !== snap.ticker;
+  renderLog(); renderTiles(); renderSnapshot(); renderMeasure(); renderBet(); renderAskStatic(); refreshAsk();
+  if (state.lensesFor !== snap.ticker) { state.lenses = null; state.lensesFor = snap.ticker; fetchLenses(snap.ticker); }
+  renderLenses();
+  if (fresh) { state.peersFor = snap.ticker; initPeers(); } else renderPeers();
+  document.title = `${snap.ticker} · Constellation · The AI Minute`;
+}
+
+// ── stage 4 · peers ─────────────────────────────────────────────────────────
+// Each peer is pulled like any ticker, from the server's cache when it has one.
+// Peer snapshots never set the page's currency: only ratios are compared here.
+async function snapFor(t) {
+  try {
+    const c = JSON.parse(sessionStorage.getItem("cn_snap_" + t) || "null");
+    if (c && c.snapshot?.schema === C.SCHEMA && Date.now() - Date.parse(c.snapshot.fetched_at) < 6 * 3600e3) return c.snapshot;
+  } catch { /* unreadable cache: fetch again */ }
+  const r = await fetch(`${CN_URL}/filings/${encodeURIComponent(t)}`, { headers: { "X-Device-Id": device() } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(C.refusalMessage(r.status, body.reason, body.error)); e.reason = body.reason; throw e; }
+  if (body.snapshot?.schema !== C.SCHEMA) throw new Error("The server sent an older snapshot format.");
+  try { sessionStorage.setItem("cn_snap_" + t, JSON.stringify({ snapshot: body.snapshot })); } catch { /* too big or private */ }
+  return body.snapshot;
+}
+async function lookupQ(q) {
+  const r = await fetch(`${CN_URL}/lookup?q=${encodeURIComponent(q)}`, { headers: { "X-Device-Id": device() } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(C.refusalMessage(r.status, body.reason, body.error));
+  return body;
+}
+function peerStatus(cls, text) { const s = $("peerstatus"); s.className = "status " + cls; s.textContent = text; }
+function savePeers() {
+  const s = state.snap, list = state.peers.list;
+  store.set("cn_peers_" + s.ticker, list);
+  const u = new URL(location.href);
+  if (list.length) u.searchParams.set("peers", list.join(",")); else u.searchParams.delete("peers");
+  history.replaceState(null, "", u);
+}
+function initPeers() {
+  // A shared link's peers belong to the company it opened; later companies use their own saved set.
+  const s = state.snap, fromUrl = state.urlPeersUsed ? null : new URL(location.href).searchParams.get("peers");
+  state.urlPeersUsed = true;
+  readCapsFromUrl();
+  const list = C.parsePeers(fromUrl ?? store.get("cn_peers_" + s.ticker, []).join(","), s.ticker);
+  state.peers = { list, snaps: {}, errors: {} };
+  $("peermatches").innerHTML = ""; peerStatus("", "");
+  savePeers(); renderPeers();
+  for (const t of list) loadPeer(t);
+}
+async function loadPeer(t) {
+  const P = state.peers, owner = state.snap.ticker;
+  try {
+    const snap = await snapFor(t);
+    if (state.snap.ticker !== owner || !P.list.includes(t)) return;
+    P.snaps[t] = snap; delete P.errors[t];
+  } catch (e) {
+    if (state.snap.ticker !== owner) return;
+    P.errors[t] = String(e.message || e);
+  }
+  renderPeers();
+}
+function addPeerTicker(t) {
+  const P = state.peers;
+  t = t.toUpperCase();
+  if (t === state.snap.ticker) { peerStatus("err", `${t} is the company itself.`); return; }
+  if (P.list.includes(t)) { peerStatus("ok", `${t} is already in the set.`); return; }
+  if (P.list.length >= 8) { peerStatus("err", "A set holds eight peers at most. Remove one first."); return; }
+  P.list.push(t); savePeers(); renderPeers(); loadPeer(t);
+  peerStatus("", ""); $("peerq").value = "";
+}
+$("peerform").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("peerq").value.trim();
+  $("peermatches").innerHTML = "";
+  if (!q || !state.snap) return;
+  const kind = C.queryKind(q);
+  $("peerbtn").disabled = true;
+  try {
+    if (kind === "ticker") {
+      try { await snapFor(q.toUpperCase()); addPeerTicker(q); return; } catch (err) {
+        if (err.reason !== "unknown ticker") { peerStatus("err", String(err.message)); return; }
+      }
+    }
+    peerStatus("busy", kind === "isin" ? `Looking up ${q.toUpperCase()}.` : `Searching the SEC's list of filers for “${q}”.`);
+    const b = await lookupQ(q);
+    if (b.confident && b.candidates.length) { addPeerTicker(b.candidates[0].ticker); return; }
+    peerStatus("", "");
+    $("peermatches").innerHTML = `<p>${esc(C.lookupSummary(b, kind === "ticker"))}</p>` + b.candidates.map((c) =>
+      `<button class="match" type="button" data-peer="${esc(c.ticker)}"><b>${esc(c.ticker)}</b><span>${esc(c.name)}</span></button>`).join("");
+  } catch (err) {
+    peerStatus("err", err instanceof TypeError ? "The console could not reach its server." : String(err.message || err));
+  } finally { $("peerbtn").disabled = false; }
+});
+$("peermatches").addEventListener("click", (e) => {
+  const m = e.target.closest("[data-peer]");
+  if (m) { $("peermatches").innerHTML = ""; addPeerTicker(m.dataset.peer); }
+});
+$("peerchips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rm]");
+  if (!b) return;
+  const P = state.peers;
+  P.list = P.list.filter((t) => t !== b.dataset.rm); delete P.snaps[b.dataset.rm]; delete P.errors[b.dataset.rm];
+  savePeers(); renderPeers();
+});
+
+function renderPeers() {
+  const s = state.snap, P = state.peers;
+  loadRatings();
+  $("peerchips").innerHTML = P.list.length ? `<span class="small">In the set</span>` + P.list.map((t) => {
+    const err = P.errors[t], ok = P.snaps[t];
+    const title = err ? err : ok ? `${ok.name} · ${C.fy(C.latest(ok))}` : "Reading the filings";
+    return `<button class="chip peer${err ? " err" : ""}" type="button" data-rm="${esc(t)}" title="${esc(title)}" aria-label="Remove ${esc(t)}">${esc(t)}${ok || err ? "" : " …"}<span class="x" aria-hidden="true">×</span></button>`;
+  }).join("") : "";
+  const rows = [C.peerRow(s), ...P.list.filter((t) => P.snaps[t]).map((t) => C.peerRow(P.snaps[t]))];
+  const errs = P.list.filter((t) => P.errors[t]);
+  $("peerlede").textContent = P.list.length
+    ? `${s.name} against ${P.list.length} peer${P.list.length > 1 ? "s" : ""}, each in its own latest fiscal year. Ratios do not depend on the currency, so peers reporting in other currencies compare.`
+    : `Add the companies ${s.name} competes with. Each is read from its own SEC filings and compared on the same ratios.`;
+  renderCapForm();
+  if (rows.length < 2) {
+    $("peerout").innerHTML = errs.length ? `<div class="withheld">${esc(errs.map((t) => `${t}: ${P.errors[t]}`).join(" "))}</div>` : "";
+    return;
+  }
+  const head = `<thead><tr><th scope="col">Company</th>${C.PEER_METRICS.map((m) => `<th scope="col">${esc(m.short)}</th>`).join("")}</tr></thead>`;
+  const body = rows.map((r) => `<tr${r.ticker === s.ticker ? ' class="focus"' : ""}><th scope="row">${esc(r.ticker)} · ${C.fyShort(r.year)}<span class="peername">${esc(r.name)}${r.measurable ? (r.ebit_derived ? " · EBIT derived" : "") : " · measures withheld"}</span></th>` +
+    C.PEER_METRICS.map((m) => `<td>${r[m.key] === null ? "\u2013" : esc(m.fmt(r[m.key]))}</td>`).join("") + "</tr>").join("");
+  const years = new Set(rows.map((r) => r.year));
+  const notes = [];
+  if (years.size > 1) notes.push(`Fiscal years differ across the set (${[...years].sort().map(C.fy).join(", ")}): each company is shown in its latest.`);
+  if (rows.some((r) => !r.measurable)) notes.push("A company whose checks failed shows its margins and growth, but no ROIC, free cash flow or leverage.");
+  if (errs.length) notes.push(errs.map((t) => `${t} could not be read: ${P.errors[t]}`).join(" "));
+  const cards = C.PEER_METRICS.map((m) => {
+    const rank = C.peerRank(rows, m.key, s.ticker);
+    return `<div class="card"><div class="mhead"><h3>${esc(m.label)}</h3><span class="delta">${esc(rank ?? "not ranked")}</span></div>` +
+      C.dotStrip({ rows, key: m.key, fmt: m.fmt, focus: s.ticker, label: `${m.label}: ${rows.map((r) => `${r.ticker} ${r[m.key] === null ? "none" : m.fmt(r[m.key])}`).join(", ")}` }) + "</div>";
+  }).join("");
+  $("peerout").innerHTML = `<div class="tbl-wrap"><table class="st"><caption>The set, latest fiscal year of each<span class="small">${esc(notes.join(" "))}</span></caption>${head}<tbody>${body}</tbody></table></div><div class="grid g2">${cards}</div>`;
+}
+
+// ── stage 4 · football field ────────────────────────────────────────────────
+// Market caps are typed in, one per company in its own currency, and shared with
+// stage 3's valuation (same storage key). The link carries them too.
+const today = () => new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
+const quoteLink = (t) => `<a href="${esc(C.quoteUrl(t))}" target="_blank" rel="noopener noreferrer" aria-label="Quote page for ${esc(t)}, opens in a new tab">quote page \u2197</a>`;
+const capOf = (t) => { const c = store.get("cn_mcap_" + t, null); return c && c.b > 0 ? c : null; };
+function saveCapsToUrl() {
+  const s = state.snap, ts = [s.ticker, ...state.peers.list];
+  const caps = ts.map((t) => [t, capOf(t)]).filter(([, c]) => c).map(([t, c]) => `${t}:${c.b}`);
+  const u = new URL(location.href);
+  if (caps.length) u.searchParams.set("caps", caps.join(",")); else u.searchParams.delete("caps");
+  history.replaceState(null, "", u);
+}
+function readCapsFromUrl() {
+  if (state.urlCapsUsed) return;
+  state.urlCapsUsed = true;
+  const raw = new URL(location.href).searchParams.get("caps");
+  for (const part of String(raw ?? "").split(",")) {
+    const m = part.trim().match(/^([A-Z][A-Z0-9.-]{0,9}):(\d+(?:\.\d+)?)$/i);
+    if (m && +m[2] > 0) store.set("cn_mcap_" + m[1].toUpperCase(), { b: +m[2], date: (capOf(m[1].toUpperCase())?.date ?? "") });
+  }
+}
+function renderCapForm() {
+  const s = state.snap, P = state.peers;
+  const ts = [s.ticker, ...P.list.filter((t) => P.snaps[t])];
+  const key = ts.join(",");
+  if (state.capKey === key) return renderField();
+  state.capKey = key;
+  const ccy = (t) => (t === s.ticker ? s.currency : P.snaps[t].currency) ?? "USD";
+  $("capform").innerHTML = `<table class="st caps"><thead><tr><th scope="col">Company</th><th scope="col">Market cap, billions</th><th scope="col">As of</th></tr></thead><tbody>` +
+    ts.map((t) => { const c = capOf(t); return `<tr${t === s.ticker ? ' class="focus"' : ""}><th scope="row">${esc(t)}<span class="peername">${quoteLink(t)}${ccy(t) === "USD" ? "" : esc(` · shows dollars: convert to ${ccy(t)}`)}</span></th>` +
+      `<td><label class="capin"><input type="number" min="0" step="0.1" inputmode="decimal" data-cap="${esc(t)}" value="${c ? c.b : ""}" aria-label="${esc(t)} market cap in ${esc(ccy(t))} billions"><span>${esc(ccy(t))}</span></label></td>` +
+      `<td><input type="date" data-capdate="${esc(t)}" value="${esc(c?.date ?? "")}" aria-label="${esc(t)} market cap date"></td></tr>`; }).join("") + "</tbody></table>";
+  renderField();
+}
+$("capform").addEventListener("input", (e) => {
+  const t = e.target.dataset.cap ?? e.target.dataset.capdate;
+  if (!t) return;
+  const row = e.target.closest("tr");
+  const b = parseFloat(row.querySelector("[data-cap]").value), dateBox = row.querySelector("[data-capdate]");
+  // A new figure is today's unless the date is then changed by hand.
+  if (e.target.dataset.cap !== undefined) dateBox.value = b > 0 ? today() : "";
+  const date = dateBox.value;
+  if (b > 0) store.set("cn_mcap_" + t, { b, date }); else store.set("cn_mcap_" + t, null);
+  saveCapsToUrl(); renderField();
+  if (t === state.snap.ticker) { $("mcap").value = b > 0 ? b : ""; $("mcapdate").value = date; renderValuation(); }
+});
+$("capform").addEventListener("submit", (e) => e.preventDefault());
+
+function renderField() {
+  const s = state.snap, P = state.peers;
+  const loaded = P.list.filter((t) => P.snaps[t]);
+  $("fieldcard").hidden = !loaded.length;
+  if (!loaded.length) return;
+  const own = capOf(s.ticker);
+  const f = C.footballField(s, loaded.map((t) => ({ snap: P.snaps[t], mcap: (capOf(t)?.b ?? 0) * 1e9 })), own ? own.b * 1e9 : null);
+  $("fieldtitle").textContent = `${s.ticker} at its peers' multiples`;
+  const shown = f.rows.filter((r) => r.value), skipped = f.rows.filter((r) => !r.value);
+  const notes = [];
+  if (f.missing.length) notes.push(`No market cap yet for ${f.missing.join(", ")}: ${f.missing.length > 1 ? "they are" : "it is"} left out until one is typed in.`);
+  if (!own) notes.push(`Type ${s.ticker}'s own market cap to draw its price on the field.`);
+  const head = `<thead><tr><th scope="col">Multiple</th><th scope="col">Peers' range</th><th scope="col">Median</th><th scope="col">${esc(s.ticker)} now</th><th scope="col">Implied market cap at the median</th><th scope="col">Middle half</th></tr></thead>`;
+  const body = shown.map((r) => `<tr><th scope="row">${esc(r.label)}<span class="peername">${esc(r.peers.map((p) => `${p.ticker} ${C.times(p.multiple, 1)}`).join(" · "))}</span></th>` +
+    `<td>${esc(C.times(r.multiples.low, 1))} to ${esc(C.times(r.multiples.high, 1))}</td><td>${esc(C.times(r.multiples.median, 1))}</td>` +
+    `<td>${r.own === null ? "\u2013" : esc(C.times(r.own, 1))}</td><td><b>${esc(C.fmtB(r.value.median))}</b></td><td>${esc(C.fmtB(r.value.q1))} to ${esc(C.fmtB(r.value.q3))}</td></tr>`).join("");
+  $("fieldout").innerHTML = (notes.length ? `<p class="p">${esc(notes.join(" "))}</p>` : "") +
+    (shown.length
+      ? `<div class="legend" aria-hidden="true"><span><i style="background:#bfdde6;height:10px"></i>Peers' full range</span><span><i style="background:var(--s1);height:10px"></i>Middle half</span><span><i style="background:var(--ink);width:3px;height:12px"></i>Median</span>${own ? '<span><i style="background:var(--s2)"></i>Market cap now</span>' : ""}</div>` +
+        C.fieldChart(f, `Implied market cap of ${s.ticker} at each peer multiple`) +
+        `<div class="tbl-wrap"><table class="st"><caption>The field in figures, ${esc(C.currency())}<span class="small">Each multiple is a peer's EV (its market cap plus debt and leases, less cash) over its latest-year figure, applied to ${esc(s.ticker)}'s ${C.fy(f.bases.year)} figure; ${esc(s.ticker)}'s own net debt and leases of ${esc(C.fmtB(f.bases.netDebt))} turn implied EV into market cap. P/E applies to net income directly.</span></caption>${head}<tbody>${body}</tbody></table></div>`
+      : `<p class="p">Type market caps for at least two peers to draw the field.</p>`) +
+    (skipped.length && shown.length ? `<p class="small">Left out: ${esc(skipped.map((r) => `${r.label} (${r.reason})`).join("; "))}.</p>` : "");
+  renderCoherence();
+}
+
+
+// ── stages 5 to 9 · the curator's lenses ────────────────────────────────────
+// Staff and customer ratings for the company and its peers. They stand on their
+// own: shown whether or not a read is approved.
+async function loadRatings() {
+  const tickers = [state.snap.ticker, ...state.peers.list], key = tickers.join(",");
+  if (state.ratingsKey === key) return;
+  state.ratingsKey = key;
+  $("ratingscard").hidden = true;
+  try {
+    const r = await fetch(`${CN_URL}/ratings?tickers=${encodeURIComponent(key)}`);
+    const b = r.ok ? await r.json() : null;
+    if (state.ratingsKey !== key) return;
+    if (!b) { state.ratingsKey = null; return; }
+    $("ratingsout").innerHTML = C.ratingsTables(b.ratings ?? [], tickers);
+    $("ratingscard").hidden = false;
+  } catch { if (state.ratingsKey === key) state.ratingsKey = null; }
+}
+
+// The read of the company, if there is one: drafted from the filings by Claude
+// and checked by the gate. It may not have been approved yet, and says so.
+async function fetchLenses(t) {
+  try {
+    const r = await fetch(`${CN_URL}/lenses/${encodeURIComponent(t)}`);
+    const b = r.ok ? await r.json() : { lenses: null };
+    if (state.lensesFor !== t) return;
+    state.lenses = b.lenses && b.lenses.content && b.lenses.derived ? b.lenses : null;
+    state.lensesError = !r.ok;
+  } catch { if (state.lensesFor === t) { state.lenses = null; state.lensesError = true; } }
+  renderLenses();
+}
+const chip = (v) => `<span class="deltachip ${v > 0 ? "up" : v < 0 ? "down" : ""}" title="This lens's contribution to the thesis, in percentage points against the peer set">${esc(C.pts(v, Number.isInteger(v) ? 0 : 1))} pts</span>`;
+function lensMeta(L) {
+  const src = (L.sources || []).map((f) => `${f.form} filed ${f.date}`).join(" and ");
+  const day = new Date(L.approved_at || L.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const by = !L.model ? "edited by the curator" : (/^claude-/.test(L.model) ? "drafted by " : "written by ") + esc(L.model);
+  const head = L.approved_at ? `Approved read, version ${L.version}, ${day}` : `<b class="unreviewed">Unreviewed draft</b> version ${L.version}, ${day}`;
+  const check = L.approved_at ? "checked and approved by the curator" : "passed the automatic gate, not yet checked by a person";
+  return `${head} · from the ${esc(src || "filings")} · ${by}, ${check} · basis: ${esc((L.peers || []).join(", ") || "the industry")}`;
+}
+function renderLenses() {
+  const s = state.snap; if (!s) return;
+  const L = state.lenses;
+  renderMarket();
+  const note = state.lensesError ? "The read could not be loaded just now. The figures on the other stages are unaffected."
+    : `No read of ${esc(s.name)} yet. Each read is drafted from the company's latest annual report and proxy statement with Claude and checked against the method's gate before it appears here. Stages 2 to 4 and the figures on stage 7 work without it.`;
+  const shade = !L && !state.lensesError && state.live === false;
+  const how = shade ? `<b>Not available: drafting a read here needs the Claude API</b> A read is a judgment, so it cannot be extracted from the filings. To switch drafting on, the site owner signs in at <a href="../admin/">/admin</a>, turns Constellation on, sets a monthly cap with at least $1.50 left and presses “Draft from filings” (about $0.50 to $1.50 a company; the server needs an Anthropic API key). Without the API, a read can be written outside the tool and imported there free. <a href="?t=NVO&peers=LLY,MRK,PFE#thesis">See Novo Nordisk's read as an example.</a>` : note;
+  for (const id of ["arena", "moat", "people", "thesis"]) { $(id + "note").hidden = !!L; $(id + "note").innerHTML = how; $(id + "note").classList.toggle("apioff", shade); $(id + "out").hidden = !L; }
+  $("betlensnote").hidden = !!L && !!L.approved_at; $("betlensnote").innerHTML = !L ? `No read of the bet yet: below are the figures alone.` : L.approved_at ? "" : lensMeta(L);
+  $("betlens").hidden = !L;
+  if (!L) return;
+  const c = L.content, d = L.derived, warn = L.gate?.warnings ?? [], meta = lensMeta(L);
+  for (const id of ["arena", "moat", "people", "thesis"]) $(id + "meta").innerHTML = meta;
+
+  // arena
+  $("arenaname").textContent = c.arena.arena_name;
+  $("l1chip").innerHTML = chip(c.arena.delta_l1); $("l2chip").innerHTML = chip(c.arena.delta_l2);
+  $("forces").innerHTML = C.forcesDiagram(c.arena.forces, c.arena.arena_name);
+  $("profitpool").textContent = c.arena.profit_pool;
+  $("forcelist").innerHTML = c.arena.forces.map((f) => `<li><b>${esc(f.force.replace("_", " ").replace(/^./, (x) => x.toUpperCase()))}</b><span>${esc(f.intensity.replace("_", " "))}</span><span>${esc(f.why)} ${C.citeChip(f.cite, warn)}</span></li>`).join("");
+  $("vector").innerHTML = C.vectorDiagram(c.arena.value_vector);
+  $("vectorwhy").innerHTML = `${esc(c.arena.value_vector.why)} ${C.citeChip(c.arena.value_vector.cite, warn)}`;
+
+  // moat
+  $("l3chip").innerHTML = chip(c.moat.delta_l3);
+  $("moattiles").innerHTML = C.moatTiles(c.moat.dims, warn);
+  const y = d.synthesis;
+  $("synth").innerHTML = [["Net index", (y.net_index > 0 ? "+" : "") + y.net_index], ["Reinforcing", y.reinforcing], ["Neutral", y.neutral], ["Eroding", y.eroding], ["Structural threats", y.structural_threat], ["Not examined", y.absent]]
+    .map(([k, v]) => `<div>${esc(k)}<b>${esc(v)}</b></div>`).join("");
+  $("halflife").textContent = `Half-life withheld: ${c.moat.half_life.why}${c.moat.half_life.would_change ? " What would change that: " + c.moat.half_life.would_change : ""}`;
+  $("quadrant").textContent = d.position.quadrant ? `Quadrant: ${d.position.quadrant}` : "Not enough examined to place";
+  $("posmap").innerHTML = C.positionMap(d.position, s.ticker);
+  $("fences").innerHTML = d.fences.length
+    ? `<thead><tr><th scope="col">Sub-dimension</th><th scope="col">The fence</th><th scope="col">Falsifier</th><th scope="col">By</th></tr></thead><tbody>` +
+      d.fences.map((f) => `<tr><th scope="row">${esc(C.DIM_LABEL[f.dim])}</th><td>${esc(C.fenceLine(f))}</td><td>${esc(f.falsifier)}</td><td>${esc(f.falsifier_by)}</td></tr>`).join("") + "</tbody>"
+    : `<tbody><tr><td>No sub-dimension is reinforcing, so no fence is claimed.</td></tr></tbody>`;
+
+  // bet
+  $("l4chip").innerHTML = chip(c.bet.delta_l4); $("l5chip").innerHTML = chip(c.bet.delta_l5);
+  $("betstatement").textContent = c.bet.statement;
+  $("betcite").innerHTML = C.citeChip(c.bet.cite, warn);
+  $("mbt").innerHTML = `<div class="small" style="margin-bottom:4px">What must be true, with the reader's odds</div>` +
+    c.bet.must_be_true.map((m) => `<div class="mbt"><span>${esc(m.claim)} ${C.citeChip(m.cite, warn)}</span>${C.oddsBar(m.odds, m.claim)}<b>${Math.round(m.odds * 100)}%</b></div>`).join("");
+  $("jointodds").textContent = d.joint_odds === null ? "" : `All of them together: ${Math.round(d.joint_odds * 100)}%, if they were independent. They rarely are, so read this as a floor on how much has to go right.`;
+  $("tensions").innerHTML = c.bet.tensions.map((t) => `<li><b>${esc(t.kind.replace(/_/g, " "))}</b><span></span><span>${esc(t.tension)} ${C.citeChip(t.cite, warn)}</span></li>`).join("") || `<li>No tension named.</li>`;
+
+  // people
+  $("l6chip").innerHTML = chip(c.people.delta_l6);
+  $("leaders").innerHTML = `<thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Since</th><th scope="col">Source</th></tr></thead><tbody>` +
+    c.people.leaders.map((l) => `<tr><th scope="row">${esc(l.name)}</th><td>${esc(l.role)}</td><td>${esc(l.since || "\u2013")}</td><td>${C.citeChip(l.cite, warn)}</td></tr>`).join("") + "</tbody>";
+  $("incentives").innerHTML = `<b>Pay.</b> ${esc(c.people.incentives.summary)} ${C.citeChip(c.people.incentives.cite, warn)}`;
+  $("capalloc").innerHTML = `<b>Capital allocation.</b> ${esc(c.people.capital_allocation)}`;
+  $("culture").innerHTML = c.people.culture_signals.map((x) => `<li><span class="signal ${esc(x.tier)}">${esc(x.tier)}</span><span></span><span>${esc(x.signal)} ${C.citeChip(x.cite, warn)}</span></li>`).join("") || `<li>No signal recorded.</li>`;
+
+  // thesis
+  const t = c.thesis;
+  $("thesisstmt").textContent = t.statement;
+  $("horizon").textContent = `Horizon: ${t.horizon}`;
+  $("basis").textContent = `Basis: ${t.basis}`;
+  $("falsifier").innerHTML = `<b>Wrong if</b> ${esc(t.falsifier)}, <b>by ${esc(t.falsifier_by)}</b>.`;
+  $("threat").hidden = !t.structural_threat; $("threat").innerHTML = t.structural_threat ? `<b>Structural threat.</b> ${esc(t.structural_threat)}` : "";
+  $("bridgesum").textContent = `${t.base_rate}% base rate ${d.bridge.sum >= 0 ? "+" : "\u2212"} ${Math.abs(d.bridge.sum)} pts = ${t.probability}%`;
+  $("bridge").innerHTML = C.bridgeChart(d.bridge);
+  renderCoherence();
+  $("lenswarnings").hidden = !warn.length;
+  $("lenswarnings").innerHTML = warn.length ? `<b>${warn.length} note${warn.length > 1 ? "s" : ""} from the gate.</b><ul style="margin:6px 0 0;padding-left:18px">${warn.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : "";
+  $("lenssources").innerHTML = (L.sources || []).map((f) => `<div><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.form)} filed ${esc(f.date)}</a> · accession ${esc(f.accession)}<br><span class="small">${(f.sections || []).map((x) => `${esc(x.label)}: ${x.read.toLocaleString()} of ${x.chars.toLocaleString()} characters read`).join(" · ")}</span></div>`).join("") || "\u2013";
+}
+function renderCoherence() {
+  const L = state.lenses, s = state.snap; if (!L || !s) return;
+  let field = null;
+  const own = capOf(s.ticker), P = state.peers;
+  const peers = P.list.filter((t) => P.snaps[t]).map((t) => ({ snap: P.snaps[t], mcap: (capOf(t)?.b ?? 0) * 1e9 }));
+  if (own && peers.length) field = C.footballField(s, peers, own.b * 1e9);
+  $("coherence").innerHTML = C.coherence(s, L.content, L.derived, field)
+    .map((x) => `<li><b>${esc(x.lens)}</b><span class="verdict ${x.verdict}">${x.verdict}</span><span>${esc(x.text)}</span></li>`).join("");
+}
+
+// ── stage 7 · bet ───────────────────────────────────────────────────────────
+function renderBet() {
+  const s = state.snap, b = C.betLens(s);
+  $("betwithheld").hidden = !!b; $("betout").hidden = !b;
+  if (!b) { $("betwithheld").textContent = "A check failed for this company, so the bet's figures are withheld. The statements are still on stage 2."; return; }
+  const w = b.window, ys = b.rows.map((r) => r.year);
+  $("betrange").textContent = `${C.fy(w.from)} to ${C.fy(w.to)} · ${C.currency()}`;
+  $("betread").innerHTML = `<ul class="betread">${b.read.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
+  $("capexda").textContent = w.capex_da === null ? "capex not filed every year" : `${C.times(w.capex_da, 1)} over the period`;
+  $("capex-chart").innerHTML = C.lineChart({ years: ys, series: [
+    { name: "capex", values: b.rows.map((r) => r.capex), color: C.COLORS.s1 },
+    { name: "D&A", values: b.rows.map((r) => r.da), color: C.COLORS.s2 },
+  ], fmt: (v) => C.fmtB(v), tickFmt: (v) => C.fmtB(v, 0), label: "Capex and depreciation by year" });
+  const measured = b.rows.filter((r) => r.roiic !== null);
+  $("roiic-sub").textContent = w.roiic === null ? "not measured over the period" : `${C.pct(w.roiic)} over the period`;
+  $("roiic-t").textContent = `The change in after-tax operating profit over the change in average invested capital. Shown only for a year when capital grew by ${C.pct(C.ROIIC_MIN_YEAR, 0)} or more; on a smaller change the ratio is noise.` +
+    (measured.length ? "" : " No year qualifies.");
+  $("roiic-chart").innerHTML = measured.length ? C.barChart({ years: ys, values: b.rows.map((r) => r.roiic), fmt: (v) => C.pct(v), tickFmt: (v) => C.pct(v, 0),
+    ref: { value: s.conventions.wacc, label: "WACC " + C.pct(s.conventions.wacc) }, label: "Return on new capital by year" }) : "";
+  $("stress-sub").textContent = `From ${C.fy(w.to)}`;
+  $("stress").innerHTML = b.stress.map((c) => `<div class="stressrow"><div class="lbl">${esc(c.label)}<span>Now ${esc(c.nowFmt)}</span></div>` +
+    `<div class="cu">${c.cushion === null ? "\u2013" : c.cushion === 0 ? "crossed" : "\u2212" + C.pct(c.cushion, 0)}</div>` +
+    `<div>${C.cushionBar(c)}<span class="small">${c.cushion === null ? "Not measurable from the filings." : c.cushion === 0 ? "Already past the threshold." : `${C.pct(c.cushion, 0)} of ${esc(c.of)} could go first.`}</span></div></div>`).join("");
+  const R = [
+    ["Capex", (r) => C.fmtB(r.capex)], ["Depreciation and amortization", (r) => C.fmtB(r.da)], ["Capex to D&A", (r) => r.capex_da === null ? "\u2013" : C.times(r.capex_da, 1)],
+    ["Capex share of sales", (r) => r.capex_rev === null ? "\u2013" : C.pct(r.capex_rev)], ["New average invested capital", (r) => r.new_capital === null ? "\u2013" : C.fmtB(r.new_capital)],
+    ["Reinvestment, share of NOPAT", (r) => r.reinvestment === null ? "\u2013" : C.pct(r.reinvestment)], ["Return on new capital", (r) => r.roiic === null ? "\u2013" : C.pct(r.roiic)],
+  ];
+  $("bettable").innerHTML = `<caption>The bet, every year<span class="small">From the statements on stage 2 and the measures on stage 3</span></caption><thead><tr><th scope="col">Line</th>${ys.map((y) => `<th scope="col">${C.fy(y)}</th>`).join("")}</tr></thead><tbody>` +
+    R.map(([l, f]) => `<tr><th scope="row">${esc(l)}</th>${b.rows.map((r) => `<td>${esc(f(r))}</td>`).join("")}</tr>`).join("") + "</tbody>";
+}
+
+function renderLog() {
+  const s = state.snap;
+  $("logcard").hidden = false;
+  $("logtitle").textContent = "Fetch log · " + s.ticker;
+  $("logtime").textContent = (state.cached ? "From the server's cache, read " : "Read ") + new Date(s.fetched_at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const li = (mk, cls, b, d) => `<li><span class="mk ${cls}" aria-hidden="true">${mk}</span><div><b>${b}</b><span class="d">${d}</span></div></li>`;
+  const rows = [
+    li("·", "info", `Ticker resolved to CIK ${esc(s.cik)}`, `${esc(s.name)} · <a href="https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&amp;CIK=${esc(s.cik)}&amp;type=10-K" target="_blank" rel="noopener">its filings at the SEC</a>`),
+    li("·", "info", "Annual facts mapped to the three statements", `${C.fy(s.years[0])} to ${C.fy(C.latest(s))}, filed through ${esc(s.filed_through ?? "unknown")}`),
+    ...s.gates.map((g) => li(g.pass ? "\u2713" : "\u2717", g.pass ? "pass" : "fail", `Check: ${esc(g.label.charAt(0).toLowerCase() + g.label.slice(1))}${g.pass ? "" : " · failed"}`, esc(g.detail))),
+    ...s.notes.map((n) => li("!", "info", "Engine note", esc(n))),
+    li("·", "info", `${state.flags.length} flag${state.flags.length === 1 ? "" : "s"} raised from the figures`, ["high", "watch", "note"].map((l) => `${state.flags.filter((f) => f.level === l).length} ${l}`).join(", ")),
+    li("·", "info", "Prices: not from the SEC", "It carries none. Enter the market cap on stage 3 for the valuation."),
+  ];
+  $("log").innerHTML = rows.join("");
+}
+function renderTiles() {
+  const s = state.snap;
+  $("carry").hidden = false;
+  $("carrytitle").textContent = "What stage 2 will carry forward · " + C.fy(C.latest(s));
+  $("tiles").innerHTML = C.headline(s).map((t) => `<div class="tile"><div class="l">${esc(t.label)}</div><div class="v">${esc(t.value)}</div><div class="s">${esc(t.sub)}</div></div>`).join("");
+}
+
+// ── snapshot ────────────────────────────────────────────────────────────────
+const cellId = (code, key, year) => `c-${code}-${key}-${year}`;
+function renderSnapshot() {
+  const s = state.snap;
+  const basis = s.taxonomy === "ifrs-full" ? "20-F filings in IFRS" : C.currency() !== "USD" ? "annual filings in US GAAP" : "10-K filings";
+  $("snaplede").textContent = `${s.name}, SEC CIK ${s.cik}. XBRL companyfacts from ${basis}, the latest filed value for each year${C.currency() === "USD" ? "" : `, in ${C.currency()} as filed`}. Lines the engine derives are in italics.`;
+  $("units").textContent = `${C.currency() === "USD" ? "$" : C.currency()} millions except EPS`;
+  $("fyends").textContent = s.years.map((y) => s.period_end[y]).join(", ");
+  const marks = {};
+  for (const f of state.flags) for (const c of f.cells) {
+    const id = cellId(c.code, c.key, c.year);
+    (marks[id] ??= { level: f.level, ns: [] }).ns.push(f.n);
+  }
+  $("flagcard").hidden = state.flags.length === 0;
+  $("flags").innerHTML = state.flags.map((f) => `<li class="flag ${f.level}"><div class="hd"><span class="fnum">${f.n}</span><span class="lvl ${f.level}">${f.level === "high" ? "\u25b2 High" : f.level === "watch" ? "\u25cf Watch" : "\u25a0 Note"}</span><h3>${esc(f.title)}</h3></div><p>${esc(f.text)}</p>${f.cells.length ? `<button type="button" data-cell="${cellId(f.cells[0].code, f.cells[0].key, f.cells[0].year)}" data-cells="${f.cells.map((c) => cellId(c.code, c.key, c.year)).join(" ")}">Show the figures</button>` : ""}</li>`).join("");
+  const head = `<thead><tr><th scope="col">Line</th>${s.years.map((y) => `<th scope="col">${C.fy(y)}</th>`).join("")}</tr></thead>`;
+  $("tables").innerHTML = Object.entries(C.TABLES).map(([code, t]) => {
+    const rows = s.statements[t.key].map((l) => {
+      const tagText = [...new Set(Object.values(l.tags || {}).filter(Boolean))].join(", ");
+      const cls = [l.total ? "total" : "", l.derived ? "derived" : ""].join(" ").trim();
+      const cells = s.years.map((y) => {
+        const id = cellId(code, l.key, y), m = marks[id];
+        return `<td id="${id}"${m ? ` class="fl ${m.level}" title="Flag ${m.ns.join(", ")}"` : ""}>${m ? `<span class="mk">${m.ns.join(",")}</span>` : ""}${esc(C.fmtCell(l, l.values[y]))}</td>`;
+      }).join("");
+      return `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${esc(l.derived && code !== "IC" ? l.label.replace(/, derived$/, "") : l.label)}${l.derived && code !== "IC" ? '<span class="dtag">derived</span>' : ""}<span class="tag">${esc(tagText || (l.derived ? "computed from the lines above" : "not filed"))}</span></th>${cells}</tr>`;
+    }).join("");
+    return `<div class="tbl-wrap"><table class="st"><caption>${esc(t.title)}<span class="small">[${code}]</span></caption>${head}<tbody>${rows}</tbody></table></div>`;
+  }).join("");
+}
+$("flags").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-cell]");
+  if (!b) return;
+  pulse(b.dataset.cells.split(" "));
+});
+$("showtags").addEventListener("change", (e) => $("tables").classList.toggle("showtags", e.target.checked));
+function pulse(ids) {
+  const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
+  if (!els.length) return;
+  els[0].scrollIntoView({ block: "center", inline: "center" });
+  for (const el of els) { el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse"); }
+}
+
+// ── measure ─────────────────────────────────────────────────────────────────
+const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+function renderMeasure() {
+  const s = state.snap, w = s.conventions.wacc, y = C.latest(s);
+  const L = C.linesByKey(s);
+  $("measurelede").textContent = `From the snapshot, ${C.fy(y)}: sales ${C.fmtM(L.revenue?.values[y])}, EBIT ${C.fmtM(L.ebit?.values[y])}, average invested capital ${s.measurable ? C.fmtM(s.measures[y].avg_ic) : "\u2013"}. ${C.currency() === "USD" ? "$" : C.currency()} millions · tax ${C.pct(s.conventions.tax_rate, 0)} · WACC ${C.pct(w)} · leases capitalised.`;
+  $("withheld").hidden = s.measurable;
+  $("measured").hidden = !s.measurable;
+  if (!s.measurable) {
+    $("withheld").innerHTML = `<b>Measures withheld.</b> A check failed, so ROIC, economic profit, coverage and leverage would rest on statements that do not hold together:<ul>${s.gates.filter((g) => !g.pass).map((g) => `<li>${esc(g.label)}: ${esc(g.detail)}</li>`).join("")}</ul>The statements are on stage 2 as filed.`;
+    return;
+  }
+  const r = C.measureRead(s), ys = s.years, M = (f) => ys.map((yy) => (s.measures[yy] ? f(s.measures[yy]) : null));
+  $("roic-v").textContent = r.roic.value; $("roic-delta").textContent = r.roic.delta; $("roic-t").textContent = r.roic.text;
+  $("ep-v").textContent = r.ep.value; $("ep-delta").textContent = r.ep.delta; $("ep-t").textContent = r.ep.text;
+  $("icr-v").textContent = r.icr.value; $("icr-band").textContent = r.icr.band.text; $("icr-band").className = "band " + r.icr.band.band; $("icr-t").textContent = r.icr.text;
+  $("lev-v").textContent = r.leverage.value; $("lev-sub").textContent = r.leverage.sub; $("lev-t").textContent = r.leverage.text;
+  $("roic-chart").innerHTML = C.lineChart({ years: ys, series: [{ name: "ROIC", values: M((m) => m.roic), color: C.COLORS.s1 }], fmt: (v) => C.pct(v), tickFmt: (v) => C.pct(v, 0), ref: { value: w, label: "WACC " + C.pct(w) }, label: `ROIC by year against a WACC of ${C.pct(w)}` });
+  $("ep-chart").innerHTML = C.barChart({ years: ys, values: M((m) => m.ep), fmt: (v) => C.fmtB(v), tickFmt: (v) => C.fmtB(v, 0), label: "Economic profit by year" });
+  $("icr-chart").innerHTML = C.barChart({ years: ys, values: M((m) => m.icr), fmt: (v) => C.times(v, 1), tickFmt: (v) => C.times(v, 0), ref: { value: 8, label: "8\u00d7 strong" }, label: "Interest coverage by year" });
+  $("lev-chart").innerHTML = C.lineChart({ years: ys, series: [
+    { name: "with leases", values: M((m) => m.lease_adj_debt_ebitda), color: C.COLORS.s1 },
+    { name: "debt only", values: M((m) => m.debt_ebitda), color: C.COLORS.s2 },
+  ], fmt: (v) => C.times(v), tickFmt: (v) => C.times(v, 1), label: "Debt to EBITDA by year, with and without leases" });
+  $("mtable").innerHTML = `<caption>Measures, every year<span class="small">[M] · the table behind the charts</span></caption><thead><tr><th scope="col">Line</th>${ys.map((yy) => `<th scope="col">${C.fy(yy)}</th>`).join("")}</tr></thead><tbody>` +
+    C.MEASURE_ROWS.map((row) => `<tr${row.key ? ' class="keyrow"' : ""}><th scope="row">${esc(row.label)}</th>${ys.map((yy) => `<td id="m-${slug(row.label)}-${yy}">${esc(s.measures[yy] ? row.fmt(row.get(s.measures[yy])) : "\u2013")}</td>`).join("")}</tr>`).join("") + "</tbody>";
+  $("mcaplabel").textContent = C.currency() === "USD" ? "Market cap, $ billions" : `Market cap, ${C.currency()} billions (convert a dollar listing's price)`;
+  const saved = store.get("cn_mcap_" + s.ticker, null);
+  $("mcap").value = saved ? saved.b : ""; $("mcapdate").value = saved ? saved.date : "";
+  $("mcapquote").innerHTML = quoteLink(s.ticker);
+  renderValuation();
+}
+// What the price implies, and what analysts say: shown with or without a read.
+async function loadAnalyst() {
+  const t = state.snap.ticker;
+  if (state.analystFor === t) return;
+  state.analystFor = t;
+  $("analystout").innerHTML = "";
+  try {
+    const r = await fetch(`${CN_URL}/analyst?ticker=${encodeURIComponent(t)}`);
+    const b = r.ok ? await r.json() : null;
+    if (state.analystFor !== t) return;
+    if (!b) { state.analystFor = null; return; }
+    $("analystout").innerHTML = C.analystTable(b.views ?? []);
+  } catch { if (state.analystFor === t) state.analystFor = null; }
+}
+function renderMarket() {
+  const s = state.snap; if (!s) return;
+  $("marketcard").hidden = false;
+  loadAnalyst();
+  if (state.impFor !== s.ticker) { // a new company starts from its own defaults
+    state.impFor = s.ticker;
+    const m = s.measures[s.years[s.years.length - 1]];
+    $("impwacc").value = +(s.conventions.wacc * 100).toFixed(1);
+    $("impronic").value = Math.round(Math.min(m?.roic ?? C.RONIC_CAP, C.RONIC_CAP) * 100);
+    $("impterm").value = 2.5;
+    $("impcaplabel").textContent = `Market cap, ${C.currency()} billions`;
+  }
+  const saved = capOf(s.ticker);
+  if (document.activeElement !== $("impcap")) $("impcap").value = saved ? saved.b : "";
+  const pc = (id) => parseFloat($(id).value) / 100;
+  const o = { wacc: pc("impwacc"), ronic: pc("impronic"), terminal: pc("impterm") };
+  const x = C.impliedExpectations(s, (saved?.b ?? 0) * 1e9, o);
+  const say = (t) => { $("impout").innerHTML = `<p class="p">${t}</p>`; };
+  if (x.status === "no_cap") return say(`Type ${esc(s.ticker)}'s market cap, in ${esc(C.currency())}, to see what the price assumes. ${quoteLink(s.ticker)}`);
+  if (x.status === "no_profit") return say("There is no operating profit after tax in the latest year, so no growth rate can be read from the price.");
+  if (x.status === "bad_inputs") return say("The return on new capital must be above the cost of capital, and the cost of capital above the later growth rate.");
+  const flat = `Today's profit held flat for ever would justify ${C.pct(x.steadyShare, 0)} of the enterprise value of ${esc(C.fmtB(x.ev))}.`;
+  if (x.status !== "ok") return say(`${x.status === "below" ? "The price assumes operating profit falls by more than half every year." : "No growth rate below 100% a year justifies this price."} ${flat}`);
+  const grid = [-0.01, 0, 0.01].map((dw) => {
+    const cells = [0.015, 0.025, 0.035].map((tg) => {
+      const y = C.impliedExpectations(s, saved.b * 1e9, { ...o, wacc: o.wacc + dw, terminal: tg });
+      return `<td>${y.status === "ok" ? esc(C.pct(y.g)) : "–"}</td>`;
+    }).join("");
+    return `<tr><th scope="row">${esc(C.pct(o.wacc + dw))} cost of capital</th>${cells}</tr>`;
+  }).join("");
+  const thesis = state.lenses?.content?.thesis;
+  $("impout").innerHTML = `<p class="thesis">The price needs operating profit after tax to ${x.g < 0 ? "shrink" : "grow"} ${esc(C.pct(Math.abs(x.g)))} a year for ${x.years} years.</p>` +
+    `<p class="p">${x.history === null ? "" : `It grew ${esc(C.pct(x.history))} a year from ${C.fy(x.from)} to ${C.fy(x.year)}. `}${flat}</p>` +
+    (thesis ? `<p class="p">Beside it, the read gives ${esc(thesis.probability)}% to: ${esc(thesis.statement)}</p>` : "") +
+    `<div class="tbl-wrap"><table class="st"><caption>Implied yearly growth under other assumptions<span class="small">columns: growth after year ${x.years}</span></caption><thead><tr><th></th><th>1.5%</th><th>2.5%</th><th>3.5%</th></tr></thead><tbody>${grid}</tbody></table></div>` +
+    `<p class="small">A reverse discounted cash flow on ${C.fy(x.year)} operating profit after tax, with growth paid for by reinvestment at the return on new capital shown. It says what the price assumes, not what will happen.</p>`;
+}
+$("impform").addEventListener("input", (e) => {
+  if (e.target.id === "impcap") { // the same figure as stage 3 and the football field
+    const t = state.snap.ticker, b = parseFloat($("impcap").value);
+    store.set("cn_mcap_" + t, b > 0 ? { b, date: today() } : null);
+    $("mcap").value = b > 0 ? b : ""; $("mcapdate").value = b > 0 ? today() : "";
+    state.capKey = null;
+    saveCapsToUrl(); renderValuation(); renderPeers();
+  } else renderMarket();
+});
+$("impform").addEventListener("submit", (e) => e.preventDefault());
+function renderValuation() {
+  renderMarket();
+  const s = state.snap, b = parseFloat($("mcap").value), date = $("mcapdate").value;
+  if (!(b > 0)) { $("valout").innerHTML = `<p class="p">Enter a market cap to see enterprise value and the multiples on each year's figures.</p>`; return; }
+  store.set("cn_mcap_" + s.ticker, { b, date });
+  const v = C.valuation(s, b * 1e9);
+  const yr = v.rows;
+  const row = (label, f) => `<tr><th scope="row">${label}</th>${yr.map((r) => `<td>${esc(f(r))}</td>`).join("")}</tr>`;
+  $("valout").innerHTML = `
+    <div class="evbuild" aria-label="Enterprise value build"><span>Market cap ${esc(C.fmtB(v.marketCapUsd))}${date ? ` <span class="small">as of ${esc(date)}</span>` : ""}</span><span class="op">+</span><span>debt ${esc(C.fmtB(v.debt))}</span><span class="op">+</span><span>leases ${esc(C.fmtB(v.leases))}</span><span class="op">\u2212</span><span>cash and securities ${esc(C.fmtB(v.cash))}</span><span class="op">=</span><b>EV ${esc(C.fmtB(v.ev))}</b><span class="small">balance sheet at the end of ${C.fy(v.year)}</span></div>
+    <div class="tbl-wrap"><table class="st"><caption>Multiples at that EV, on each year's figures<span class="small">the same EV throughout, so the columns show how the figures moved</span></caption>
+      <thead><tr><th scope="col">Multiple</th>${yr.map((r) => `<th scope="col">${C.fy(r.year)}</th>`).join("")}</tr></thead><tbody>
+      ${row("EV / Sales", (r) => C.times(r.ev_sales, 1))}
+      ${row("EV / Gross profit", (r) => C.times(r.ev_gp, 1))}
+      ${row("EV / EBIT", (r) => C.times(r.ev_ebit, 1))}
+      ${row("EV / NOPAT", (r) => C.times(r.ev_nopat, 1))}
+      ${row("EV / Free cash flow", (r) => (r.fcf !== null && r.fcf <= 0 ? "n/m" : C.times(r.ev_fcf, 1)))}
+      ${row("Gross margin", (r) => C.pct(r.gross_margin))}
+    </tbody></table></div>
+    ${v.check ? `<div class="check ${v.check.sensitive ? "sens" : "same"}"><b>${v.check.sensitive ? "EV/GP and EV/FCF disagree." : "Cross-check."}</b> ${esc(v.check.text)}</div>` : ""}
+    <p class="small">Gross profit is sales less cost of sales as filed. Free cash flow is cash from operations less gross capex. n/m: not meaningful, the denominator is zero or negative.</p>`;
+}
+$("valform").addEventListener("input", (e) => {
+  if (e.target.id === "mcap") $("mcapdate").value = parseFloat($("mcap").value) > 0 ? today() : "";
+  renderValuation();
+});
+$("valform").addEventListener("submit", (e) => e.preventDefault());
+
+// chart hover
+const tip = $("tip");
+document.addEventListener("pointerover", (e) => {
+  const h = e.target.closest?.(".hit, [data-tip]");
+  if (!h) return;
+  tip.textContent = h.dataset.tip; tip.classList.toggle("wrap", h.dataset.tip.length > 60); tip.classList.add("on");
+});
+document.addEventListener("pointermove", (e) => { if (tip.classList.contains("on")) { tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; } });
+document.addEventListener("pointerout", (e) => { if (e.target.closest?.(".hit, [data-tip]")) tip.classList.remove("on"); });
+
+// ── ask ─────────────────────────────────────────────────────────────────────
+function renderAskStatic() {
+  $("sugg").innerHTML = C.suggestions(state.snap).map((q) => `<button class="chip" type="button">${esc(q)}</button>`).join("");
+}
+$("sugg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { $("question").value = b.textContent; $("question").focus(); } });
+async function refreshAsk() {
+  try {
+    const r = await fetch(CN_URL + "/status");
+    const s = await r.json();
+    state.live = !!s.live;
+    $("askbanner").className = "banner" + (s.live ? "" : " off");
+    $("askbanner").textContent = s.live ? "" : C.refusalMessage(s.reason === "cap" ? 429 : 423, s.reason === "on" ? "unavailable" : s.reason);
+  } catch {
+    state.live = null;
+    $("askbanner").className = "banner off";
+    $("askbanner").textContent = "The console could not reach its server, so Ask may not work right now.";
+  }
+  if (!state.snap.measurable) {
+    $("askbanner").className = "banner off";
+    $("askbanner").textContent = C.refusalMessage(409, "gates");
+  }
+  // Without the API, shade what only it can do.
+  const off = state.live === false;
+  $("askoff").hidden = !off;
+  $("v-ask").classList.toggle("needsapi", off);
+  if (off) $("askbanner").textContent = "";
+  $("question").disabled = off;
+  syncAskButton();
+  renderLenses();
+}
+function syncAskButton() { $("askbtn").disabled = state.busy || state.live === false || !state.snap?.measurable; }
+$("newconv").addEventListener("click", () => { state.ctrl?.abort(); state.history = []; $("thread").innerHTML = ""; });
+$("question").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("askform").requestSubmit(); });
+$("askform").addEventListener("submit", (e) => { e.preventDefault(); ask($("question").value.trim()); });
+
+function renderAnswer(el, text, streaming) {
+  const paras = text.split(/\n{2,}/);
+  el.querySelector(".body").innerHTML = paras.map((p, i) => "<p>" + C.parseCitations(p).map((seg) => {
+    if (seg.type === "text") return esc(seg.t).replace(/\n/g, "<br>");
+    const at = C.resolveCitation(state.snap, seg);
+    if (!at) return `<span class="cite dead" title="Not a line on this page">${esc(seg.raw.slice(1, -1))}</span>`;
+    const target = at.view === "measure" ? `m-${slug(at.label)}-${at.year}` : cellId(at.code, at.key, at.year);
+    return `<button type="button" class="cite" data-view="${at.view}" data-target="${target}">${esc(seg.raw.slice(1, -1))}</button>`;
+  }).join("") + (streaming && i === paras.length - 1 ? '<span class="cursor" aria-hidden="true"></span>' : "") + "</p>").join("");
+}
+$("thread").addEventListener("click", (e) => {
+  const b = e.target.closest("button.cite");
+  if (!b) return;
+  go(b.dataset.view, [b.dataset.target]);
+});
+
+async function ask(question, retried = false) {
+  if (!question || state.busy) return;
+  const s = state.snap;
+  state.busy = true; syncAskButton();
+  const thread = $("thread");
+  thread.insertAdjacentHTML("beforeend", `<div class="q">${esc(question)}</div>`);
+  const a = document.createElement("div");
+  a.className = "a";
+  a.innerHTML = `<div class="body"><p><span class="cursor" aria-hidden="true"></span></p></div><div class="meta"></div>`;
+  thread.appendChild(a);
+  a.scrollIntoView({ block: "nearest" });
+  $("question").value = "";
+  const ctrl = new AbortController(); state.ctrl = ctrl;
+  let text = "", model = null, fell = null, ended = false, failed = null;
+  try {
+    const r = await fetch(CN_URL + "/ask", {
+      method: "POST", signal: ctrl.signal,
+      headers: { "Content-Type": "application/json", "X-Device-Id": device() },
+      body: JSON.stringify({ ticker: s.ticker, question, history: state.history.slice(-6) }),
+    });
+    if (!r.ok || !r.body) {
+      const b = await r.json().catch(() => ({}));
+      if (b.reason === "no snapshot" && !retried) {
+        // the server's copy expired: read the filings again, then ask once more
+        a.remove(); thread.lastElementChild?.remove();
+        state.busy = false;
+        if (await fetchTicker(s.ticker, true)) return ask(question, true);
+        state.busy = false; syncAskButton(); return;
+      }
+      failed = C.refusalMessage(r.status, b.reason, b.error);
+      if (b.reason === "off" || b.reason === "cap") { state.live = false; refreshAsk(); }
+    } else {
+      const feed = C.sseParser(({ event, data }) => {
+        if (event === "meta") model = data.model;
+        else if (event === "text") { text += data.t; renderAnswer(a, text, true); }
+        else if (event === "fallback") fell = data;
+        else if (event === "refusal") failed = "The model declined this question" + (data.category ? ` (${data.category})` : "") + ". Try asking it another way.";
+        else if (event === "error") failed = "The answer stopped: the model service failed. Try again.";
+        else if (event === "done") { ended = true; model = data.model || model; if (data.stop_reason === "max_tokens") fell = { ...fell, truncated: true }; }
+      });
+      const reader = r.body.getReader(), dec = new TextDecoder();
+      for (;;) { const { value, done } = await reader.read(); if (done) break; feed(dec.decode(value, { stream: true })); }
+      if (!ended && !failed) failed = "The connection closed before the answer finished.";
+    }
+  } catch (e) {
+    failed = e.name === "AbortError" ? "Stopped." : "The console could not reach its server. Check the connection and try again.";
+  }
+  if (text) renderAnswer(a, text, false); else a.querySelector(".body").innerHTML = "";
+  if (failed) {
+    if (!text) a.classList.add("err");
+    a.querySelector(".body").insertAdjacentHTML("beforeend", `<p>${esc(failed)}</p>`);
+  } else {
+    state.history.push({ q: question, a: text.slice(0, 6000) });
+    state.history = state.history.slice(-6);
+  }
+  const meta = [];
+  if (model) meta.push("Answered by " + model + (fell && fell.to ? `, after ${fell.from} declined` : ""));
+  if (fell && fell.truncated) meta.push("cut at the length limit");
+  a.querySelector(".meta").textContent = meta.join(" · ");
+  state.busy = false; syncAskButton();
+}
+
+// ── start ───────────────────────────────────────────────────────────────────
+renderRecent();
+const qt = new URLSearchParams(location.search).get("t");
+show(location.hash.slice(1) || "collect");
+if (qt) fetchTicker(qt).then(() => show(location.hash.slice(1) || "collect"));
+</script>
+</body>
+</html>

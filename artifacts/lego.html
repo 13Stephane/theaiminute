@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://www.theaiminute.blog/artifacts/lego.html">
+<meta name="description" content="A factory decision, the controller’s model, and what a reviewer should flag.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LEGO India: sign the INR 100 m?">
+<meta property="og:description" content="A factory decision, the controller’s model, and what a reviewer should flag.">
+<meta property="og:url" content="https://www.theaiminute.blog/artifacts/lego.html">
+<meta property="og:image" content="https://www.theaiminute.blog/logo.png">
+<link rel="icon" href="https://www.theaiminute.blog/logo.png">
+<title>LEGO India: sign the INR 100 m?</title>
+<style>
+:root {
+  --bg: #ECEBE3; --card: #F8F7F2; --card2: #E3E1D6; --line: #B4B9AF; --ink: #193C3F; --muted: #4A6164;
+  --gold: #C6A553; --good: #1A6B4B; --bad: #A6422A; --blue: #2C5F8A; --track: #DAD8CC;
+  color-scheme: light; box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="light"]) { --bg: #ECEBE3; --card: #F8F7F2; --card2: #E3E1D6; --line: #B4B9AF; --ink: #193C3F; --muted: #4A6164; --gold: #C6A553; --good: #1A6B4B; --bad: #A6422A; --blue: #2C5F8A; --track: #DAD8CC; }
+}
+:root[data-theme="dark"] { --bg: #ECEBE3; --card: #F8F7F2; --card2: #E3E1D6; --line: #B4B9AF; --ink: #193C3F; --muted: #4A6164; --gold: #C6A553; --good: #1A6B4B; --bad: #A6422A; --blue: #2C5F8A; --track: #DAD8CC; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); background: var(--bg); }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.55; }
+.num, table, input, button, select, textarea, .ro, .val { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 26px 56px; }
+h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.12; margin: 0 0 10px; }
+h2 { font-size: 27px; margin: 48px 0 8px; }
+h3 { font-size: 20px; margin: 0 0 6px; }
+p { margin: 0 0 12px; }
+.lede { font-size: 20px; color: var(--muted); max-width: 72ch; }
+.small { font-size: 16px; color: var(--muted); }
+.scen { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0 8px; }
+.scen button { border: 2px solid var(--line); background: transparent; color: var(--ink); padding: 12px 18px; border-radius: 8px; font-size: 17px; cursor: pointer; text-align: left; }
+.scen button[aria-pressed="true"] { border-color: var(--gold); background: var(--card); }
+.scen b { display: block; font-size: 17px; } .scen span { font-size: 14px; color: var(--muted); }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.motion { background: var(--card); border-left: 5px solid var(--gold); padding: 16px 20px; margin: 16px 0 0; font-size: 19px; }
+.row { display: grid; grid-template-columns: 200px 1fr 150px; align-items: center; gap: 14px; margin: 12px 0; }
+.row .lab { font-size: 18px; }
+.track { position: relative; height: 46px; background: var(--track); border-radius: 5px; overflow: hidden; }
+.seg { position: absolute; top: 0; bottom: 0; transition: width .25s ease, left .25s ease; }
+.val { font-size: 30px; font-weight: 700; text-align: right; }
+.legend { display: flex; flex-wrap: wrap; gap: 20px; font-size: 15px; color: var(--muted); margin-left: 214px; }
+.sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 7px; }
+.verdict { font-size: 23px; margin: 20px 0 6px; }
+.good { color: var(--good); } .bad { color: var(--bad); } .gold { color: var(--ink); }
+.ro { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 18px 0; }
+.ro > div { background: var(--card); border-radius: 8px; padding: 14px 16px; }
+.ro .k { font-size: 14px; color: var(--muted); }
+.ro .v { font-size: 30px; font-weight: 700; margin: 2px 0; }
+.inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 32px; margin-top: 18px; }
+.inp { display: grid; grid-template-columns: 1fr 110px; align-items: center; gap: 6px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.inp label { font-size: 17px; }
+.inp .src { grid-column: 1 / 3; font-size: 14px; color: var(--muted); }
+.inp output { text-align: right; font-weight: 700; font-size: 18px; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+.inp input[type=range] { grid-column: 1 / 3; width: 100%; accent-color: var(--gold); height: 22px; }
+.tog { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 17px; }
+.tog input { width: 22px; height: 22px; accent-color: var(--gold); }
+.tscroll { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; }
+thead th { color: var(--muted); font-weight: 600; font-size: 15px; }
+tr.em td { font-weight: 700; }
+td.pos { color: var(--good); } td.neg { color: var(--bad); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.panel { background: var(--card); border-radius: 10px; padding: 18px 20px; }
+.panel ul { margin: 6px 0 0; padding-left: 20px; } .panel li { margin: 6px 0; }
+.btn { background: var(--gold); color: var(--ink); border: 0; border-radius: 8px; padding: 11px 18px; font-size: 17px; font-weight: 700; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--line); font-weight: 600; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+svg text { font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; fill: var(--muted); font-size: 13px; }
+.note { font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 44px; padding-top: 16px; }
+@media (max-width: 800px) {
+  .inputs, .two { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 1fr 110px; } .row .track { grid-column: 1 / 3; grid-row: 2; }
+  .legend { margin-left: 0; } body { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) { .seg { transition: none; } }
+
+.seg.base { background: var(--muted); } .seg.lego { background: var(--gold); }
+.flags { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; }
+.chk { border-bottom: 1px solid var(--line); padding: 10px 0; }
+.chk b { color: var(--ink); }
+details { background: var(--card); border-radius: 10px; padding: 14px 18px; margin: 12px 0; }
+summary { cursor: pointer; font-size: 20px; font-weight: 700; color: var(--ink); }
+details ol { margin: 10px 0 0; padding-left: 24px; } details li { margin: 8px 0; }
+.err { color: var(--bad); font-weight: 700; }
+/* commit before reveal, the stress test, and live Claude */
+textarea { width: 100%; min-height: 96px; background: var(--card); color: var(--ink); border: 2px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 17px; line-height: 1.45; }
+.ai-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.ai-out { background: var(--card); border-radius: 10px; padding: 16px 18px; font-size: 18px; line-height: 1.55; white-space: pre-wrap; min-height: 80px; }
+.gate { background: var(--card); border: 2px solid var(--gold); border-radius: 12px; padding: 20px 22px; margin: 22px 0; }
+.gate select { font-size: 18px; padding: 8px 10px; background: var(--bg); color: var(--ink); border: 2px solid var(--line); border-radius: 8px; }
+.rankrow { display: grid; grid-template-columns: 1fr 90px; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.rankrow b { color: var(--ink); background: var(--gold); border-radius: 4px; padding: 0 7px; margin-right: 10px; } .rankrow span { color: var(--muted); font-size: 15px; }
+.locked { display: none; } .open { display: block; }
+.cmp td:first-child { font-weight: 700; }
+tr.case td { background: rgba(198,165,83,.30); color: var(--ink); font-weight: 700; }
+.how { font-size: 16px; color: var(--muted); border-left: 3px solid var(--line); padding-left: 14px; margin: 10px 0 0; }
+@media (max-width: 800px) { .row { grid-template-columns: 1fr auto; } }  /* "−232,136" is wider than 110px on a phone */
+.aibar { display: none; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; }
+.aibadge { font: 700 12px system-ui, -apple-system, "Segoe UI", Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 5px 11px; border-radius: 999px; background: var(--card2); color: var(--muted); }
+.aibadge.on { background: var(--gold); color: var(--ink); }
+#classCode { width: 150px; font-size: 17px; padding: 9px 12px; background: var(--card); color: var(--ink); border: 2px solid var(--line); border-radius: 8px; letter-spacing: .1em; }
+
+/* The programme palette, sized for a projector: rgb(236,235,227) ground, rgb(25,60,63) ink,
+   rgb(198,165,83) gold for fills and highlights only (never as text on cream), Georgia.
+   Dark teal sits only behind the title and the section dividers. */
+body { font-size: 20px; line-height: 1.55; }
+.band { background: var(--ink); color: var(--bg); border-radius: 10px; padding: 24px 28px 20px; margin: 0 0 18px; border-bottom: 6px solid var(--gold); }
+.band h1 { color: var(--bg); margin: 0 0 10px; }
+.band .lede { color: var(--bg); opacity: .92; margin: 0; }
+h2 { background: var(--ink); color: var(--bg); font-size: 26px; font-weight: 700; margin: 48px 0 14px; padding: 12px 18px; border-radius: 8px; border-left: 8px solid var(--gold); }
+h3.gold { color: var(--ink); border-bottom: 3px solid var(--gold); display: inline-block; padding-bottom: 3px; }
+.small, .inp label, table { font-size: 18px; }
+.inp .src, thead th { font-size: 16px; }
+.btn { color: var(--ink); }
+.scen button { color: var(--ink); }
+.scen button[aria-pressed="true"] { background: var(--card); box-shadow: inset 0 0 0 1px var(--gold); }
+.ro > div, .readout > div, .panel, .gate, .ai-out, details { box-shadow: 0 1px 0 var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="band">
+<h1>LEGO India: sign the INR 100 m?</h1>
+<p class="lede">Start of 2024. Aswath's business case, rebuilt line by line from his spreadsheet. First the model as he built it, then the deal LEGO actually signs.</p>
+</header>
+
+<p class="how">Rank the five assumptions first, alone: which one, changed by a reasonable amount, moves NPV most? The tool opens once your ranking is in.</p>
+
+<div class="gate" id="gate">
+  <h3 class="gold">Your ranking: 1 moves NPV most, 5 least</h3>
+  <p class="small">A reasonable change: about a point on a growth rate, the discount rate anywhere from 6% to 14%, the market share path a quarter up or down.</p>
+  <div id="rankRows"></div>
+  <div style="margin-top:16px"><button class="btn" id="unlock" disabled>Compare with the model</button><span class="small" id="gateMsg" style="margin-left:12px">Give each assumption a different rank.</span></div>
+</div>
+
+<div class="locked" id="model">
+<div class="tscroll"><table class="cmp" id="cmp"></table></div>
+
+<div class="scen" role="group" aria-label="Which view">
+  <button id="vA" aria-pressed="true"><b>The controller's model</b><span>100% of project cash flows, as in the spreadsheet</span></button>
+  <button id="vB" aria-pressed="false"><b>LEGO's deal</b><span>LEGO keeps 30% of project cash flows</span></button>
+</div>
+
+<section aria-live="polite">
+  <div class="row"><div class="lab">NPV, whole project</div><div class="track"><div class="seg base" id="b100"></div></div><div class="val" id="v100"></div></div>
+  <div class="row"><div class="lab">NPV to LEGO</div><div class="track"><div class="seg lego" id="bL"></div></div><div class="val" id="vL"></div></div>
+  <p class="small">Bars show the size of the loss; both NPVs are in INR thousands (kINR), as in the spreadsheet.</p>
+  <p class="verdict" id="verdict"></p>
+</section>
+
+<div class="ro">
+  <div><div class="k">Discount rate</div><div class="v" id="rR"></div><div class="k" id="rRs"></div></div>
+  <div><div class="k">Unit gross margin, 2024 → 2033</div><div class="v" id="rM"></div><div class="k">flat price against rising unit costs</div></div>
+  <div><div class="k">Highest ROIC in any year</div><div class="v" id="rRoic"></div><div class="k">the controller said "about 40%"</div></div>
+  <div><div class="k">IRR, whole project</div><div class="v" id="rIrr"></div><div class="k" id="rIrrS"></div></div>
+</div>
+
+<div class="inputs">
+  <div class="inp"><label for="iShare">LEGO's share of project cash flows</label><output id="oShare"></output><input type="range" id="iShare" min="10" max="100" step="5"><span class="src">The case: 70% to the government, 30% to LEGO. The spreadsheet runs at 100%.</span></div>
+  <div class="tog"><input type="checkbox" id="iOwn"><label for="iOwn">LEGO pays the INR 100 m factory and receives the INR 100 m buy-back itself</label></div>
+  <div class="inp"><label for="iHq">Head-office cost of capital</label><output id="oHq"></output><input type="range" id="iHq" min="3" max="12" step="0.5"><span class="src">6% from LEGO's head office (case, p. 5).</span></div>
+  <div class="inp"><label for="iCrp">India country risk premium</label><output id="oCrp"></output><input type="range" id="iCrp" min="0" max="8" step="0.5"><span class="src">4%, "what he heard from the accountant" (case, p. 5).</span></div>
+  <div class="inp"><label for="iPg">Price growth a year</label><output id="oPg"></output><input type="range" id="iPg" min="0" max="5" step="0.5"><span class="src">The case: INR 120.50 for ten years.</span></div>
+  <div class="inp"><label for="iCg">Unit cost growth a year</label><output id="oCg"></output><input type="range" id="iCg" min="0" max="5" step="0.5"><span class="src">The case: 2% on raw materials, production and distribution.</span></div>
+  <div class="inp"><label for="iMg">Market growth a year</label><output id="oMg"></output><input type="range" id="iMg" min="0" max="12" step="0.5"><span class="src">The case: 8%, from 35 m units in 2024.</span></div>
+  <div class="inp"><label for="iSs">Market share path, scaled</label><output id="oSs"></output><input type="range" id="iSs" min="25" max="150" step="5"><span class="src">100% = the case's 5% rising to 28% by 2033.</span></div>
+</div>
+<div class="flags" style="margin-top:12px">
+  <div class="tog"><input type="checkbox" id="iTax"><label for="iTax">Losses earn a 30% tax credit (as in the spreadsheet)</label></div>
+  <div class="tog"><input type="checkbox" id="iSunk"><label for="iSunk">Include the INR 2 m already spent on R&amp;D <span class="err">(error)</span></label></div>
+  <div class="tog"><input type="checkbox" id="iInt"><label for="iInt">Deduct the INR 1 m a year of interest <span class="err">(error)</span></label></div>
+  <div class="tog"><button class="btn ghost" id="reset" type="button">Reset to the case</button></div>
+</div>
+
+<h2>Unit economics and cash flows</h2>
+<svg id="chart" viewBox="0 0 1100 300" width="100%" role="img" aria-label="Unit gross margin and free operating cash flow by year"></svg>
+<div class="tscroll"><table id="tbl"></table></div>
+<p class="small">kINR. Free operating cash flow = NOPLAT + depreciation − investment in working capital − reinvestment. 2033 carries the INR 100 m buy-back and the release of all working capital. ROIC = NOPLAT ÷ opening invested capital (factory INR 100 m, held flat by reinvestment, plus working capital).</p>
+
+<h2>One change at a time</h2>
+<p class="small">Each row changes one assumption from the case and holds the rest, as on the stress-test slide. INR m. The whole project, as in the spreadsheet; and LEGO's deal, where LEGO keeps 30%, funds the factory and receives the buy-back.</p>
+<div class="tscroll"><table id="stress"></table></div>
+<div class="callout" id="breakEven" style="background:var(--card2);border-left:5px solid var(--gold);padding:14px 18px;margin:14px 0"></div>
+
+<h2>Ask Claude about this case</h2>
+<p class="small">Your question goes to Claude with the assumptions above and your table's ranking. The case is fictional.</p>
+<div class="aibar" id="aiBar"><span class="aibadge" id="aiBadge">Offline mode</span><input type="text" id="classCode" placeholder="Class code" maxlength="12" autocomplete="off" spellcheck="false" aria-label="Class code" style="display:none"></div>
+<textarea id="askQ" aria-label="Your question for Claude" maxlength="600" placeholder="e.g. Stress-test this NPV: change one assumption at a time and rank them by impact."></textarea>
+<div class="ai-row"><button class="btn" id="askBtn">Ask Claude</button></div>
+<div class="ai-out" id="aiOut">Ask about the model, the deal or the verdict. You get Claude's answer, or a prompt carrying your numbers, ready to paste into any assistant.</div>
+<div class="ai-row"><button class="btn ghost" id="copyPrompt" hidden>Copy the prompt</button></div>
+<p class="small" id="aiNote"></p>
+
+<h2>After your verdict: the reviewer's checklist</h2>
+<details><summary>Show what a careful reviewer, human or AI, should flag</summary><ol>
+  <li><b>LEGO keeps 30%.</b> The spreadsheet values 100% of the project. Its "significant minority" row is empty and never used.</li>
+  <li><b>Who funds the factory, who gets the buy-back?</b> The case says LEGO pays the INR 100 m invoice; it does not say the buy-back goes to LEGO alone. The NPV to LEGO depends on it.</li>
+  <li><b>The price never moves.</b> INR 120.50 for ten years against costs rising 2% a year takes unit margin from 13% to −4%. At 2% price growth the project NPV turns positive: this assumption decides the case.</li>
+  <li><b>The discount rate is the wrong fight.</b> A lower rate makes this NPV worse, because the large inflow comes last. The 4% premium still needs a source, and INR cash flows need an INR rate.</li>
+  <li><b>"ROIC about 40%" is not in the numbers.</b> ROIC peaks around 12% in 2026 and is negative from 2029.</li>
+  <li><b>Sunk and financing costs stay out.</b> The INR 2 m of R&amp;D is spent either way; interest belongs in the discount rate, not the cash flows. The spreadsheet gets both right.</li>
+  <li><b>Tax credits on losses.</b> The model books a 30% credit on every loss. Inside a 70/30 venture, whose tax bill absorbs it?</li>
+  <li><b>Market share.</b> One limited-edition theme reaching 28% of all LEGO units sold in India by 2033 is an assumption to test, not a given.</li>
+  <li><b>Mechanics.</b> Tax (30%) and the discount rate (10%) are typed into formulas, not linked to input cells; reinvestment from 2025 references the depreciation row; the buy-back is booked in 2033 although the case dates it 2034.</li>
+</ol></details>
+</div>
+
+<p class="note">AI &amp; Finance programme. Case: Dennis Vink, "LEGO factory investment in India" (2023), a fictional scenario, and its spreadsheet (LEGO_NPV.xls). At the case's settings this page reproduces the spreadsheet's NPV of −232,136 kINR to the unit. Illustrative; not investment advice.</p>
+</div>
+
+<script>
+const AI_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/ai";  // the course proxy. Empty: copy-a-prompt only.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var Y = [2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033];
+  var SHARE = [5, 10, 15, 16, 18, 20, 22, 24, 26, 28], FTE = [5, 6, 18, 21, 24, 27, 30, 33, 36, 39], MK = [750, 1250, 1500, 2000];
+  var I = { share: $('iShare'), own: $('iOwn'), hq: $('iHq'), crp: $('iCrp'), pg: $('iPg'), cg: $('iCg'), mg: $('iMg'), ss: $('iSs'), tax: $('iTax'), sunk: $('iSunk'), int: $('iInt') };
+  var view = 'A';
+  function defaults(v) {
+    I.share.value = v === 'A' ? 100 : 30; I.own.checked = v === 'B'; I.hq.value = 6; I.crp.value = 4; I.pg.value = 0; I.cg.value = 2; I.mg.value = 8; I.ss.value = 100;
+    I.tax.checked = true; I.sunk.checked = false; I.int.checked = false;
+  }
+  /* ---- the prompt: the same text the server builds (tests/cases.test.ts); no page elements in here ---- */
+  function model(p) {
+    var rate = p.hq + p.crp, nwcPrev = 10000, rows = [];
+    for (var i = 0; i < 10; i++) {
+      var vol = 35000 * Math.pow(1 + p.mg, i) * SHARE[i] / 100 * p.ss;
+      var price = 120.5 * Math.pow(1 + p.pg, i), uc = 105 * Math.pow(1 + p.cg, i);
+      var sales = vol * price, costs = vol * uc;
+      var mkt = i < 4 ? MK[i] : 2000 * Math.pow(1.02, i - 3);
+      var sf = FTE[i] * 50 * Math.pow(1.02, i), oh = 0.04 * sales, dep = 10000;
+      var ebit = sales - costs - mkt - sf - oh - dep;
+      var tax = (ebit < 0 && !p.tax) ? 0 : 0.3 * ebit, noplat = ebit - tax;
+      var nwc = 0.05 * costs + 0.08 * sales, capex = i < 9 ? 10000 : -90000;
+      var inv = (i < 9) ? (nwcPrev - nwc) - capex : nwcPrev - capex;
+      var focf = noplat + dep + inv - (p.int ? 1000 : 0);
+      var df = 1 / Math.pow(1 + rate, i + 1);
+      rows.push({ wc: (i < 9) ? nwcPrev - nwc : nwcPrev, y: Y[i], price: price, uc: uc, m: (price - uc) / price, sales: sales, ebit: ebit, noplat: noplat, dnwc: nwcPrev - nwc, capex: capex, focf: focf, df: df, pv: focf * df, roic: noplat / (100000 + nwcPrev) });
+      nwcPrev = nwc;
+    }
+    var t0 = -110000 - (p.sunk ? 2000 : 0);
+    var pvSum = rows.reduce(function (a, r) { return a + r.pv; }, 0);
+    var npv = t0 + pvSum, dfEnd = rows[9].df;
+    var npvL = p.own ? (-100000 + 100000 * dfEnd + p.share * (npv + 100000 - 100000 * dfEnd)) : p.share * npv;
+    var cf = [t0].concat(rows.map(function (r) { return r.focf; }));
+    var f = function (r) { return cf.reduce(function (a, v, k) { return a + v / Math.pow(1 + r, k); }, 0); };
+    var irr = null, lo = -0.95, hi = 1.5;
+    if (f(lo) * f(hi) < 0) { for (var k = 0; k < 200; k++) { var mid = (lo + hi) / 2; if (f(lo) * f(mid) <= 0) hi = mid; else lo = mid; } irr = (lo + hi) / 2; }
+    return { rows: rows, npv: npv, npvL: npvL, irr: irr, rate: rate, nominal: cf.reduce(function (a, v) { return a + v; }, 0) };
+  }
+  function kP(v) { return (v < 0 ? '\u2212' : '') + Math.round(Math.abs(v)).toLocaleString('en-GB'); }
+  var LETTERS = ['A', 'B', 'C', 'D', 'E'], ASSUMPTIONS = ['Price path', 'Unit cost growth', 'Discount rate', 'Market share path', 'Market growth'];
+  var ON_TOPIC = ' Answer it only if it is about this case and the numbers above; otherwise say so in one sentence.';
+  function casePrompt(inp) {
+    var s = inp.sliders;
+    var p = { share: s.share / 100, own: s.own, hq: s.hq / 100, crp: s.crp / 100, pg: s.pg / 100, cg: s.cg / 100, mg: s.mg / 100, ss: s.ss / 100, tax: s.tax, sunk: s.sunk, int: s.int };
+    var R = model(p), k = kP, pc = function (v) { return (v * 100).toFixed(1) + '%'; };
+    var best = R.rows.reduce(function (a, r) { return r.roic > a.roic ? r : a; });
+    var ranked = LETTERS.map(function (l, n) { return { l: l, n: n, r: inp.ranking[n] }; }).sort(function (a, b) { return a.r - b.r; })
+      .map(function (x) { return x.l + ' ' + ASSUMPTIONS[x.n].toLowerCase(); }).join(', ');
+    return "Case: LEGO India, start of 2024, a fictional teaching case. LEGO is asked to fund an INR 100 m factory in a venture that gives the Indian government 70% of the project cash flows and LEGO 30%; the factory is bought back for INR 100 m after ten years. The controller's spreadsheet values 100% of the project. Current assumptions from the class tool:\n" +
+      "- LEGO's share of project cash flows " + Math.round(p.share * 100) + '%; ' + (p.own ? 'LEGO pays for the factory and receives the buy-back itself' : 'the factory payment and buy-back are shared like the other cash flows') + '.\n' +
+      '- Discount rate ' + pc(R.rate) + ' (' + pc(p.hq) + ' head-office cost of capital + ' + pc(p.crp) + ' India country risk premium); price growth ' + pc(p.pg) + ' a year from INR 120.50; unit cost growth ' + pc(p.cg) + ' a year from INR 105; market growth ' + pc(p.mg) + ' a year from 35 m units; market share path at ' + Math.round(p.ss * 100) + "% of the case's 5% rising to 28%.\n" +
+      '- Losses ' + (p.tax ? 'earn' : 'do not earn') + ' a 30% tax credit; the INR 2 m already spent on R&D is ' + (p.sunk ? 'included (an error)' : 'left out') + '; the INR 1 m a year of interest is ' + (p.int ? 'deducted from the cash flows (an error)' : 'left to the discount rate') + '.\n' +
+      '- NPV of the whole project ' + k(R.npv) + ' kINR; NPV to LEGO ' + k(R.npvL) + ' kINR; IRR ' + (R.irr === null ? 'none' : pc(R.irr)) + '; unit gross margin ' + (R.rows[0].m * 100).toFixed(0) + '% in 2024 and ' + (R.rows[9].m * 100).toFixed(0) + '% in 2033; highest ROIC ' + pc(best.roic) + ' in ' + best.y + ' (the controller said "about 40%").\n' +
+      '- Before opening the tool, the table ranked the five assumptions by how far a reasonable change moves NPV, largest first: ' + ranked + '.\n\n' +
+      'The table asks: "' + inp.question.trim() + '"' + ON_TOPIC +
+      "\nAnswer in plain text, under 220 words, no headings. Reason from value created (NPV, and ROIC against the cost of capital), not accounting profit. The case is fictional: do not bring in facts about LEGO's real operations in India.";
+  }
+  // The stress test on the slide: one assumption at a time from the case, the rest held.
+  var CASE = { share: 1, own: false, hq: .06, crp: .04, pg: 0, cg: .02, mg: .08, ss: 1, tax: true, sunk: false, int: false };
+  var DEAL = { share: .3, own: true };
+  var STRESS = [
+    ['A', 'Price growth 1% a year', { pg: .01 }], ['A', 'Price growth 2% a year', { pg: .02 }],
+    ['B', 'Unit costs flat', { cg: 0 }], ['B', 'Unit cost growth 3% a year', { cg: .03 }],
+    ['C', 'Discount rate 6%: no country premium', { crp: 0 }], ['C', 'Discount rate 14%: country premium 8%', { crp: .08 }],
+    ['D', 'Market share path \u00d70.75', { ss: .75 }], ['D', 'Market share path \u00d71.25', { ss: 1.25 }],
+    ['E', 'Market growth 12% a year', { mg: .12 }]
+  ];
+  function withP(a, b) { var o = {}; [a, b].forEach(function (x) { for (var q in x) o[q] = x[q]; }); return o; }
+  function stressRows() {
+    var base = model(CASE).npv, baseD = model(withP(CASE, DEAL)).npvL;
+    var rows = STRESS.map(function (x) { var c = x[2]; return { letter: x[0], change: x[1], npv: model(withP(CASE, c)).npv, deal: model(withP(withP(CASE, DEAL), c)).npvL }; });
+    var swing = LETTERS.map(function (l) { return Math.max.apply(null, rows.filter(function (r) { return r.letter === l; }).map(function (r) { return Math.abs(r.npv - base); })); });
+    var order = LETTERS.map(function (l, n) { return n; }).sort(function (a, b) { return swing[b] - swing[a]; });
+    var rank = []; order.forEach(function (n, i) { rank[n] = i + 1; });
+    var solve = function (f) { var lo = 0, hi = .05; for (var i = 0; i < 100; i++) { var m = (lo + hi) / 2; if (f(lo) * f(m) <= 0) hi = m; else lo = m; } return (lo + hi) / 2; };
+    return { base: base, baseD: baseD, rows: rows, swing: swing, rank: rank,
+      bePrice: solve(function (x) { return model(withP(CASE, { pg: x })).npv; }),
+      bePriceDeal: solve(function (x) { return model(withP(withP(CASE, DEAL), { pg: x })).npvL; }),
+      beCost: solve(function (x) { return model(withP(CASE, { cg: x })).npv; }) };
+  }
+  /* ---- end of the prompt ---- */
+  function k(v) { return (v < 0 ? '−' : '') + Math.round(Math.abs(v)).toLocaleString('en-GB'); }
+  function calc() {
+    var p = { share: +I.share.value / 100, own: I.own.checked, hq: +I.hq.value / 100, crp: +I.crp.value / 100, pg: +I.pg.value / 100, cg: +I.cg.value / 100, mg: +I.mg.value / 100, ss: +I.ss.value / 100, tax: I.tax.checked, sunk: I.sunk.checked, int: I.int.checked };
+    $('oShare').textContent = Math.round(p.share * 100) + '%'; $('oHq').textContent = (p.hq * 100).toFixed(1) + '%'; $('oCrp').textContent = (p.crp * 100).toFixed(1) + '%';
+    $('oPg').textContent = (p.pg * 100).toFixed(1) + '%'; $('oCg').textContent = (p.cg * 100).toFixed(1) + '%'; $('oMg').textContent = (p.mg * 100).toFixed(1) + '%'; $('oSs').textContent = Math.round(p.ss * 100) + '%';
+    var R = model(p);
+    var mx = Math.max(Math.abs(R.npv), Math.abs(R.npvL), 1) * 1.08;
+    [['b100', R.npv], ['bL', R.npvL]].forEach(function (x) { var el = $(x[0]); el.style.left = 0; el.style.width = Math.abs(x[1]) / mx * 100 + '%'; el.style.opacity = x[1] < 0 ? 1 : .55; });
+    $('v100').textContent = k(R.npv); $('vL').textContent = k(R.npvL);
+    $('v100').className = 'val ' + (R.npv < 0 ? 'bad' : 'good'); $('vL').className = 'val ' + (R.npvL < 0 ? 'bad' : 'good');
+    $('verdict').innerHTML = R.npvL < 0 ? 'On these assumptions LEGO destroys <b class="bad">INR ' + (Math.abs(R.npvL) / 1000).toFixed(1) + ' m</b> of value by signing.' : 'On these assumptions LEGO creates <b class="good">INR ' + (R.npvL / 1000).toFixed(1) + ' m</b> of value by signing.';
+    $('rR').textContent = (R.rate * 100).toFixed(1) + '%'; $('rRs').textContent = (p.hq * 100).toFixed(1) + '% head office + ' + (p.crp * 100).toFixed(1) + '% country premium';
+    $('rM').textContent = (R.rows[0].m * 100).toFixed(0) + '% → ' + (R.rows[9].m * 100).toFixed(0) + '%';
+    var best = R.rows.reduce(function (a, r) { return r.roic > a.roic ? r : a; });
+    $('rRoic').textContent = (best.roic * 100).toFixed(1) + '%'; 
+    $('rIrr').textContent = R.irr === null ? 'none' : (R.irr * 100).toFixed(1) + '%';
+    $('rIrrS').textContent = 'nominal cash flows sum to ' + k(R.nominal) + ' kINR';
+    var h = '<thead><tr><th>kINR</th>' + Y.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var line = function (lab, f, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + lab + '</td>' + R.rows.map(function (r) { var v = f(r); return '<td' + (typeof v === 'number' && v < 0 ? ' class="neg"' : '') + '>' + (typeof v === 'number' ? k(v) : v) + '</td>'; }).join('') + '</tr>'; };
+    h += line('Unit gross margin', function (r) { return (r.m * 100).toFixed(1) + '%'; });
+    h += line('Sales', function (r) { return r.sales; });
+    h += line('EBIT', function (r) { return r.ebit; });
+    h += line('NOPLAT', function (r) { return r.noplat; });
+    h += line('Working capital (built −, released +)', function (r) { return r.wc; });
+    h += line('Reinvestment (−) / buy-back (+)', function (r) { return -r.capex; });
+    h += line('Free operating cash flow', function (r) { return r.focf; }, 'em');
+    h += line('Present value', function (r) { return r.pv; });
+    h += line('ROIC', function (r) { return (r.roic * 100).toFixed(1) + '%'; });
+    $('tbl').innerHTML = h + '</tbody>';
+    draw(R);
+  }
+  function draw(R) {
+    var svg = $('chart'), ns = 'http://www.w3.org/2000/svg'; while (svg.firstChild) svg.removeChild(svg.firstChild);
+    function el(n, a, t) { var e = document.createElementNS(ns, n); for (var q in a) e.setAttribute(q, a[q]); if (t !== undefined) e.textContent = t; svg.appendChild(e); return e; }
+    // left: unit margin
+    var x0 = 50, w = 440, y0 = 30, h = 220, mn = -0.06, mxm = 0.16;
+    var ys = function (v) { return y0 + h - (v - mn) / (mxm - mn) * h; };
+    el('text', { x: x0, y: 16, style: 'font-size:15px;fill:var(--ink);font-weight:700' }, 'Unit gross margin');
+    el('line', { x1: x0, x2: x0 + w, y1: ys(0), y2: ys(0), stroke: 'var(--line)' });
+    var pts = R.rows.map(function (r, i) { return (x0 + i * w / 9) + ',' + ys(r.m); }).join(' ');
+    el('polyline', { points: pts, fill: 'none', stroke: 'var(--gold)', 'stroke-width': 3 });
+    R.rows.forEach(function (r, i) {
+      var x = x0 + i * w / 9;
+      el('circle', { cx: x, cy: ys(r.m), r: 4, fill: 'var(--gold)' });
+      el('text', { x: x, y: ys(r.m) - 9, 'text-anchor': 'middle' }, (Math.round(r.m * 100) === 0 ? '0' : (r.m * 100).toFixed(0)) + '%');
+      el('text', { x: x, y: y0 + h + 22, 'text-anchor': 'middle' }, "'" + String(r.y).slice(2));
+    });
+    // right: FOCF bars
+    var x1 = 580, w1 = 500, max = Math.max.apply(null, R.rows.map(function (r) { return Math.abs(r.focf); })) || 1;
+    var zero = y0 + h / 2 + 30;
+    el('text', { x: x1, y: 16, style: 'font-size:15px;fill:var(--ink);font-weight:700' }, 'Free operating cash flow, kINR');
+    el('line', { x1: x1, x2: x1 + w1, y1: zero, y2: zero, stroke: 'var(--line)' });
+    R.rows.forEach(function (r, i) {
+      var bw = 34, x = x1 + i * w1 / 10 + 8, bh = Math.abs(r.focf) / max * (h / 2 + 10);
+      el('rect', { x: x, y: r.focf >= 0 ? zero - bh : zero, width: bw, height: bh, fill: r.focf >= 0 ? 'var(--good)' : 'var(--bad)', rx: 2 });
+      el('text', { x: x + bw / 2, y: y0 + h + 22, 'text-anchor': 'middle' }, "'" + String(r.y).slice(2));
+    });
+  }
+  Object.keys(I).forEach(function (q) { I[q].addEventListener('input', calc); I[q].addEventListener('change', calc); });
+  function setView(v) { view = v; $('vA').setAttribute('aria-pressed', v === 'A'); $('vB').setAttribute('aria-pressed', v === 'B'); defaults(v); calc(); }
+  $('vA').addEventListener('click', function () { setView('A'); }); $('vB').addEventListener('click', function () { setView('B'); });
+  $('reset').addEventListener('click', function () { setView(view); });
+  setView('A');
+
+  // commit before reveal: the A-to-E ranking, as at 4:06
+  var GATE_HINT = ['flat for ten years', '2% a year', '10%: 6% + 4%', '5% rising to 28%', '8% a year'];
+  $('rankRows').innerHTML = LETTERS.map(function (l, n) {
+    return '<div class="rankrow"><label for="rk' + l + '"><b>' + l + '</b>' + ASSUMPTIONS[n] + ' <span>' + GATE_HINT[n] + '</span></label><select id="rk' + l + '"><option value="">\u2013</option>' +
+      [1, 2, 3, 4, 5].map(function (r) { return '<option value="' + r + '">' + r + '</option>'; }).join('') + '</select></div>';
+  }).join('');
+  function ranking() { return LETTERS.map(function (l) { return +$('rk' + l).value || 0; }); }
+  function rankCheck() {
+    var r = ranking(), full = r.every(function (x) { return x > 0; }), distinct = new Set(r.filter(function (x) { return x > 0; })).size === r.filter(function (x) { return x > 0; }).length;
+    $('unlock').disabled = !(full && distinct);
+    $('gateMsg').textContent = !distinct ? 'Each rank once: two assumptions share a rank.' : full ? 'Ready.' : 'Give each assumption a different rank.';
+  }
+  LETTERS.forEach(function (l) { $('rk' + l).addEventListener('change', rankCheck); });
+  var ST = null;
+  $('unlock').addEventListener('click', function () {
+    $('model').className = 'open'; $('gate').style.display = 'none';
+    ST = ST || stressRows(); compare(); drawStress(); $('model').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  function m(v) { return (v >= 0.5 ? '+' : v <= -0.5 ? '\u2212' : '') + Math.abs(Math.round(v / 1000)); }
+  function compare() {
+    var r = ranking();
+    $('cmp').innerHTML = '<thead><tr><th>Assumption</th><th>Your rank</th><th>The model\u2019s rank</th><th>Largest move from one change, INR m</th></tr></thead><tbody>' +
+      LETTERS.map(function (l, n) { return '<tr><td>' + l + ' \u00b7 ' + ASSUMPTIONS[n] + '</td><td>' + r[n] + '</td><td>' + ST.rank[n] + '</td><td>' + Math.round(ST.swing[n] / 1000) + '</td></tr>'; }).join('') + '</tbody>';
+  }
+  function drawStress() {
+    var all = ST.rows.concat([{ letter: '', change: 'The case, as given', npv: ST.base, deal: ST.baseD, isCase: true }]).sort(function (a, b) { return b.npv - a.npv; });
+    $('stress').innerHTML = '<thead><tr><th>One change from the case</th><th>Assumption</th><th>NPV, whole project</th><th>vs the case</th><th>NPV, LEGO\u2019s deal</th></tr></thead><tbody>' +
+      all.map(function (r) { var d = r.npv - ST.base;
+        return '<tr' + (r.isCase ? ' class="case"' : '') + '><td>' + r.change + '</td><td>' + (r.letter ? r.letter + ' \u00b7 ' + ASSUMPTIONS[LETTERS.indexOf(r.letter)].toLowerCase() : '') + '</td><td class="' + (r.npv < 0 ? 'neg' : 'pos') + '">' + m(r.npv) + '</td><td>' + (r.isCase ? '' : m(d)) + '</td><td class="' + (r.deal < 0 ? 'neg' : 'pos') + '">' + m(r.deal) + '</td></tr>'; }).join('') + '</tbody>';
+    $('breakEven').innerHTML = 'Break-even price growth: <b>' + (ST.bePrice * 100).toFixed(2) + '% a year</b> for the whole project, <b>' + (ST.bePriceDeal * 100).toFixed(2) + '%</b> for LEGO\u2019s deal. Break-even unit cost growth: <b>' + (ST.beCost * 100).toFixed(2) + '% a year</b>, against 2% in the case. The price path decides it; the discount rate barely moves it, because the large inflows arrive last.';
+  }
+  function inputs() {
+    var sl = { share: +I.share.value, own: I.own.checked, hq: +I.hq.value, crp: +I.crp.value, pg: +I.pg.value, cg: +I.cg.value, mg: +I.mg.value, ss: +I.ss.value, tax: I.tax.checked, sunk: I.sunk.checked, int: I.int.checked };
+    return { sliders: sl, ranking: ranking(), question: $('askQ').value };
+  }
+  /* ---- live Claude through the course proxy (same gate, class code and budget as the other tools) ---- */
+  var AI = { live: false, reason: 'off' }, AI_DEVICE = null;
+  function aiStore(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+  function aiDevice() {
+    if (AI_DEVICE) return AI_DEVICE;
+    var d = aiStore('aim_device');
+    if (!d || !/^[A-Za-z0-9_-]{8,64}$/.test(d)) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), function (b) { return b.toString(16).padStart(2, '0'); }).join(''); aiStore('aim_device', d); }
+    return AI_DEVICE = d;
+  }
+  var AI_WHY = { 'off': 'Live AI is off', 'outside window': 'Live AI is outside today’s session hours', 'class code': 'That class code was not accepted',
+    'no code': 'Enter the class code to ask Claude from this page', 'budget': 'Today’s live AI budget is used up', 'rate': 'This device has asked its questions for now; wait a few minutes',
+    'inputs': 'Claude could not take this question: keep it under 600 characters', 'origin': 'Live AI only works on theaiminute.blog', 'network': 'Couldn’t reach the live AI', 'unavailable': 'Live AI is unavailable' };
+  function aiWhy(r) { return AI_WHY[r] || 'Claude did not answer'; }
+  // A request that hangs (a captive or flaky network) must not hold the page: give up and fall back.
+  function aiFetch(url, opts, ms) { var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms); opts.signal = c.signal; return fetch(url, opts).finally(function () { clearTimeout(t); }); }
+  async function aiStatus() {
+    if (!AI_URL) return;
+    $('aiBar').style.display = 'flex';
+    try { var s = await (await aiFetch(AI_URL.replace(/\/+$/, '') + '/status', {}, 6000)).json(); AI.live = !!s.live; AI.reason = s.reason || 'off'; }
+    catch (e) { AI.live = false; AI.reason = 'network'; }
+    $('aiBadge').textContent = AI.live ? 'Live AI on' : 'Offline mode';
+    $('aiBadge').classList.toggle('on', AI.live);
+    $('classCode').style.display = AI.live ? '' : 'none';
+  }
+  async function aiCall(kind, inputs) {
+    if (!AI_URL) return { ok: false, why: null };
+    if (!AI.live) await aiStatus();
+    if (!AI.live) return { ok: false, why: aiWhy(AI.reason) };
+    var code = $('classCode').value.trim();
+    if (!code) return { ok: false, why: aiWhy('no code') };
+    aiStore('aim_class_code', code);
+    try {
+      var r = await aiFetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Class-Code': code, 'X-Device-Id': aiDevice() }, body: JSON.stringify({ kind: kind, inputs: inputs }) }, 90000);
+      var b = await r.json().catch(function () { return {}; });
+      if (r.ok && typeof b.result === 'string' && b.result.trim()) return { ok: true, text: b.result.trim(), cost: b.cost_usd };
+      if (r.status === 423 || b.reason === 'budget') aiStatus();
+      return { ok: false, why: aiWhy(b.reason) };
+    } catch (e) { return { ok: false, why: aiWhy('network') }; }
+  }
+  // Ask Claude live; otherwise show the same prompt, ready to paste into any assistant.
+  var asking = false;
+  async function ask(kind, inputs, buttons) {
+    if (asking) return; asking = true;
+    buttons.forEach(function (x) { x.disabled = true; });
+    $('copyPrompt').hidden = true; $('aiNote').textContent = '';
+    $('aiOut').textContent = AI_URL ? 'Claude is reading your numbers. This takes up to half a minute…' : '';
+    try {
+      var res = await aiCall(kind, inputs);
+      if (res.ok) {
+        $('aiOut').textContent = res.text;
+        $('aiNote').textContent = typeof res.cost === 'number' ? 'Claude Sonnet 5.5. This answer cost about $' + res.cost.toFixed(3) + '.' : '';
+      } else {
+        $('aiOut').textContent = casePrompt(inputs);
+        $('aiNote').textContent = (res.why ? res.why + '. ' : '') + 'The prompt above carries your numbers: copy it into any assistant.';
+        $('copyPrompt').hidden = false;
+      }
+    } finally { asking = false; buttons.forEach(function (x) { x.disabled = false; }); }
+  }
+  $('copyPrompt').addEventListener('click', function () {
+    var t = $('aiOut').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { $('aiNote').textContent = 'Copied. Paste it into any assistant.'; }, function () { $('aiNote').textContent = 'Select the text above and copy it.'; });
+    else $('aiNote').textContent = 'Select the text above and copy it.';
+  });
+  $('classCode').value = aiStore('aim_class_code') || '';
+  aiStatus();
+  if (AI_URL) setInterval(aiStatus, 120000);
+  $('askBtn').addEventListener('click', function () {
+    if ($('askQ').value.trim().length < 3) { $('aiNote').textContent = 'Write your question first.'; return; }
+    ask('lego.ask', inputs(), [$('askBtn')]);
+  });
+})();
+</script>
+</body>
+</html>

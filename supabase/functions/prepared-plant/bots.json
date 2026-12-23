@@ -1,0 +1,560 @@
+{
+ "about": "Bot genes for The Prepared Plant. solid: about 55% success; strong: the best found. Success = share of 2,000 fresh games won against five novice (random-gene) tables, reference engine, rules v0.2. Made by a search of 600 random genomes per company.",
+ "companies": {
+  "Halvoy": {
+   "solid": {
+    "genes": {
+     "path": "P2",
+     "stance": "ARC",
+     "mode": {
+      "P": "build",
+      "S": "build",
+      "A": "build",
+      "C": "build"
+     },
+     "timing": 1,
+     "test": true,
+     "scout": true,
+     "warm": false,
+     "sstate": "dayjob",
+     "bid": 1,
+     "market": true,
+     "dealfirst": false,
+     "allyteam": false,
+     "foreign": true,
+     "us": true,
+     "pivot": false,
+     "retire": [],
+     "raise": [
+      null,
+      null,
+      null
+     ]
+    },
+    "success": 0.547
+   },
+   "strong": {
+    "genes": {
+     "path": "P3",
+     "stance": "IP",
+     "mode": {
+      "P": "build",
+      "S": "ally",
+      "A": "build",
+      "C": "ally"
+     },
+     "timing": 3,
+     "test": true,
+     "scout": false,
+     "warm": true,
+     "sstate": "idle",
+     "bid": 3,
+     "market": true,
+     "dealfirst": false,
+     "allyteam": true,
+     "foreign": true,
+     "us": false,
+     "pivot": false,
+     "retire": [
+      3
+     ],
+     "raise": [
+      "found",
+      "corp",
+      "corp"
+     ]
+    },
+    "success": 0.867
+   },
+   "field": 0.348
+  },
+  "Kaldvik": {
+   "solid": {
+    "genes": {
+     "path": "P7",
+     "stance": "ARC",
+     "mode": {
+      "P": "build",
+      "S": "build",
+      "A": "build",
+      "C": "build"
+     },
+     "timing": 1,
+     "test": true,
+     "scout": false,
+     "warm": false,
+     "sstate": "idle",
+     "bid": 1,
+     "market": false,
+     "dealfirst": true,
+     "allyteam": false,
+     "foreign": false,
+     "us": false,
+     "pivot": false,
+     "retire": [
+      2
+     ],
+     "raise": [
+      "grant",
+      "corp",
+      null
+     ]
+    },
+    "success": 0.549
+   },
+   "strong": {
+    "genes": {
+     "path": "P7",
+     "stance": "VCH",
+     "mode": {
+      "P": "ally",
+      "S": "build",
+      "A": "ally",
+      "C": "build"
+     },
+     "timing": 1,
+     "test": false,
+     "scout": true,
+     "warm": false,
+     "sstate": "dayjob",
+     "bid": 1,
+     "market": false,
+     "dealfirst": true,
+     "allyteam": false,
+     "foreign": false,
+     "us": false,
+     "pivot": false,
+     "retire": [
+      1,
+      3
+     ],
+     "raise": [
+      null,
+      "found",
+      "vc"
+     ]
+    },
+    "success": 0.744
+   },
+   "field": 0.151
+  },
+  "Aldersund": {
+   "solid": {
+    "genes": {
+     "path": "P4",
+     "stance": "VCH",
+     "mode": {
+      "P": "build",
+      "S": "build",
+      "A": "ally",
+      "C": "build"
+     },
+     "timing": 3,
+     "test": true,
+     "scout": false,
+     "warm": true,
+     "sstate": "idle",
+     "bid": 0,
+     "market": false,
+     "dealfirst": false,
+     "allyteam": true,
+     "foreign": false,
+     "us": false,
+     "pivot": false,
+     "retire": [
+      1,
+      2
+     ],
+     "raise": [
+      "corp",
+      "grant",
+      "found"
+     ]
+    },
+    "success": 0.552
+   },
+   "strong": {
+    "genes": {
+     "path": "P4",
+     "stance": "DIS",
+     "mode": {
+      "P": "build",
+      "S": "rent",
+      "A": "build",
+      "C": "build"
+     },
+     "timing": 1,
+     "test": false,
+     "scout": false,
+     "warm": false,
+     "sstate": "dayjob",
+     "bid": 2,
+     "market": false,
+     "dealfirst": false,
+     "allyteam": false,
+     "foreign": false,
+     "us": true,
+     "pivot": false,
+     "retire": [
+      3
+     ],
+     "raise": [
+      "found",
+      null,
+      null
+     ]
+    },
+    "success": 0.858
+   },
+   "field": 0.331
+  },
+  "Fjordmark": {
+   "solid": {
+    "genes": {
+     "path": "P1",
+     "stance": "IP",
+     "mode": {
+      "P": "build",
+      "S": "ally",
+      "A": "build",
+      "C": "ally"
+     },
+     "timing": 1,
+     "test": true,
+     "scout": true,
+     "warm": true,
+     "sstate": "idle",
+     "bid": 1,
+     "market": true,
+     "dealfirst": true,
+     "allyteam": true,
+     "foreign": false,
+     "us": false,
+     "pivot": false,
+     "retire": [
+      1,
+      3
+     ],
+     "raise": [
+      "found",
+      "corp",
+      "grant"
+     ]
+    },
+    "success": 0.562
+   },
+   "strong": {
+    "genes": {
+     "path": "P1",
+     "stance": "DIS",
+     "mode": {
+      "P": "build",
+      "S": "build",
+      "A": "build",
+      "C": "build"
+     },
+     "timing": 3,
+     "test": false,
+     "scout": false,
+     "warm": false,
+     "sstate": "dayjob",
+     "bid": 1,
+     "market": true,
+     "dealfirst": true,
+     "allyteam": false,
+     "foreign": true,
+     "us": false,
+     "pivot": false,
+     "retire": [
+      1,
+      2
+     ],
+     "raise": [
+      "grant",
+      "found",
+      null
+     ]
+    },
+    "success": 0.804
+   },
+   "field": 0.325
+  },
+  "Nodula": {
+   "solid": {
+    "genes": {
+     "path": "P2",
+     "stance": "IP",
+     "mode": {
+      "P": "build",
+      "S": "rent",
+      "A": "ally",
+      "C": "ally"
+     },
+     "timing": 1,
+     "test": false,
+     "scout": false,
+     "warm": false,
+     "sstate": "dayjob",
+     "bid": 1,
+     "market": false,
+     "dealfirst": true,
+     "allyteam": false,
+     "foreign": true,
+     "us": true,
+     "pivot": false,
+     "retire": [
+      1,
+      3
+     ],
+     "raise": [
+      "found",
+      null,
+      null
+     ]
+    },
+    "success": 0.555
+   },
+   "strong": {
+    "genes": {
+     "path": "P3",
+     "stance": "IP",
+     "mode": {
+      "P": "build",
+      "S": "rent",
+      "A": "ally",
+      "C": "ally"
+     },
+     "timing": 1,
+     "test": false,
+     "scout": false,
+     "warm": false,
+     "sstate": "dayjob",
+     "bid": 1,
+     "market": true,
+     "dealfirst": false,
+     "allyteam": false,
+     "foreign": true,
+     "us": true,
+     "pivot": false,
+     "retire": [],
+     "raise": [
+      "grant",
+      null,
+      "corp"
+     ]
+    },
+    "success": 0.877
+   },
+   "field": 0.244
+  },
+  "Grundstof": {
+   "solid": {
+    "genes": {
+     "path": "P9",
+     "stance": "IP",
+     "mode": {
+      "P": "build",
+      "S": "ally",
+      "A": "ally",
+      "C": "ally"
+     },
+     "timing": 3,
+     "test": true,
+     "scout": false,
+     "warm": false,
+     "sstate": "idle",
+     "bid": 2,
+     "market": false,
+     "dealfirst": false,
+     "allyteam": true,
+     "foreign": true,
+     "us": false,
+     "pivot": true,
+     "retire": [
+      1,
+      2
+     ],
+     "raise": [
+      null,
+      null,
+      null
+     ]
+    },
+    "success": 0.553
+   },
+   "strong": {
+    "genes": {
+     "path": "P9",
+     "stance": "IP",
+     "mode": {
+      "P": "build",
+      "S": "ally",
+      "A": "ally",
+      "C": "ally"
+     },
+     "timing": 3,
+     "test": false,
+     "scout": true,
+     "warm": true,
+     "sstate": "dayjob",
+     "bid": 1,
+     "market": true,
+     "dealfirst": true,
+     "allyteam": false,
+     "foreign": true,
+     "us": false,
+     "pivot": false,
+     "retire": [],
+     "raise": [
+      "found",
+      "found",
+      "found"
+     ]
+    },
+    "success": 0.842
+   },
+   "field": 0.206
+  },
+  "Methanor": {
+   "solid": {
+    "genes": {
+     "path": "P1",
+     "stance": "IP",
+     "mode": {
+      "P": "build",
+      "S": "ally",
+      "A": "ally",
+      "C": "ally"
+     },
+     "timing": 2,
+     "test": true,
+     "scout": false,
+     "warm": false,
+     "sstate": "dayjob",
+     "bid": 0,
+     "market": true,
+     "dealfirst": false,
+     "allyteam": false,
+     "foreign": false,
+     "us": false,
+     "pivot": false,
+     "retire": [
+      1,
+      2
+     ],
+     "raise": [
+      "grant",
+      "corp",
+      "corp"
+     ]
+    },
+    "success": 0.55
+   },
+   "strong": {
+    "genes": {
+     "path": "P1",
+     "stance": "VCH",
+     "mode": {
+      "P": "ally",
+      "S": "build",
+      "A": "ally",
+      "C": "ally"
+     },
+     "timing": 1,
+     "test": false,
+     "scout": false,
+     "warm": false,
+     "sstate": "dayjob",
+     "bid": 0,
+     "market": true,
+     "dealfirst": true,
+     "allyteam": false,
+     "foreign": false,
+     "us": false,
+     "pivot": false,
+     "retire": [
+      1
+     ],
+     "raise": [
+      null,
+      "found",
+      null
+     ]
+    },
+    "success": 0.825
+   },
+   "field": 0.264
+  },
+  "Switchyard": {
+   "solid": {
+    "genes": {
+     "path": "P9",
+     "stance": "IP",
+     "mode": {
+      "P": "build",
+      "S": "rent",
+      "A": "build",
+      "C": "ally"
+     },
+     "timing": 3,
+     "test": false,
+     "scout": true,
+     "warm": false,
+     "sstate": "idle",
+     "bid": 3,
+     "market": true,
+     "dealfirst": true,
+     "allyteam": false,
+     "foreign": false,
+     "us": false,
+     "pivot": false,
+     "retire": [
+      1,
+      2
+     ],
+     "raise": [
+      null,
+      "found",
+      "corp"
+     ]
+    },
+    "success": 0.558
+   },
+   "strong": {
+    "genes": {
+     "path": "P4",
+     "stance": "VCH",
+     "mode": {
+      "P": "build",
+      "S": "build",
+      "A": "ally",
+      "C": "ally"
+     },
+     "timing": 1,
+     "test": false,
+     "scout": false,
+     "warm": false,
+     "sstate": "dayjob",
+     "bid": 0,
+     "market": false,
+     "dealfirst": false,
+     "allyteam": true,
+     "foreign": false,
+     "us": false,
+     "pivot": true,
+     "retire": [
+      2,
+      3
+     ],
+     "raise": [
+      null,
+      null,
+      null
+     ]
+    },
+    "success": 0.829
+   },
+   "field": 0.238
+  }
+ }
+}

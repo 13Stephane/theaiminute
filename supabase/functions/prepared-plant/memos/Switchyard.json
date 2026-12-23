@@ -1,0 +1,512 @@
+{
+ "company": "Switchyard",
+ "source": "Draft by Claude, 2026-12-22, for Stéphane Guerraz to correct: https://claude.ai/artifact/Jr7PYNnHLc9HjEeVN3Ntc5",
+ "about": "A spin-out whose production lines switch from one medicine to another in nine days (invented detail). Owns the product, nothing else. Technology and Market memos are for Flexible biomanufacturing; the Market signal follows critical medicines, not pandemic. A Micropollutant removal team gets Operations and Finance only.",
+ "need": "medicines",
+ "event_lines": {
+  "abroad": "A broker in Singapore is offering a finished plant for a token. The agencies would not count it as European.",
+  "export": "People in the trade expect new export controls on bioprocess equipment. Plants abroad would be the first to go.",
+  "gas": "Gas prices are climbing. It is a problem for fertilizer, not for us.",
+  "carbon": "The carbon price review is due. We have nothing old to close.",
+  "drought": "The seasonal forecast for southern Europe is the driest in a decade. We do not run on sugar, so others will feel it first.",
+  "regdelay": "The regulator is short of reviewers. Files without pilot data will probably wait.",
+  "us": "A US agency is offering money to anyone who moves a plant there. We would lose our agency contract, and a grant rules it out.",
+  "window": "The ministry opens a co-funding call next round. A grant raised then pays a token more."
+ },
+ "memos": [
+  {
+   "seat": "tech",
+   "round": 1,
+   "variant": "route_normal",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: nine days.",
+   "text": [
+    "We can switch a line from one medicine to another in nine days. The industry takes months. That is our product, and I am proud of it. It is also a method, not a molecule, so patents will not keep anyone out for long. What protects us is having a plant that does it while others are still reading about it. On approval, good news. The regulator will accept one file for the platform, not one for each medicine. A file opened this year would probably clear on time."
+   ],
+   "facts": [
+    {
+     "id": "tech.method",
+     "text": "We switch a line in nine days, but patents will not protect the method"
+    },
+    {
+     "id": "tech.route",
+     "text": "The approval route looks ordinary: a file opened now would probably clear on time",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 1,
+   "variant": "route_slow",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: nine days.",
+   "text": [
+    "We can switch a line from one medicine to another in nine days. The industry takes months. That is our product, and I am proud of it. It is also a method, not a molecule, so patents will not keep anyone out for long. What protects us is having a plant that does it while others are still reading about it. On approval, I am less sure. The regulator likes the idea of one file for the platform and has never approved one. Someone there will want an extra review. A pilot costs us nothing and would settle it. If we file without one, I would assume we lose a round."
+   ],
+   "facts": [
+    {
+     "id": "tech.method",
+     "text": "We switch a line in nine days, but patents will not protect the method"
+    },
+    {
+     "id": "tech.route",
+     "text": "The approval route may take an extra round: without a pilot first, assume we lose one",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 2,
+   "variant": "route_normal",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: the platform file.",
+   "text": [
+    "The regulator has agreed to one file for the platform. If ours is in, I expect no trouble. If it is not, a file opened this round would probably clear this round.",
+    {
+     "if": "rival_on_path",
+     "text": "An established drug maker asked them the same question a week after we did. They know the approval office better than we do."
+    }
+   ],
+   "facts": [
+    {
+     "id": "tech.file",
+     "text": "A file opened this round would probably clear this round",
+     "key": true
+    },
+    {
+     "if": "rival_on_path",
+     "id": "tech.rival",
+     "text": "An established drug maker is asking for the same kind of approval"
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 2,
+   "variant": "route_slow",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: the platform file.",
+   "text": [
+    "The regulator wants to see three switches in a row, on a real line, with real product. We have shown them slides. Without a pilot, a file opened this round clears in 2037. A pilot this round and a file in 2037 gets us there on the same date, and tells us which of our two markets is closer.",
+    {
+     "if": "rival_on_path",
+     "text": "An established drug maker is asking for the same approval, and knows the office better than we do."
+    }
+   ],
+   "facts": [
+    {
+     "id": "tech.file",
+     "text": "Without pilot data, a file opened this round clears only in 2037",
+     "key": true
+    },
+    {
+     "if": "rival_on_path",
+     "id": "tech.rival",
+     "text": "An established drug maker is asking for the same kind of approval"
+    }
+   ]
+  },
+  {
+   "seat": "tech",
+   "round": 3,
+   "variant": "one",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: what nine days is worth now.",
+   "text": [
+    "Nine days is fast if the plant, the approval and the way to hospitals are there. If one is missing, nine days becomes never. Money can still close one gap this round, and a partner does it for a token and a share of what we earn. Check the approval date first. A file still in review counts as no approval, and without a pilot, one opened now may clear too late."
+   ],
+   "facts": [
+    {
+     "id": "tech.gaps",
+     "text": "A missing plant or channel can still be bought this round; an approval may clear too late",
+     "key": true
+    },
+    {
+     "id": "tech.partner",
+     "text": "A partner fills a gap this round, for a token and a share of what we earn"
+    }
+   ]
+  },
+  {
+   "seat": "ops",
+   "round": 1,
+   "variant": "one",
+   "title": "Re: a switchyard needs a yard.",
+   "text": [
+    "Everything we sell happens in a plant, and we do not have one. Build: four tokens of our seven. Rent: two tokens, ready at once, covers this round and the next, and there are three lines for the whole region. Use a partner's: one token and 15% of what we earn, and it still has to be made ready. One thing the others may not mention: the agencies only take bids from a company with its own or a rented plant in Europe. A partner's plant does not count.",
+    {
+     "if": "event_line",
+     "text": "[EVENT LINE]"
+    }
+   ],
+   "facts": [
+    {
+     "id": "ops.bid",
+     "text": "Agencies take bids only with our own or a rented plant in Europe: a partner's does not count",
+     "key": true
+    },
+    {
+     "id": "ops.options",
+     "text": "A plant costs four tokens to build, two to rent for two rounds, or one and 15% with a partner"
+    },
+    {
+     "id": "ops.slots",
+     "text": "There are three rental lines for the whole region"
+    },
+    {
+     "if": "event_line",
+     "id": "ops.event",
+     "text": "[EVENT LINE]"
+    }
+   ]
+  },
+  {
+   "seat": "ops",
+   "round": 2,
+   "variant": "one",
+   "title": "Re: full or ready.",
+   "text": [
+    "A full plant and a ready plant are different plants. On a day job, ours earns a token a round and serves late. Kept warm, it costs a token to switch and a token each round, and it serves on the day. If we hold a contract, its two tokens a round more than cover that. If we rented in 2029, the line goes back at the end of this round unless we renew, and it is ready the whole time we have it.",
+    {
+     "if": "event_line",
+     "text": "[EVENT LINE]"
+    }
+   ],
+   "facts": [
+    {
+     "id": "ops.warm",
+     "text": "A contract's two tokens a round more than cover keeping our plant warm",
+     "key": true
+    },
+    {
+     "id": "ops.job",
+     "text": "On a day job the plant earns a token a round and serves late"
+    },
+    {
+     "id": "ops.rent",
+     "text": "A line rented in 2029 goes back at the end of this round unless we renew"
+    },
+    {
+     "if": "event_line",
+     "id": "ops.event",
+     "text": "[EVENT LINE]"
+    }
+   ]
+  },
+  {
+   "seat": "ops",
+   "round": 3,
+   "variant": "one",
+   "title": "Re: the state we are in.",
+   "text": [
+    "Whatever state the plant is in at the end of this round is the state it is in if a need lands. Rented is ready. Our own is ready only if it is warm or standing idle for us. A partner's is ready only if we paid to make it so. On a day job we serve late, for about a third of the price, and the hospitals will remember that too."
+   ],
+   "facts": [
+    {
+     "id": "ops.state",
+     "text": "A rented line is ready; our own or a partner's plant must be made ready",
+     "key": true
+    },
+    {
+     "id": "ops.late",
+     "text": "On a day job we serve late, for about a third of the price"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 1,
+   "variant": "band_early",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: empty shelves.",
+   "text": [
+    "The head of supply at the medicines agency showed me her list: 41 medicines with less than a month of stock. Last year it was 19. She thinks a serious shortage before 2033 is out is probably coming, and she would like to sign someone before it does.",
+    {
+     "if": "rival_on_path",
+     "text": "(An established drug maker had the meeting before mine.)"
+    },
+    "Two agencies buy what we do: one for critical medicines, one for pandemics. Each signs one supplier. A contract pays two tokens a round until the need lands, then gives us three shares to everyone else's one. We may hold only one of the two. If both needs land, the second pays us half. I will not guess at a pandemic. A pilot would tell us more than I can."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "A serious medicines shortage before 2033 is out is probably coming",
+     "key": true
+    },
+    {
+     "id": "market.one",
+     "text": "Two agencies buy from us, but we may hold only one contract"
+    },
+    {
+     "if": "rival_on_path",
+     "id": "market.rival",
+     "text": "An established drug maker is talking to the same agency"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 1,
+   "variant": "band_late",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: full shelves.",
+   "text": [
+    "The head of supply at the medicines agency showed me her list. It is short. Stocks are up, two old suppliers are back, and she thinks a serious shortage before 2037 is unlikely. She will still sign a supplier. She says that is what agencies are for.",
+    {
+     "if": "rival_on_path",
+     "text": "(An established drug maker had the meeting before mine.)"
+    },
+    "Two agencies buy what we do: one for critical medicines, one for pandemics. Each signs one supplier. A contract pays two tokens a round until the need lands, then gives us three shares to everyone else's one. We may hold only one of the two. If both needs land, the second pays us half. I will not guess at a pandemic. A pilot would tell us more than I can."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "A serious medicines shortage before 2037 is unlikely",
+     "key": true
+    },
+    {
+     "id": "market.one",
+     "text": "Two agencies buy from us, but we may hold only one contract"
+    },
+    {
+     "if": "rival_on_path",
+     "id": "market.rival",
+     "text": "An established drug maker is talking to the same agency"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 2,
+   "variant": "band_early",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: she called me.",
+   "text": [
+    "The medicines agency called us, which has never happened before. Two suppliers have missed deliveries. She calls a serious shortage more likely than not this round.",
+    {
+     "if": "rival_has_channel",
+     "text": "An established drug maker already delivers to the hospitals she worries about."
+    },
+    {
+     "if": "rival_quiet",
+     "text": "The other company in this market still has no way to deliver to hospitals."
+    },
+    "If the contract is open, bid. The highest sealed bid wins, and it counts only if we have a plant in Europe by then, our own or rented."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "A serious medicines shortage is more likely than not this round",
+     "key": true
+    },
+    {
+     "id": "market.bid",
+     "text": "The highest sealed bid wins, and it counts only with our own or a rented plant in Europe"
+    },
+    {
+     "if": "rival_has_channel",
+     "id": "market.rival",
+     "text": "An established drug maker already delivers to hospitals"
+    },
+    {
+     "if": "rival_quiet",
+     "id": "market.rival",
+     "text": "The other company in this market cannot deliver to hospitals yet"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 2,
+   "variant": "band_late",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: nobody called.",
+   "text": [
+    "Stocks are fine. The medicines agency has moved its best people to other work, and she thinks a shortage this round is very unlikely. 2037 is doubtful too.",
+    {
+     "if": "rival_has_channel",
+     "text": "An established drug maker already delivers to the hospitals, and is in no hurry either."
+    },
+    {
+     "if": "rival_quiet",
+     "text": "The other company in this market still has no way to deliver to hospitals."
+    },
+    "A contract is still worth having: two tokens a round for standing by, and few people bid for a quiet market. Think about which agency, though. We get one contract, and a pandemic does not check her stock list."
+   ],
+   "facts": [
+    {
+     "id": "market.band",
+     "text": "A medicines shortage this round is very unlikely",
+     "key": true
+    },
+    {
+     "id": "market.which",
+     "text": "We get one contract: choose between the medicines agency and the health agency"
+    },
+    {
+     "if": "rival_has_channel",
+     "id": "market.rival",
+     "text": "An established drug maker already delivers to hospitals"
+    },
+    {
+     "if": "rival_quiet",
+     "id": "market.rival",
+     "text": "The other company in this market cannot deliver to hospitals yet"
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 2,
+   "variant": "landed",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: the shelves emptied.",
+   "text": [
+    "The shortage came in 2029, and the agency paid whoever could deliver. There is one payment left: anyone complete by the end of this round shares about a third of what the first ones shared. Then look at the wall. If the pandemic need is still open, the same plant serves it, and the health agency may still have a contract to sign."
+   ],
+   "facts": [
+    {
+     "id": "market.late",
+     "text": "Complete by the end of this round, we still share about a third of the shortage money"
+    },
+    {
+     "id": "market.next",
+     "text": "If the pandemic need is still open, the same plant serves it",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 3,
+   "variant": "landed",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: after the shortage.",
+   "text": [
+    "Hospitals now ask who delivered before they ask the price. If the shortage came in 2033 and we missed it, being complete by the end of this round still earns a share of the late money, about a third. If it came in 2029, that door has closed. If the wall still shows the pandemic need as open, being complete pays there too, now or in 2040."
+   ],
+   "facts": [
+    {
+     "id": "market.after",
+     "text": "If the shortage came in 2033, being complete this round still pays; if it came in 2029, it does not"
+    },
+    {
+     "id": "market.next",
+     "text": "If the pandemic need is still open, being complete pays there, now or in 2040",
+     "key": true
+    }
+   ]
+  },
+  {
+   "seat": "market",
+   "round": 3,
+   "variant": "not_landed",
+   "paths": [
+    "P4"
+   ],
+   "title": "Re: last round before 2040.",
+   "text": [
+    "The shortage has not come. If it comes this round, the full price goes to whoever is complete and ready. If it does not, the 2040 settlement pays about 40% of full price to whoever is complete, ready or not. A pandemic follows the same rule. We have two chances to be paid, and both need the same four pieces."
+   ],
+   "facts": [
+    {
+     "id": "market.finish",
+     "text": "If nothing lands, being complete still pays about 40% in 2040, ready or not",
+     "key": true
+    },
+    {
+     "id": "market.two",
+     "text": "Medicines and pandemic both need the same four pieces"
+    }
+   ]
+  },
+  {
+   "seat": "finance",
+   "round": 1,
+   "variant": "one",
+   "title": "Re: seven tokens and one plant.",
+   "text": [
+    "We have about €175m, seven tokens, and a plant alone takes four. Four people will give us money. Venture capital: five tokens, and we owe six and a half. If we have no plant by the end of 2033, they take control and 30% of what we earn. A corporate partner: three tokens, 15% of every payment, and no alliance with another team. A public grant: three tokens, a round late, and our plant stays in Europe, where the agencies want it anyway. A foundation: two tokens, and we can never change course. We owe all of it back in 2040."
+   ],
+   "facts": [
+    {
+     "id": "finance.grant",
+     "text": "A grant keeps our plant in Europe, where the agencies want it anyway",
+     "key": true
+    },
+    {
+     "id": "finance.vc",
+     "text": "Venture money takes control if we have no plant by the end of 2033"
+    },
+    {
+     "id": "finance.corp",
+     "text": "Corporate money takes 15% of every payment and forbids a team alliance"
+    }
+   ]
+  },
+  {
+   "seat": "finance",
+   "round": 2,
+   "variant": "one",
+   "title": "Re: the price of a contract.",
+   "text": [
+    "A bid is money we pay, not money we are promised. A contract won this round pays two tokens a round only until the need lands. If it lands this round, we get no fee at all: what we bought is the bigger share. So set the bid by the share, and treat the fee as a bonus. If we took venture money, remember that a plant must be in place by the end of this round. Built, rented or a partner's all count."
+   ],
+   "facts": [
+    {
+     "id": "finance.bid",
+     "text": "The fee stops when the need lands: a bid buys a bigger share, not a steady income",
+     "key": true
+    },
+    {
+     "id": "finance.control",
+     "text": "With venture money, a plant must be in place by the end of this round"
+    }
+   ]
+  },
+  {
+   "seat": "finance",
+   "round": 3,
+   "variant": "one",
+   "title": "Re: the 2040 numbers.",
+   "text": [
+    "One line decides this: what we have in 2040, minus what we started with, minus everything we owe. If one last piece makes us complete, buy it. We serve two needs, so there are two ways for it to pay. If we are two pieces short, stop spending. A plant nobody could use is the most expensive lesson in this industry, and other people have already paid for it."
+   ],
+   "facts": [
+    {
+     "id": "finance.net",
+     "text": "2040 value is what we hold, minus our start, minus everything we owe"
+    },
+    {
+     "id": "finance.last",
+     "text": "One missing piece is worth buying; two missing pieces are not",
+     "key": true
+    }
+   ]
+  }
+ ]
+}

@@ -4,7 +4,8 @@
 -- shipped to every browser. From here on, editors sign in with Supabase Auth
 -- (email link), and the database itself decides what a signed-in editor, and
 -- everyone else, may do:
---   * anyone may read published posts (what index.html needs);
+--   * anyone may read published posts, and scheduled posts once their time has
+--     passed (what index.html needs);
 --   * only editors may read drafts and write, archive or delete posts;
 --   * only editors may upload to or change the public "media" bucket.
 -- Safe to run more than once.
@@ -47,6 +48,12 @@ end $$;
 create policy "anyone reads published posts" on public.posts
   for select to anon, authenticated
   using (status = 'published');
+
+-- From 20261006150000_scheduled_publishing.sql: the loop above drops it too, so
+-- it is put back here, word for word.
+create policy "public reads scheduled posts once due" on public.posts
+  for select to anon, authenticated
+  using (status = 'scheduled' and published_at <= now());
 
 create policy "editors read every post" on public.posts
   for select to authenticated

@@ -1,15 +1,20 @@
-# Supabase CLI config for this site's edge functions.
-# `supabase link --project-ref kcobpakjfluuyfzswtoq` connects it to the hosted project.
+# Only what this repo needs from the Supabase CLI: how each function is deployed.
 project_id = "theaiminute"
 
 [functions.ai]
-# Live AI for artifacts 03 and 06. Public: the gate in functions/ai/gate.ts does the checking.
-verify_jwt = false
+verify_jwt = false   # public; the gate in ai/gate.ts does the checking
 
 [functions.admin]
-# The live-AI control room. A Supabase Auth session is required; logic.ts then insists on ADMIN_EMAIL.
-verify_jwt = true
+verify_jwt = true    # needs a signed-in session; the handler then checks ADMIN_EMAIL
+
+[functions.six-moves]
+verify_jwt = false   # public; the facilitator and team codes are the authentication
+
+[functions.prepared-plant]
+verify_jwt = false   # public; the facilitator, room and team codes are the authentication
+
+[functions.constellation]
+verify_jwt = false   # public; constellation/handler.ts does the checking (origin, switch, monthly cap, device limits)
 
 [functions.compose]
-# The editor's AI Composer. A Supabase Auth session is required; logic.ts then insists on an editor.
-verify_jwt = true
+verify_jwt = true    # the editor's AI Composer: needs a signed-in session; compose/logic.ts then insists on an editor

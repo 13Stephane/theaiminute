@@ -1,0 +1,396 @@
+{
+ "ticker": "NVO",
+ "peers": [
+  "LLY",
+  "MRK",
+  "PFE"
+ ],
+ "written": "2026-12-22, Claude Code session",
+ "content": {
+  "arena": {
+   "arena_name": "GLP-1 medicines for diabetes and obesity, plus insulin and rare disease",
+   "profit_pool": "rich",
+   "forces": [
+    {
+     "force": "rivalry",
+     "intensity": "high",
+     "why": "Eli Lilly overtook Wegovy and then Ozempic on US weekly prescriptions in 2025. Novo grew 6.4% that year against Lilly's 44.7%.",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "this position was overtaken by a competing GLP-1 based product in the beginning of 2025."
+     }
+    },
+    {
+     "force": "new_entrants",
+     "intensity": "medium",
+     "why": "Trials, approval and plant keep entry slow, but large drugmakers and biotechs have obesity drugs in development.",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "several major international pharmaceutical companies and smaller biotech companies have anti-obesity medications under development."
+     }
+    },
+    {
+     "force": "substitutes",
+     "intensity": "medium",
+     "why": "Unapproved compounded copies took demand in the US and continued after the shortage ended.",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "following the resolution of the GLP-1 shortage, compounding has illicitly continued."
+     }
+    },
+    {
+     "force": "buyer_power",
+     "intensity": "high",
+     "why": "Pharmacy benefit managers and the US government set the net price, and it fell in 2025.",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 5. Operating and financial review",
+      "quote": "US payers continue to leverage their size and control to demand higher rebates"
+     }
+    },
+    {
+     "force": "supplier_power",
+     "intensity": "low",
+     "why": "Raw materials do not move profit and no shortage is expected.",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "The impact on the overall profitability of Novo Nordisk from variations in raw material prices is unlikely to be significant."
+     }
+    }
+   ],
+   "value_vector": {
+    "direction": "away",
+    "from_layer": "branded GLP-1 sold at high US net prices",
+    "to_layer": "lower-priced access, and the rival's molecules",
+    "why": "The market is growing fast while Novo's price and share both fall, so more of the value goes to payers, patients and Lilly.",
+    "cite": {
+     "doc": "annual",
+     "section": "Item 4. Information on the company",
+     "quote": "due to increased competition in both US and ex-US markets, Novo Nordisk has lost volume market share in the GLP-1 market places for both obesity and diabetes."
+    }
+   },
+   "delta_l1": 1,
+   "delta_l2": -6
+  },
+  "moat": {
+   "dims": [
+    {
+     "dim": "algorithm_ip",
+     "state": "reinforcing",
+     "ai_direction": "none",
+     "why": "The semaglutide compound patent holds in the US to 2032 and was upheld in China in December 2025. It bars copies of the molecule, not rival molecules.",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "Compound patent expiry in the US for the semaglutide branded products"
+     },
+     "fence": {
+      "condition": "free_entry",
+      "asset": "the semaglutide compound patent",
+      "fence_origin": "granted",
+      "clock_type": "regulatory_political",
+      "driver": "gross margin",
+      "falsifier": "A generic or compounded semaglutide is lawfully sold at scale in the US before the patent expires, by court or regulator decision.",
+      "falsifier_by": "2028-12-31"
+     }
+    },
+    {
+     "dim": "data",
+     "state": "absent",
+     "ai_direction": "not_examined",
+     "why": "The sections read say nothing on whether trial or patient data gives Novo a position others cannot copy.",
+     "cite": {
+      "doc": "none",
+      "section": "",
+      "quote": ""
+     },
+     "fence": {
+      "condition": "none",
+      "asset": "",
+      "fence_origin": "none",
+      "clock_type": "none",
+      "driver": "",
+      "falsifier": "",
+      "falsifier_by": ""
+     }
+    },
+    {
+     "dim": "counter_positioning",
+     "state": "neutral",
+     "ai_direction": "none",
+     "why": "Nothing Novo does is something Lilly cannot copy without harming its own business.",
+     "cite": {
+      "doc": "none",
+      "section": "",
+      "quote": ""
+     },
+     "fence": {
+      "condition": "none",
+      "asset": "",
+      "fence_origin": "none",
+      "clock_type": "none",
+      "driver": "",
+      "falsifier": "",
+      "falsifier_by": ""
+     }
+    },
+    {
+     "dim": "network",
+     "state": "neutral",
+     "ai_direction": "none",
+     "why": "A patient gains nothing from other patients using the same drug.",
+     "cite": {
+      "doc": "none",
+      "section": "",
+      "quote": ""
+     },
+     "fence": {
+      "condition": "none",
+      "asset": "",
+      "fence_origin": "none",
+      "clock_type": "none",
+      "driver": "",
+      "falsifier": "",
+      "falsifier_by": ""
+     }
+    },
+    {
+     "dim": "scale",
+     "state": "neutral",
+     "ai_direction": "none",
+     "why": "Large supply capacity is being built, but Lilly is a rival of the same size in this market, so scale breaks no condition.",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "In the global diabetes market, Novo Nordisk and Eli Lilly are the most significant companies measured by market share."
+     },
+     "fence": {
+      "condition": "none",
+      "asset": "",
+      "fence_origin": "none",
+      "clock_type": "none",
+      "driver": "",
+      "falsifier": "",
+      "falsifier_by": ""
+     }
+    },
+    {
+     "dim": "switching",
+     "state": "eroding",
+     "ai_direction": "none",
+     "why": "Prescriptions moved to a competing product in both obesity and diabetes in 2025, so the brand does not hold patients or prescribers.",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "In the US, Ozempic® has been the leading GLP-1 for type 2 diabetes for years measured by total weekly prescriptions, but this position was overtaken by a competing GLP-1 based product during 2025."
+     },
+     "fence": {
+      "condition": "none",
+      "asset": "",
+      "fence_origin": "none",
+      "clock_type": "none",
+      "driver": "",
+      "falsifier": "",
+      "falsifier_by": ""
+     }
+    },
+    {
+     "dim": "regulation",
+     "state": "eroding",
+     "ai_direction": "none",
+     "why": "US price setting is tightening: Most Favoured Nations terms in 2026 and a negotiated Medicare Part D price from 2027.",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "The negotiated price for the products in Medicare Part D will go into effect in 2027."
+     },
+     "fence": {
+      "condition": "none",
+      "asset": "",
+      "fence_origin": "none",
+      "clock_type": "none",
+      "driver": "",
+      "falsifier": "",
+      "falsifier_by": ""
+     }
+    }
+   ],
+   "half_life": {
+    "withheld": true,
+    "why": "No base rate exists for how fast a drug patent fence or a GLP-1 brand position decays.",
+    "decided_by": "method rule E2",
+    "would_change": "A dated record of how fast share left earlier first-in-class drugs once a stronger second molecule arrived."
+   },
+   "delta_l3": -4
+  },
+  "bet": {
+   "statement": "Concentrate on obesity and diabetes, build supply capacity, and win back patients with higher-dose, oral and combination products.",
+   "cite": {
+    "doc": "annual",
+    "section": "Item 4. Information on the company",
+    "quote": "reallocate resources towards the company’s growth opportunities in obesity and diabetes."
+   },
+   "must_be_true": [
+    {
+     "claim": "The obesity market keeps expanding fast through FY2028.",
+     "odds": 0.85,
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "The global branded obesity market doubled by volume in 2025."
+     }
+    },
+    {
+     "claim": "Oral Wegovy, the 7.2 mg dose and CagriSema stop the loss of volume share to Lilly.",
+     "odds": 0.3,
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "Wegovy® Pill that has recently launched in the first quarter of 2026"
+     }
+    },
+    {
+     "claim": "Added volume more than makes up for lower net prices.",
+     "odds": 0.45,
+     "cite": {
+      "doc": "annual",
+      "section": "Item 5. Operating and financial review",
+      "quote": "For 2026, continued pricing pressure within Obesity and Diabetes Care is expected."
+     }
+    }
+   ],
+   "delta_l4": 1,
+   "tensions": [
+    {
+     "tension": "Plants sized for the boom are still being built, the largest at DKK 49.6 billion, while price and share fall. Capex took 51% of operating cash flow in FY2025 against 12% in FY2021.",
+     "kind": "capex_vs_monetization",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "The expected amount of expenditures for this facility is approximately DKK 49.6 billion"
+     }
+    },
+    {
+     "tension": "More than nine tenths of sales sit in one therapy segment, led by one molecule.",
+     "kind": "concentration",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 5. Operating and financial review",
+      "quote": "Obesity and Diabetes care is Novo Nordisk’s largest segment comprising more than 90% of sales."
+     }
+    },
+    {
+     "tension": "FY2026 revenue includes a one-time USD 4.2 billion release of 340B provisions, which flatters that year's margin and ROIC.",
+     "kind": "other",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 5. Operating and financial review",
+      "quote": "the Company will in the first quarter of 2026 recognise revenue of USD 4.2 billion"
+     }
+    }
+   ],
+   "delta_l5": -7
+  },
+  "people": {
+   "leaders": [
+    {
+     "name": "Maziar Mike Doustdar",
+     "role": "President and CEO",
+     "since": "2025",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 6. Directors, senior management and employees",
+      "quote": "Effective 7 August 2025, Mr Doustdar was appointed as president and chief executive officer."
+     }
+    },
+    {
+     "name": "Karsten Munk Knudsen",
+     "role": "Chief financial officer",
+     "since": "2018",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 6. Directors, senior management and employees",
+      "quote": "In February 2018 Mr Knudsen was promoted to executive vice president and chief financial officer."
+     }
+    },
+    {
+     "name": "Martin Holst Lange",
+     "role": "R&D head and chief scientific officer",
+     "since": "2025",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 6. Directors, senior management and employees",
+      "quote": "in August 2025 Dr Lange took over responsibility of the newly consolidated R&D EVP area"
+     }
+    },
+    {
+     "name": "Lars Rebien Sørensen",
+     "role": "Chair of the Board",
+     "since": "2025",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "led to the election of Lars Rebien Sørensen to serve as Chair of the Board of Directors"
+     }
+    }
+   ],
+   "incentives": {
+    "summary": "Not examined: the 20-F refers to a separate Remuneration Report that was not read.",
+    "cite": {
+     "doc": "none",
+     "section": "",
+     "quote": ""
+    }
+   },
+   "capital_allocation": "Capacity first: capex rose from 12% to 51% of operating cash flow between FY2021 and FY2025, and Akero was bought for about USD 4.7 billion in December 2025. Plants are financed from operating cash flow.",
+   "culture_signals": [
+    {
+     "signal": "About 9,000 jobs cut in 2025 to simplify the organisation and decide faster.",
+     "tier": "filed",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 4. Information on the company",
+      "quote": "As part of the transformation around 9,000 employees were let go globally."
+     }
+    },
+    {
+     "signal": "R&D, US and commercial leadership changed within months of the new CEO.",
+     "tier": "filed",
+     "cite": {
+      "doc": "annual",
+      "section": "Item 6. Directors, senior management and employees",
+      "quote": "when the two EVP areas Research & Early Development and Development were merged"
+     }
+    },
+    {
+     "signal": "An insider since 1992 runs the company under a largely new board: continuity in the operator, a break in the oversight.",
+     "tier": "inferred",
+     "cite": {
+      "doc": "none",
+      "section": "",
+      "quote": ""
+     }
+    }
+   ],
+   "delta_l6": -1
+  },
+  "trajectory": {
+   "reading": "ROIC peaked at 159% in FY2023 and was 68% in FY2025, still above Lilly's 56%, while invested capital tripled from DKK 47 billion to DKK 148 billion. EBIT margin held near 41%. Sales grew 6.4% against Lilly's 44.7%.",
+   "delta_l7": -4
+  },
+  "thesis": {
+   "statement": "Novo Nordisk keeps the highest ROIC of the four through FY2028. The read says it more likely loses the lead, to Eli Lilly.",
+   "basis": "LLY, MRK, PFE. Reference class: the ROIC leader of a four-drugmaker set keeping the lead for three years; the 50% is the reader's estimate, not a measured rate.",
+   "horizon": "FY2026 to FY2028",
+   "base_rate": 50,
+   "probability": 30,
+   "falsifier": "The read is wrong if Novo's ROIC, without the one-time 340B release, is above Eli Lilly's, Merck's and Pfizer's in both FY2027 and FY2028.",
+   "falsifier_by": "2029-02-28",
+   "structural_threat": "US net prices step down in 2026 and 2027 while Novo is losing share to Lilly."
+  }
+ }
+}

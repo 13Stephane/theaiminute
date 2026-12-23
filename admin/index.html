@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Live AI Control Room</title>
+<style>
+  :root{
+    --teal:#193C3F; --teal2:#21504F; --teal3:#2C615F;
+    --cream:#F4F0E9; --cream2:#E9E2D4;
+    --gold:#C6A553; --gold-soft:#E7D6A6;
+    --ink:#15302E; --muted:#5E726F;
+    --on:#3E8E5A; --off:#B0492F;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--teal);color:var(--cream);font-family:"Calibri","Segoe UI",system-ui,sans-serif;line-height:1.45;padding:clamp(16px,3vw,36px);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto}
+  .eyebrow{font:600 12px "Calibri";letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+  h1{font-family:Georgia,serif;font-size:clamp(26px,4vw,38px);line-height:1.1}
+  .who{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+  .who .me{font-size:13px;color:#BCC9C7}
+  .who .me button{margin-left:8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--cream);color:var(--ink);border-radius:14px;padding:18px 20px}
+  .card h2{font-family:Georgia,serif;font-size:18px;color:var(--teal);margin-bottom:10px}
+  .card .note{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .full{grid-column:1/-1}
+  .btn{background:var(--gold);color:var(--teal);border:none;border-radius:10px;padding:11px 18px;font:700 14px "Calibri";cursor:pointer}
+  .btn:hover{background:#D4B868}
+  .btn.ghost{background:transparent;color:var(--teal);border:1px solid #CFC6B5}
+  .btn.small{padding:7px 12px;font-size:12.5px}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .who .btn.ghost{color:var(--cream);border-color:rgba(244,240,233,.35)}
+  input[type=email],input[type=number],input[type=datetime-local]{background:#fff;border:1px solid #CFC6B5;border-radius:9px;padding:10px 12px;font:500 15px "Calibri";color:var(--ink)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  label.f{font:600 12px "Calibri";color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:4px}
+
+  /* the switch */
+  .switch{width:100%;border:none;border-radius:16px;padding:26px 20px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:18px;font:700 clamp(22px,4vw,34px) Georgia,serif;transition:.15s}
+  .switch.on{background:var(--on);color:#fff}
+  .switch.off{background:var(--off);color:#fff}
+  .switch .knob{width:64px;height:34px;border-radius:999px;background:rgba(255,255,255,.3);position:relative;flex:none}
+  .switch .knob::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.15s}
+  .switch.on .knob::after{left:34px}
+  .live{margin-top:10px;font-size:15px;text-align:center}
+  .live b{font-weight:700}
+  .live.yes b{color:var(--on)} .live.no b{color:var(--off)}
+
+  .code{font:700 44px ui-monospace,Menlo,monospace;letter-spacing:.18em;color:var(--teal);background:var(--cream2);border-radius:12px;padding:10px 16px;display:inline-block}
+  .spend{font-family:Georgia,serif;font-size:30px;font-weight:700;color:var(--teal)}
+  .spend small{font-size:15px;color:var(--muted);font-weight:400}
+  .bar{height:10px;border-radius:999px;background:var(--cream2);overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;background:var(--gold)}
+  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  th{text-align:left;font:600 11px "Calibri";text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:6px 8px;border-bottom:1px solid #DBD2C2}
+  td{padding:6px 8px;border-bottom:1px solid #E6DECF}
+  td.num,th.num{text-align:right}
+  .st200{color:var(--on);font-weight:700} .stbad{color:var(--off);font-weight:700}
+  .scroll{overflow-x:auto}
+  .msg{min-height:20px;font-size:13px;color:var(--gold-soft);margin-top:12px}
+  .card .msg{color:var(--off)}
+  .signin{max-width:460px}
+  .card h2 small{font:400 13px "Calibri";color:var(--muted);margin-left:6px}
+  .wsbar{height:6px;border-radius:999px;background:var(--cream2);overflow:hidden;margin-top:3px;min-width:70px}
+  .wsbar i{display:block;height:100%;background:var(--gold)}
+  .wsbar i.full{background:var(--off)}
+  .cap{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+  .cap input{width:72px;padding:5px 8px;font-size:13px;background:#fff;border:1px solid #CFC6B5;border-radius:7px;color:var(--ink)}
+  .off-row td{color:var(--muted)}
+  details summary{cursor:pointer;font:600 12.5px "Calibri";color:var(--teal);margin-top:12px}
+  /* constellation lenses */
+  #avCard input,#rtCard input,#rtCard select,#lnCard input[type=text]{background:#fff;border:1px solid #CFC6B5;border-radius:9px;padding:7px 10px;font:500 14px "Calibri";color:var(--ink)}
+  #lnRows tr{cursor:pointer} #lnRows tr:hover td{background:#EFE8DA} #lnRows tr.sel td{background:var(--gold-soft)}
+  .pill{display:inline-block;border-radius:999px;padding:1px 8px;font:700 11px "Calibri";text-transform:uppercase;letter-spacing:.05em}
+  .pill.draft{background:var(--gold-soft);color:var(--teal)} .pill.approved{background:var(--on);color:#fff}
+  .pill.failed{background:var(--off);color:#fff} .pill.drafting{background:var(--teal3);color:#fff} .pill.superseded{background:var(--cream2);color:var(--muted)}
+  #lnEdit textarea{width:100%;min-height:420px;font:12.5px/1.45 ui-monospace,Menlo,monospace;border:1px solid #CFC6B5;border-radius:9px;padding:10px;color:var(--ink);background:#fff}
+  .gate{font-size:13px;margin-top:10px} .gate li{margin:3px 0 3px 18px}
+  .gate .err{color:var(--off)} .gate .warn{color:#8A6D1E}
+  .lnsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+  .lnsum div{background:var(--cream2);border-radius:10px;padding:8px 10px;font-size:12.5px} .lnsum b{display:block;font:700 18px Georgia,serif;color:var(--teal)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="who">
+    <div>
+      <div class="eyebrow">The AI Minute · artifacts 03 and 06</div>
+      <h1>Live AI control room</h1>
+    </div>
+    <div class="me" id="me" hidden><span id="meEmail"></span><button class="btn ghost small" id="signOut">Sign out</button></div>
+  </div>
+
+  <!-- signed out -->
+  <div class="card signin" id="signin" hidden>
+    <h2>Sign in</h2>
+    <p style="font-size:14px">A sign-in link goes to the admin address.</p>
+    <div class="row"><input type="email" id="email" placeholder="you@example.com" autocomplete="email" style="flex:1"><button class="btn" id="sendLink">Email me a link</button></div>
+    <div class="msg" id="signinMsg"></div>
+  </div>
+
+  <!-- signed in -->
+  <div id="room" hidden>
+    <div class="grid">
+      <div class="card full">
+        <button class="switch off" id="switch"><span class="knob"></span><span id="switchLabel">Live AI is off</span></button>
+        <div class="live" id="live"></div>
+      </div>
+
+      <div class="card">
+        <h2>Session window</h2>
+        <label class="f">Opens (Copenhagen time)</label>
+        <input type="datetime-local" id="opens">
+        <label class="f" style="margin-top:10px">Closes (Copenhagen time)</label>
+        <input type="datetime-local" id="closes">
+        <div class="row">
+          <button class="btn ghost small" id="today">Today 08:30–16:30</button>
+          <button class="btn ghost small" id="tomorrow">Tomorrow 08:30–16:30</button>
+        </div>
+        <div class="row"><button class="btn" id="saveWindow">Save window</button><button class="btn ghost" id="clearWindow">No window</button></div>
+        <p class="note">Outside the window the pages run offline even with the switch on, so live AI ends with the day.</p>
+      </div>
+
+      <div class="card">
+        <h2>Budget</h2>
+        <div class="spend" id="spend">$0.00 <small>of $0.00</small></div>
+        <div class="bar"><i id="spendBar" style="width:0"></i></div>
+        <p class="note" id="since"></p>
+        <div class="row"><input type="number" id="budget" min="0" max="1000" step="0.5" style="width:120px"><button class="btn" id="saveBudget">Set budget (USD)</button></div>
+        <div class="row"><button class="btn ghost" id="resetBudget">Reset spend to $0</button></div>
+        <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Artifact</th><th class="num">Calls</th><th class="num">Answered</th><th class="num">Cost</th></tr></thead><tbody id="byArtifact"></tbody></table></div>
+      </div>
+
+      <div class="card">
+        <h2>Class code</h2>
+        <div class="code" id="code">······</div>
+        <div class="row"><button class="btn" id="copyCode">Copy</button><button class="btn ghost" id="rotate">Rotate to a fresh code</button></div>
+        <p class="note">Rotating replaces the code at once; anyone using the old one drops to offline mode.</p>
+      </div>
+
+      <div class="card">
+        <h2>Running a session</h2>
+        <p style="font-size:13.5px">1. Set today&rsquo;s window. 2. Set the budget and reset spend. 3. Rotate the class code. 4. Switch on. 5. Put the code on a slide.</p>
+        <p class="note">The window switches live AI off at the end of the day. A monthly limit on the Anthropic workspace is the final backstop.</p>
+      </div>
+
+      <div class="card full" id="wsCard">
+        <h2>Workshop tools <small>bright-workshop.pages.dev · AI per code</small></h2>
+        <div class="spend" id="wsSpend">—</div>
+        <p class="note" id="wsNote"></p>
+        <div class="scroll" style="margin-top:12px"><table>
+          <thead><tr><th>Code</th><th>Label</th><th>Status</th><th>Calls used</th><th class="num">Cost</th><th class="num">Per call</th><th class="num">Tokens in / out</th><th class="num">Cap</th></tr></thead>
+          <tbody id="wsCodes"><tr><td colspan="8" style="color:var(--muted)">Loading…</td></tr></tbody>
+        </table></div>
+        <details><summary>Last 25 workshop AI calls</summary>
+          <div class="scroll"><table>
+            <thead><tr><th>Time</th><th>Code</th><th>Status</th><th class="num">In</th><th class="num">Out</th><th class="num">Cost</th><th class="num">ms</th></tr></thead>
+            <tbody id="wsLog"></tbody>
+          </table></div>
+        </details>
+        <p class="note">The cap counts every call a code starts; at the cap its tools stop calling AI. Workshop spend is separate from the budget above and never switches the blog&rsquo;s live AI off. Create codes and seed spaces in the <a href="https://bright-workshop.pages.dev/admin/workshop/" target="_blank" rel="noopener">workshop admin</a>.</p>
+        <div class="msg" id="wsMsg"></div>
+      </div>
+
+      <div class="card full" id="cnCard">
+        <h2>Constellation <small>ticker console · Ask runs on Claude, filings are free from the SEC</small></h2>
+        <div class="row" style="margin-top:0;justify-content:space-between">
+          <div class="spend" id="cnSpend">—</div>
+          <div class="row" style="margin-top:0">
+            <label class="f" for="cnMonth" style="margin:0">Month</label><input type="month" id="cnMonth" style="background:#fff;border:1px solid #CFC6B5;border-radius:9px;padding:7px 10px;font:500 14px Calibri;color:var(--ink)">
+            <button class="btn small ghost" id="cnCsv">Export CSV</button>
+          </div>
+        </div>
+        <div class="bar"><i id="cnBar" style="width:0%"></i></div>
+        <p class="note" id="cnNote"></p>
+        <div class="row">
+          <button class="btn small" id="cnSwitch">…</button>
+          <span><label class="f" for="cnCap" style="display:inline;margin-right:6px">Monthly cap, $</label><input type="number" id="cnCap" min="0" max="1000" step="1" style="width:90px;padding:7px 10px"></span>
+          <button class="btn small" id="cnSaveCap">Save cap</button>
+        </div>
+        <div class="scroll" style="margin-top:12px"><table>
+          <thead><tr><th>Kind</th><th>Model</th><th class="num">Calls</th><th class="num">OK</th><th class="num">In</th><th class="num">Cache write</th><th class="num">Cache read</th><th class="num">Out</th><th class="num">Cost</th><th class="num">Cache saved</th></tr></thead>
+          <tbody id="cnRows"><tr><td colspan="10" style="color:var(--muted)">Loading…</td></tr></tbody>
+        </table></div>
+        <details><summary>Last 25 Constellation calls</summary>
+          <div class="scroll"><table>
+            <thead><tr><th>Time</th><th>Kind</th><th>Ticker</th><th>Model</th><th>Status</th><th>Reason</th><th class="num">In</th><th class="num">Cache w / r</th><th class="num">Out</th><th class="num">Cost</th></tr></thead>
+            <tbody id="cnLog"></tbody>
+          </table></div>
+        </details>
+        <p class="note">At the cap, Ask pauses until the 1st of next month; statements and measures keep working. An email alert is not wired yet: the card turns amber at 80% of the cap. Reconcile the month against the Claude Console&rsquo;s usage and cost report: a gap above 2% means a call went unlogged.</p>
+        <div class="msg" id="cnMsg"></div>
+      </div>
+
+      <div class="card full" id="lnCard">
+        <h2>Constellation lenses <small>Claude drafts from the filings · you check, edit and approve · readers see the newest version that passes the gate, marked unreviewed until you approve it</small></h2>
+        <div class="row" style="margin-top:0">
+          <span><label class="f" for="lnTicker">Ticker</label><input type="text" id="lnTicker" placeholder="AMZN" style="width:110px;text-transform:uppercase"></span>
+          <span><label class="f" for="lnPeers">Peers (the basis)</label><input type="text" id="lnPeers" placeholder="WMT, COST, MSFT" style="width:240px;text-transform:uppercase"></span>
+          <span style="align-self:flex-end"><button class="btn small" id="lnDraft">Draft from filings</button></span>
+          <span style="align-self:flex-end"><button class="btn small ghost" id="lnFilter">Show this ticker only</button></span>
+        </div>
+        <details id="lnImportBox"><summary>Import a read written outside the tool (free)</summary>
+          <p class="note">Paste a lens record, for example one written in a Claude Code session from <code>supabase/reads/&lt;TICKER&gt;.json</code>. No model is called: the server reads the filings from the SEC for free, checks every quote against them, runs the gate and saves a draft. If the gate is clean, readers see it at once, marked unreviewed. Ticker and peers come from the boxes above.</p>
+          <textarea id="lnImportJson" spellcheck="false" placeholder='{"arena": {...}, "moat": {...}, ...}' style="width:100%;min-height:140px;font:12.5px/1.45 ui-monospace,Menlo,monospace;border:1px solid #CFC6B5;border-radius:9px;padding:10px;margin-top:8px"></textarea>
+          <div class="row"><span><label class="f" for="lnAuthor">Written by</label><input type="text" id="lnAuthor" value="Claude Code session" style="width:220px"></span>
+            <span style="align-self:flex-end"><button class="btn small" id="lnImport">Import as draft</button></span></div>
+        </details>
+        <p class="note">A draft reads the latest 10-K or 20-F (business, risk factors, MD&amp;A) and, for US filers, the proxy statement, then asks Claude Opus 5.5 for all seven lenses with quotes. It takes two to five minutes and costs about $0.50 to $1.50, logged as kind &ldquo;draft&rdquo; against the monthly cap above. It is refused when the cap has less than $1.50 left.</p>
+        <div class="scroll" style="margin-top:10px"><table>
+          <thead><tr><th>Ticker</th><th class="num">v</th><th>Status</th><th class="num">Errors</th><th class="num">Warnings</th><th>Peers</th><th>Model</th><th class="num">Cost</th><th>Created</th><th>Approved</th></tr></thead>
+          <tbody id="lnRows"><tr><td colspan="10" style="color:var(--muted)">Loading…</td></tr></tbody>
+        </table></div>
+        <div id="lnEdit" hidden style="margin-top:14px">
+          <h2 id="lnTitle" style="margin-bottom:4px"></h2>
+          <div class="note" id="lnMeta" style="margin-top:0"></div>
+          <div class="lnsum" id="lnSum"></div>
+          <div class="gate" id="lnGate"></div>
+          <details><summary>Sources read</summary><div class="note" id="lnSources"></div></details>
+          <details open><summary>The record (JSON): edit, then save as a new version</summary>
+            <textarea id="lnJson" spellcheck="false"></textarea>
+          </details>
+          <div class="row">
+            <button class="btn small" id="lnSave">Save as new version</button>
+            <button class="btn small" id="lnApprove">Approve</button>
+            <a class="btn small ghost" id="lnView" target="_blank" rel="noopener">Open on the page</a>
+          </div>
+          <p class="note">Saving never changes this version: it makes a successor that names it, and the gate runs again. A quote you type by hand is flagged as not checked against the filing. Readers see the newest version with no gate errors; approving it removes the unreviewed label.</p>
+        </div>
+        <div class="msg" id="lnMsg"></div>
+      </div>
+
+      <div class="card full" id="rtCard">
+        <h2>Staff and customer ratings <small>typed in by you from a public review site · shown on the People stage with date and link</small></h2>
+        <div class="row" style="margin-top:0">
+          <span><label class="f" for="rtTicker">Ticker</label><input type="text" id="rtTicker" placeholder="AMZN" style="width:90px;text-transform:uppercase"></span>
+          <span><label class="f" for="rtAudience">Who rates</label><select id="rtAudience"><option value="staff">Staff</option><option value="customers">Customers</option></select></span>
+          <span><label class="f" for="rtSource">Source</label><input type="text" id="rtSource" list="rtSources" placeholder="Glassdoor" style="width:130px"><datalist id="rtSources"><option>Glassdoor</option><option>Indeed</option><option>Trustpilot</option><option>Google</option></datalist></span>
+          <span><label class="f" for="rtRating">Rating</label><input type="text" id="rtRating" inputmode="decimal" placeholder="3.8" style="width:70px"></span>
+          <span><label class="f" for="rtScale">Out of</label><input type="text" id="rtScale" inputmode="decimal" value="5" style="width:56px"></span>
+          <span><label class="f" for="rtCulture">Culture and values (staff)</label><input type="text" id="rtCulture" inputmode="decimal" style="width:90px"></span>
+          <span><label class="f" for="rtReviews">Reviews</label><input type="text" id="rtReviews" inputmode="numeric" style="width:100px"></span>
+        </div>
+        <div class="row">
+          <span><label class="f" for="rtDate">Looked up on</label><input type="date" id="rtDate"></span>
+          <span><label class="f" for="rtUrl">Link to the page</label><input type="text" id="rtUrl" placeholder="https://…" style="width:320px"></span>
+          <span><label class="f" for="rtNote">Note</label><input type="text" id="rtNote" maxlength="300" placeholder="e.g. US stores only" style="width:220px"></span>
+          <span style="align-self:flex-end"><button class="btn small" id="rtAdd">Add rating</button></span>
+        </div>
+        <div class="scroll" style="margin-top:10px"><table>
+          <thead><tr><th>Ticker</th><th>Who</th><th>Source</th><th class="num">Rating</th><th class="num">Culture</th><th class="num">Reviews</th><th>Looked up</th><th></th></tr></thead>
+          <tbody id="rtRows"><tr><td colspan="8" style="color:var(--muted)">Loading…</td></tr></tbody>
+        </table></div>
+        <div class="msg" id="rtMsg"></div>
+      </div>
+
+      <div class="card full" id="avCard">
+        <h2>Analyst views <small>typed in by you from a public page · shown on the Thesis stage with date and link</small></h2>
+        <div class="row" style="margin-top:0">
+          <span><label class="f" for="avTicker">Ticker</label><input type="text" id="avTicker" placeholder="NVO" style="width:80px;text-transform:uppercase"></span>
+          <span><label class="f" for="avSource">Source</label><input type="text" id="avSource" placeholder="StockAnalysis" style="width:140px"></span>
+          <span><label class="f" for="avRating">Consensus rating</label><input type="text" id="avRating" placeholder="Hold" style="width:100px"></span>
+          <span><label class="f" for="avAnalysts">Analysts</label><input type="text" id="avAnalysts" inputmode="numeric" style="width:70px"></span>
+          <span><label class="f" for="avLow">Target low</label><input type="text" id="avLow" inputmode="decimal" style="width:80px"></span>
+          <span><label class="f" for="avMean">Target average</label><input type="text" id="avMean" inputmode="decimal" style="width:90px"></span>
+          <span><label class="f" for="avHigh">Target high</label><input type="text" id="avHigh" inputmode="decimal" style="width:80px"></span>
+          <span><label class="f" for="avPrice">Share price then</label><input type="text" id="avPrice" inputmode="decimal" style="width:90px"></span>
+          <span><label class="f" for="avCurrency">Currency</label><input type="text" id="avCurrency" value="USD" maxlength="3" style="width:64px"></span>
+        </div>
+        <div class="row">
+          <span><label class="f" for="avForecast">Sales or earnings forecast</label><input type="text" id="avForecast" maxlength="300" placeholder="FY2027 sales +3%" style="width:240px"></span>
+          <span><label class="f" for="avDate">Looked up on</label><input type="date" id="avDate"></span>
+          <span><label class="f" for="avUrl">Link to the page</label><input type="text" id="avUrl" placeholder="https://…" style="width:260px"></span>
+          <span><label class="f" for="avNote">Note</label><input type="text" id="avNote" maxlength="300" style="width:180px"></span>
+          <span style="align-self:flex-end"><button class="btn small" id="avAdd">Add view</button></span>
+        </div>
+        <div class="scroll" style="margin-top:10px"><table>
+          <thead><tr><th>Ticker</th><th>Source</th><th>Rating</th><th class="num">Target</th><th>Looked up</th><th></th></tr></thead>
+          <tbody id="avRows"><tr><td colspan="6" style="color:var(--muted)">Loading…</td></tr></tbody>
+        </table></div>
+        <div class="msg" id="avMsg"></div>
+      </div>
+
+      <div class="card full">
+        <h2>Live log · last 25 calls</h2>
+        <div class="scroll"><table>
+          <thead><tr><th>Time</th><th>Artifact</th><th>Kind</th><th>Device</th><th>Status</th><th class="num">In</th><th class="num">Out</th><th class="num">Cost</th><th class="num">ms</th></tr></thead>
+          <tbody id="log"></tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL = "https://kcobpakjfluuyfzswtoq.supabase.co";
+// The anon (public) key: safe in a page by design. Access is decided by the admin function.
+const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtjb2JwYWtqZmx1dXlmenN3dG9xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc0MTEyMTgsImV4cCI6MjA5Mjk4NzIxOH0.qSlZOSGMtfBWfNlrJrO-SWLRumLFZb0qVkZPWh1dRWM";
+const ADMIN_URL = SUPABASE_URL + "/functions/v1/admin";
+
+const $=id=>document.getElementById(id);
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON);
+let session=null, state=null, busy=false;
+
+/* ---- Copenhagen time <-> ISO ---- */
+const TZ="Europe/Copenhagen";
+function cph(d){
+  const o={};
+  new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"})
+    .formatToParts(d).forEach(p=>o[p.type]=p.value);
+  return o;
+}
+function toInput(iso){if(!iso)return "";const o=cph(new Date(iso));return `${o.year}-${o.month}-${o.day}T${o.hour}:${o.minute}`;}
+function fromInput(v){
+  if(!v)return null;
+  const [d,t]=v.split("T"), [Y,M,D]=d.split("-").map(Number), [h,m]=t.split(":").map(Number);
+  const want=Date.UTC(Y,M-1,D,h,m); let guess=want;
+  for(let i=0;i<2;i++){const o=cph(new Date(guess));guess+=want-Date.UTC(+o.year,+o.month-1,+o.day,+o.hour,+o.minute);}
+  return new Date(guess).toISOString();
+}
+function dayPreset(addDays){
+  const o=cph(new Date()), d=new Date(Date.UTC(+o.year,+o.month-1,+o.day+addDays));
+  const day=d.toISOString().slice(0,10);
+  $("opens").value=day+"T08:30"; $("closes").value=day+"T16:30";
+}
+const fmtTime=iso=>{const o=cph(new Date(iso));return `${o.day}/${o.month} ${o.hour}:${o.minute}:${o.second}`;};
+const usd=n=>"$"+Number(n||0).toFixed(Number(n)<1?4:2);
+const esc=s=>String(s??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+
+/* ---- admin calls ---- */
+async function admin(body){
+  if(busy&&body.action==="state")return;
+  const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON},body:JSON.stringify(body)});
+  const b=await r.json().catch(()=>({}));
+  if(r.status===403){$("msg").textContent="This account can’t use the control room. Sign out and use the admin address.";$("room").querySelector(".grid").hidden=true;clearInterval(poll);return;}
+  if(!r.ok){$("msg").textContent="Not saved: "+(b.error||("status "+r.status));return;}
+  $("msg").textContent="";
+  state=b; render();
+}
+async function act(btn,body,done){
+  busy=true; btn.disabled=true;
+  try{await admin(body); if(done&&state)done();}
+  catch(e){$("msg").textContent="Couldn’t reach the control function.";}
+  finally{busy=false; btn.disabled=false;}
+}
+
+const REASON={on:"Pages are live now.",off:"The switch is off.","outside window":"The switch is on, but now is outside the session window.",budget:"The switch is on, but the budget is spent."};
+let windowDirty=false, budgetDirty=false;
+function render(){
+  const c=state.control, s=state.status;
+  $("switch").className="switch "+(c.enabled?"on":"off");
+  $("switchLabel").textContent=c.enabled?"Switch is ON":"Switch is OFF";
+  $("live").className="live "+(s.live?"yes":"no");
+  $("live").innerHTML=`<b>${s.live?"Live AI on":"Offline mode"}</b> · ${esc(REASON[s.reason]||s.reason)}`;
+  if(!windowDirty){$("opens").value=toInput(c.opens_at);$("closes").value=toInput(c.closes_at);}
+  if(!budgetDirty)$("budget").value=Number(c.budget_usd);
+  const pct=c.budget_usd>0?Math.min(100,state.spend/c.budget_usd*100):100;
+  $("spend").innerHTML=`${usd(state.spend)} <small>of $${Number(c.budget_usd).toFixed(2)}</small>`;
+  $("spendBar").style.width=pct+"%";
+  $("since").textContent="Since "+fmtTime(c.budget_since)+" (Copenhagen)";
+  $("byArtifact").innerHTML=(state.by_artifact||[]).map(a=>`<tr><td>${esc(a.artifact)}</td><td class="num">${a.calls}</td><td class="num">${a.ok_calls}</td><td class="num">${usd(a.cost_usd)}</td></tr>`).join("")||`<tr><td colspan="4" style="color:var(--muted)">No calls yet</td></tr>`;
+  $("code").textContent=state.code||"no pepper";
+  $("log").innerHTML=(state.log||[]).map(r=>`<tr><td>${fmtTime(r.ts)}</td><td>${esc(r.artifact||"—")}</td><td>${esc(r.kind)}</td><td>${esc((r.device||"—").slice(0,6))}</td>
+    <td class="${r.status===200?"st200":"stbad"}">${r.status===0?"…":r.status}${r.reason?" "+esc(r.reason):""}</td>
+    <td class="num">${r.input_tokens}</td><td class="num">${r.output_tokens}</td><td class="num">${usd(r.cost_usd)}</td><td class="num">${r.latency_ms}</td></tr>`).join("")
+    ||`<tr><td colspan="9" style="color:var(--muted)">No calls yet</td></tr>`;
+}
+
+/* ---- workshop tools ---- */
+let ws=null, wsBusy=false, wsOff=false;
+const capDirty={};
+async function wsCall(body){
+  const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON},body:JSON.stringify(body)});
+  const b=await r.json().catch(()=>({}));
+  if(r.status===403){$("wsMsg").textContent="This account can’t read the workshop codes.";wsOff=true;return false;}
+  if(r.status===400&&b.error==="unknown action"){$("wsMsg").textContent="Workshop data isn’t available yet: the admin function needs redeploying.";$("wsCodes").innerHTML="";wsOff=true;return false;}
+  if(!r.ok){$("wsMsg").textContent="Workshop: "+(b.error||("status "+r.status));return false;}
+  $("wsMsg").textContent="";
+  ws=b.workshop; renderWs(); return true;
+}
+async function wsRefresh(){
+  if(wsBusy||wsOff||!session)return;
+  if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.cap)return; // don't redraw under the cursor
+  try{await wsCall({action:"workshop"});}catch(e){$("wsMsg").textContent="Couldn’t reach the control function for the workshop.";}
+}
+const fmtTok=n=>Number(n||0).toLocaleString("en-GB");
+function renderWs(){
+  const w=ws, rows=w.codes||[];
+  const calls=rows.reduce((a,r)=>a+r.ai_calls,0), caps=rows.filter(r=>r.live).reduce((a,r)=>a+r.max_ai_calls,0);
+  $("wsSpend").innerHTML=w.usage_log_ready
+    ?`${usd(w.total_usd)} <small>across ${calls} AI calls · ${rows.filter(r=>r.live).length} live codes, ${caps} calls allowed</small>`
+    :`${calls} AI calls <small>· ${rows.filter(r=>r.live).length} live codes, ${caps} calls allowed</small>`;
+  $("wsNote").textContent=w.usage_log_ready
+    ?"Cost at Sonnet 5.5 prices ($2 in, $10 out per million tokens), logged since the cost log was set up. Calls made before then are counted but not priced."
+    :"Dollar cost shows once the workshop cost log is set up (supabase/workshop_ai_usage.sql) and bright-workshop is redeployed. Calls are counted already.";
+  $("wsCodes").innerHTML=rows.map(r=>{
+    const pct=r.max_ai_calls>0?Math.min(100,r.ai_calls/r.max_ai_calls*100):100;
+    const status=!r.active?"paused":r.live?"live":"expired";
+    const per=r.logged_calls?usd(r.cost_usd/r.logged_calls):"—";
+    const val=capDirty[r.code]!=null?capDirty[r.code]:r.max_ai_calls;
+    return `<tr class="${r.live?"":"off-row"}"><td><b>${esc(r.code)}</b></td><td>${esc(r.label||r.space)}</td><td>${status}</td>
+      <td>${r.ai_calls} / ${r.max_ai_calls}<div class="wsbar"><i class="${r.ai_calls>=r.max_ai_calls?"full":""}" style="width:${pct}%"></i></div></td>
+      <td class="num">${w.usage_log_ready?usd(r.cost_usd):"—"}</td><td class="num">${w.usage_log_ready?per:"—"}</td>
+      <td class="num">${w.usage_log_ready?fmtTok(r.input_tokens)+" / "+fmtTok(r.output_tokens):"—"}</td>
+      <td><div class="cap"><input type="number" min="0" max="1000" step="10" value="${val}" data-cap="${esc(r.code)}"><button class="btn small" data-save="${esc(r.code)}">Save</button></div></td></tr>`;
+  }).join("")||`<tr><td colspan="8" style="color:var(--muted)">No workshop codes yet</td></tr>`;
+  $("wsLog").innerHTML=(w.log||[]).map(r=>`<tr><td>${fmtTime(r.ts)}</td><td>${esc(r.code)}</td><td class="${r.status===200?"st200":"stbad"}">${r.status}</td>
+    <td class="num">${r.input_tokens}</td><td class="num">${r.output_tokens}</td><td class="num">${usd(r.cost_usd)}</td><td class="num">${r.latency_ms}</td></tr>`).join("")
+    ||`<tr><td colspan="7" style="color:var(--muted)">${w.usage_log_ready?"No calls logged yet":"Cost log not set up yet"}</td></tr>`;
+}
+$("wsCodes").addEventListener("input",e=>{const c=e.target.dataset.cap;if(c)capDirty[c]=e.target.value;});
+$("wsCodes").addEventListener("click",async e=>{
+  const code=e.target.dataset.save; if(!code)return;
+  const input=$("wsCodes").querySelector(`input[data-cap="${code}"]`);
+  const v=Number(input.value);
+  if(!Number.isInteger(v)||v<0||v>1000){$("wsMsg").textContent="Cap must be a whole number from 0 to 1000.";return;}
+  const row=(ws.codes||[]).find(r=>r.code===code);
+  if(row&&v<row.ai_calls&&!confirm(`${code} has used ${row.ai_calls} calls. A cap of ${v} stops its AI now. Save?`))return;
+  wsBusy=true; e.target.disabled=true;
+  try{if(await wsCall({action:"workshop_set",code,max_ai_calls:v})){delete capDirty[code];renderWs();}}
+  catch(err){$("wsMsg").textContent="Couldn’t reach the control function for the workshop.";}
+  finally{wsBusy=false; e.target.disabled=false;}
+});
+
+/* ---- Constellation ---- */
+let cn=null, cnOff=false, cnCapDirty=false;
+async function cnCall(body){
+  const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON},body:JSON.stringify(body)});
+  const b=await r.json().catch(()=>({}));
+  if(r.status===403){$("cnMsg").textContent="This account can’t read Constellation’s costs.";cnOff=true;return false;}
+  if((r.status===400&&b.error==="unknown action")||r.status===501){$("cnMsg").textContent="Constellation isn’t set up yet: run the migration and redeploy the admin function.";cnOff=true;return false;}
+  if(!r.ok){$("cnMsg").textContent="Constellation: "+(b.error||("status "+r.status));return false;}
+  $("cnMsg").textContent="";
+  cn=b.constellation; renderCn(); return true;
+}
+async function cnRefresh(){
+  if(cnOff||!session)return;
+  if(document.activeElement===$("cnCap"))return;
+  const m=$("cnMonth").value;
+  try{await cnCall(m?{action:"constellation",month:m}:{action:"constellation"});}catch(e){$("cnMsg").textContent="Couldn’t reach the control function for Constellation.";}
+}
+function renderCn(){
+  const c=cn, cap=c.cap, t=c.totals;
+  if(!$("cnMonth").value)$("cnMonth").value=c.month;
+  const share=cap.share==null?0:Math.min(1,cap.share);
+  $("cnSpend").innerHTML=`${usd(cap.spend_usd)} <small>this month, of a ${cap.cap_usd>0?usd(cap.cap_usd):"$0 (not set)"} cap</small>`;
+  $("cnBar").style.width=(share*100)+"%";
+  $("cnBar").style.background=cap.reached?"var(--off)":cap.alert?"var(--gold)":"var(--on)";
+  $("cnNote").textContent=(cap.reached?"Cap reached: Ask is paused. ":cap.alert?"Above 80% of the cap. ":"")
+    +`${c.month}: ${usd(t.cost_usd)} in all · ${t.questions} questions answered`
+    +(t.per_question_usd!=null?` at ${usd(t.per_question_usd)} each`:"")
+    +` · ${t.filings_fetches} fresh SEC fetches ($0) · caching saved ${usd(t.cache_saving_usd)} · rate card ${c.rate_card.version}`;
+  $("cnSwitch").textContent=c.control.enabled?"Ask is on · switch off":"Ask is off · switch on";
+  $("cnSwitch").style.background=c.control.enabled?"var(--on)":"var(--off)";
+  $("cnSwitch").style.color="#fff";
+  if(!cnCapDirty)$("cnCap").value=c.control.monthly_cap_usd;
+  $("cnRows").innerHTML=(c.by_kind_model||[]).map(r=>`<tr><td>${esc(r.kind)}</td><td>${esc(r.model)}</td><td class="num">${r.calls}</td><td class="num">${r.ok_calls}</td>
+    <td class="num">${fmtTok(r.input_tokens)}</td><td class="num">${fmtTok(r.cache_write_tokens)}</td><td class="num">${fmtTok(r.cache_read_tokens)}</td><td class="num">${fmtTok(r.output_tokens)}</td>
+    <td class="num">${usd(r.cost_usd)}</td><td class="num">${usd(r.cache_saving_usd)}</td></tr>`).join("")
+    ||`<tr><td colspan="10" style="color:var(--muted)">No calls in ${esc(c.month)}</td></tr>`;
+  $("cnLog").innerHTML=(c.log||[]).map(r=>`<tr><td>${fmtTime(r.ts)}</td><td>${esc(r.kind)}</td><td>${esc(r.ticker||"")}</td><td>${esc(r.model||"")}</td>
+    <td class="${r.status===200?"st200":"stbad"}">${r.status}</td><td>${esc(r.reason||"")}</td><td class="num">${fmtTok(r.input_tokens)}</td>
+    <td class="num">${fmtTok(r.cache_write_tokens)} / ${fmtTok(r.cache_read_tokens)}</td><td class="num">${fmtTok(r.output_tokens)}</td><td class="num">${usd(r.cost_usd)}</td></tr>`).join("")
+    ||`<tr><td colspan="10" style="color:var(--muted)">No calls logged yet</td></tr>`;
+}
+$("cnMonth").onchange=()=>cnRefresh();
+$("cnCap").oninput=()=>{cnCapDirty=true;};
+$("cnSwitch").onclick=async()=>{
+  if(!cn)return;
+  $("cnSwitch").disabled=true;
+  try{await cnCall({action:"constellation_set",enabled:!cn.control.enabled});}
+  catch(e){$("cnMsg").textContent="Couldn’t reach the control function for Constellation.";}
+  finally{$("cnSwitch").disabled=false;}
+};
+$("cnSaveCap").onclick=async()=>{
+  const v=parseFloat($("cnCap").value);
+  if(!(v>=0&&v<=1000)){$("cnMsg").textContent="The cap must be between 0 and 1000 USD.";return;}
+  $("cnSaveCap").disabled=true;
+  try{if(await cnCall({action:"constellation_set",monthly_cap_usd:v}))cnCapDirty=false;}
+  catch(e){$("cnMsg").textContent="Couldn’t reach the control function for Constellation.";}
+  finally{$("cnSaveCap").disabled=false;}
+};
+$("cnCsv").onclick=()=>{
+  if(!cn)return;
+  const head=["kind","model","calls","ok_calls","input_tokens","cache_write_tokens","cache_read_tokens","output_tokens","cost_usd","cache_saving_usd"];
+  const lines=[head.join(",")].concat((cn.by_kind_model||[]).map(r=>head.map(k=>JSON.stringify(r[k]??"")).join(",")));
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([lines.join("\n")+"\n"],{type:"text/csv"}));
+  a.download=`constellation-usage-${cn.month}.csv`; a.click(); URL.revokeObjectURL(a.href);
+};
+
+/* ---- Constellation lenses ---- */
+let ln={rows:[],sel:null,off:false,filter:null,dirty:false};
+const lnPill=s=>`<span class="pill ${esc(s)}">${esc(s)}</span>`;
+async function lnCall(body){
+  const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON},body:JSON.stringify(body)});
+  const b=await r.json().catch(()=>({}));
+  if(r.status===501||(r.status===400&&b.error==="unknown action")){$("lnMsg").textContent="Lenses aren’t set up yet: run the lenses migration and redeploy the admin function.";if(body.action==="lens_list")ln.off=true;return null;}
+  if(!r.ok){
+    $("lnMsg").innerHTML=esc("Lenses: "+(b.error||("status "+r.status)))+(b.errors?"<ul class='gate'>"+b.errors.map(e=>`<li class="err">${esc(e)}</li>`).join("")+"</ul>":"");
+    return null;
+  }
+  $("lnMsg").textContent="";
+  return b;
+}
+async function lnRefresh(){
+  if(ln.off||!session)return;
+  const b=await lnCall(ln.filter?{action:"lens_list",ticker:ln.filter}:{action:"lens_list"}).catch(()=>null);
+  if(!b)return;
+  ln.rows=b.lenses; renderLnRows();
+  if(ln.sel){
+    const now=ln.rows.find(r=>r.id===ln.sel.id);
+    if(now&&now.status!==ln.sel.status)lnOpen(now.id);
+  }
+}
+function renderLnRows(){
+  $("lnRows").innerHTML=ln.rows.map(r=>`<tr data-id="${r.id}" class="${ln.sel&&ln.sel.id===r.id?"sel":""}"><td><b>${esc(r.ticker)}</b></td><td class="num">${r.version}</td>
+    <td>${lnPill(r.status)}${r.timed_out?" <small>timed out</small>":""}</td>
+    <td class="num">${r.status==="draft"||r.status==="approved"?(r.gate.errors||[]).length:"—"}</td><td class="num">${r.status==="draft"||r.status==="approved"?(r.gate.warnings||[]).length:"—"}</td>
+    <td>${esc((r.peers||[]).join(", "))}</td><td>${esc(r.model||(r.based_on?"hand edit":""))}</td><td class="num">${usd(Number(r.cost_usd||0))}</td>
+    <td>${fmtTime(r.created_at)}</td><td>${r.approved_at?fmtTime(r.approved_at):""}</td></tr>`).join("")
+    ||`<tr><td colspan="10" style="color:var(--muted)">No lens records yet. Draft one above.</td></tr>`;
+}
+async function lnOpen(id){
+  const b=await lnCall({action:"lens_get",id}).catch(()=>null);
+  if(!b)return;
+  const r=b.lens; ln.sel=r; ln.dirty=false; renderLnRows();
+  $("lnEdit").hidden=false;
+  $("lnTitle").innerHTML=`${esc(r.ticker)} · version ${r.version} ${lnPill(r.status)}`;
+  $("lnMeta").textContent=[r.model?(/^claude-/.test(r.model)?`Drafted by ${r.model}`:`Written by ${r.model}`):"Edited by hand",r.based_on?`from version id ${r.based_on}`:"",`by ${r.created_by||"—"}`,fmtTime(r.created_at),
+    r.approved_at?`approved by ${r.approved_by} ${fmtTime(r.approved_at)}`:"",r.error?`Failed: ${r.error}`:""].filter(Boolean).join(" · ");
+  const d=r.derived;
+  $("lnSum").innerHTML=d&&r.content?[
+    ["Thesis",`${r.content.thesis.base_rate}% → ${r.content.thesis.probability}%`],
+    ["Bridge",`${d.bridge.sum>0?"+":""}${d.bridge.sum} pts`],
+    ["Moat net index",String(d.synthesis.net_index)],
+    ["Fences",String(d.fences.length)],
+    ["Position",d.position.quadrant||"not placed"],
+    ["Joint odds",d.joint_odds==null?"—":Math.round(d.joint_odds*100)+"%"],
+  ].map(([k,v])=>`<div>${esc(k)}<b>${esc(v)}</b></div>`).join(""):"";
+  const g=r.gate||{errors:[],warnings:[]};
+  $("lnGate").innerHTML=(g.errors.length?`<b class="err">Gate: ${g.errors.length} error${g.errors.length>1?"s":""} block approval</b><ul>${g.errors.map(e=>`<li class="err">${esc(e)}</li>`).join("")}</ul>`:r.content?`<b style="color:var(--on)">Gate: no errors</b>`:"")
+    +(g.warnings.length?`<details><summary>${g.warnings.length} warning${g.warnings.length>1?"s":""} (shown to readers)</summary><ul>${g.warnings.map(w=>`<li class="warn">${esc(w)}</li>`).join("")}</ul></details>`:"");
+  $("lnSources").innerHTML=(r.sources||[]).map(f=>`<div><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.form)} filed ${esc(f.date)}</a> · ${esc(f.accession)}<br>${(f.sections||[]).map(x=>`${esc(x.label)}: read ${x.read.toLocaleString()} of ${x.chars.toLocaleString()} characters`).join("<br>")}</div>`).join("")||"—";
+  $("lnJson").value=r.content?JSON.stringify(r.content,null,2):"";
+  $("lnJson").disabled=!r.content;
+  $("lnSave").disabled=!r.content;
+  $("lnApprove").disabled=r.status!=="draft"||g.errors.length>0;
+  $("lnApprove").title=g.errors.length?"Fix the gate's errors in a new version first":"";
+  $("lnView").href=`/constellation/?t=${encodeURIComponent(r.ticker)}#arena`;
+}
+$("lnRows").addEventListener("click",e=>{
+  const tr=e.target.closest("tr[data-id]"); if(!tr)return;
+  if(ln.dirty&&!confirm("Discard your unsaved edits?"))return;
+  lnOpen(Number(tr.dataset.id));
+});
+$("lnJson").oninput=()=>{ln.dirty=true;};
+$("lnDraft").onclick=async()=>{
+  const ticker=$("lnTicker").value.trim().toUpperCase();
+  if(!ticker){$("lnMsg").textContent="Type a ticker first.";return;}
+  const peers=$("lnPeers").value.split(/[\s,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+  if(!confirm(`Draft all seven lenses for ${ticker}${peers.length?" against "+peers.join(", "):""}? This calls Claude Opus 5.5 and costs about $0.50 to $1.50.`))return;
+  $("lnDraft").disabled=true;
+  try{
+    const b=await lnCall({action:"lens_draft",ticker,peers});
+    if(b){$("lnMsg").style.color="var(--on)";$("lnMsg").textContent=`Drafting ${ticker} version ${b.lens.version}: two to five minutes. This list updates by itself.`;setTimeout(()=>{$("lnMsg").style.color="";},8000);await lnRefresh();}
+  }catch(e){$("lnMsg").textContent="Couldn’t reach the control function for lenses.";}
+  finally{$("lnDraft").disabled=false;}
+};
+$("lnImport").onclick=async()=>{
+  const ticker=$("lnTicker").value.trim().toUpperCase();
+  if(!ticker){$("lnMsg").textContent="Type the read's ticker in the Ticker box first.";return;}
+  let content;
+  try{content=JSON.parse($("lnImportJson").value);}catch(e){$("lnMsg").textContent="The pasted read is not valid JSON: "+e.message;return;}
+  if(content&&content.content&&content.ticker){ // a whole read file: {ticker, peers, content}
+    if(String(content.ticker).toUpperCase()!==ticker){$("lnMsg").textContent=`The file is for ${content.ticker}, not ${ticker}.`;return;}
+    if(!$("lnPeers").value.trim()&&Array.isArray(content.peers))$("lnPeers").value=content.peers.join(", ");
+    content=content.content;
+  }
+  const peers=$("lnPeers").value.split(/[\s,;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+  $("lnImport").disabled=true; $("lnMsg").style.color="var(--on)"; $("lnMsg").textContent=`Reading ${ticker}'s filings to check the quotes…`;
+  try{
+    const b=await lnCall({action:"lens_import",ticker,peers,content,author:$("lnAuthor").value});
+    if(b){$("lnMsg").textContent="";$("lnImportJson").value="";$("lnImportBox").open=false;await lnRefresh();await lnOpen(b.lens.id);}
+  }catch(e){$("lnMsg").textContent="Couldn’t reach the control function for lenses.";}
+  finally{$("lnImport").disabled=false;setTimeout(()=>{$("lnMsg").style.color="";},4000);}
+};
+$("lnFilter").onclick=()=>{
+  const t=$("lnTicker").value.trim().toUpperCase();
+  ln.filter=ln.filter||!t?null:t;
+  $("lnFilter").textContent=ln.filter?`Showing ${ln.filter} · show all`:"Show this ticker only";
+  lnRefresh();
+};
+$("lnSave").onclick=async()=>{
+  if(!ln.sel)return;
+  let content;
+  try{content=JSON.parse($("lnJson").value);}catch(e){$("lnMsg").textContent="The record is not valid JSON: "+e.message;return;}
+  $("lnSave").disabled=true;
+  try{const b=await lnCall({action:"lens_save",id:ln.sel.id,content});if(b){ln.dirty=false;await lnRefresh();await lnOpen(b.lens.id);}}
+  catch(e){$("lnMsg").textContent="Couldn’t reach the control function for lenses.";}
+  finally{$("lnSave").disabled=false;}
+};
+$("lnApprove").onclick=async()=>{
+  if(!ln.sel)return;
+  if(ln.dirty){$("lnMsg").textContent="Save your edits as a new version first, then approve that version.";return;}
+  if(!confirm(`Publish ${ln.sel.ticker} version ${ln.sel.version}? Readers will see it on the page.`))return;
+  $("lnApprove").disabled=true;
+  try{const b=await lnCall({action:"lens_approve",id:ln.sel.id});if(b){await lnRefresh();await lnOpen(b.lens.id);}}
+  catch(e){$("lnMsg").textContent="Couldn’t reach the control function for lenses.";}
+  finally{if(ln.sel&&ln.sel.status==="draft")$("lnApprove").disabled=false;}
+};
+
+/* ---- staff and customer ratings ---- */
+let rtOff=false,rtLoaded=false;
+const rtNum=v=>v===null||v===undefined?"":esc(String(Number(v)));
+function rtRender(rows){
+  $("rtRows").innerHTML=rows.map(r=>`<tr><td><b>${esc(r.ticker)}</b></td><td>${esc(r.audience)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.source)}</a></td>
+    <td class="num">${rtNum(r.rating)} / ${rtNum(r.scale)}</td><td class="num">${rtNum(r.culture)}</td><td class="num">${r.reviews===null?"":Number(r.reviews).toLocaleString("en-US")}</td>
+    <td>${esc(r.as_of)}</td><td><button class="btn small ghost" data-rtdel="${r.id}">Remove</button></td></tr>`).join("")
+    ||`<tr><td colspan="8" style="color:var(--muted)">No ratings yet.</td></tr>`;
+}
+async function rtCall(body){
+  const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON},body:JSON.stringify(body)});
+  const b=await r.json().catch(()=>({}));
+  if(r.status===501||(r.status===400&&b.error==="unknown action")){rtOff=true;$("rtMsg").textContent="Ratings aren’t set up yet: run the ratings migration and redeploy the admin function.";return null;}
+  if(!r.ok){$("rtMsg").textContent="Ratings: "+(b.error||("status "+r.status));return null;}
+  $("rtMsg").textContent="";rtRender(b.ratings);return b;
+}
+async function rtRefresh(){
+  if(rtOff||!session||rtLoaded)return;
+  rtLoaded=!!await rtCall({action:"rating_list"}).catch(()=>null);
+}
+$("rtAdd").onclick=async()=>{
+  const v=id=>$(id).value.trim();
+  $("rtAdd").disabled=true;
+  try{
+    const b=await rtCall({action:"rating_add",ticker:v("rtTicker"),audience:v("rtAudience"),source:v("rtSource"),rating:v("rtRating"),scale:v("rtScale"),culture:v("rtCulture"),reviews:v("rtReviews").replace(/[,\s]/g,""),as_of:v("rtDate"),url:v("rtUrl"),note:v("rtNote")});
+    if(b)for(const id of["rtRating","rtCulture","rtReviews","rtUrl","rtNote"])$(id).value="";
+  }catch(e){$("rtMsg").textContent="Couldn’t reach the control function for ratings.";}
+  finally{$("rtAdd").disabled=false;}
+};
+$("rtRows").onclick=async e=>{
+  const id=e.target.dataset&&e.target.dataset.rtdel;
+  if(!id||!confirm("Remove this rating? It disappears from the page."))return;
+  await rtCall({action:"rating_delete",id:Number(id)}).catch(()=>{$("rtMsg").textContent="Couldn’t reach the control function for ratings.";});
+};
+$("rtDate").value=new Date().toLocaleDateString("en-CA");
+
+/* ---- analyst views ---- */
+let avOff=false,avLoaded=false;
+async function avCall(body){
+  const r=await fetch(ADMIN_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON},body:JSON.stringify(body)});
+  const b=await r.json().catch(()=>({}));
+  if(r.status===501||(r.status===400&&b.error==="unknown action")){avOff=true;$("avMsg").textContent="Analyst views aren’t set up yet: run the analyst migration and redeploy the admin function.";return null;}
+  if(!r.ok){$("avMsg").textContent="Analyst views: "+(b.error||("status "+r.status));return null;}
+  $("avMsg").textContent="";
+  $("avRows").innerHTML=b.views.map(v=>`<tr><td><b>${esc(v.ticker)}</b></td><td><a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${esc(v.source)}</a></td><td>${esc(v.rating)}</td>
+    <td class="num">${v.target_mean===null?"":esc(v.currency+" "+Number(v.target_mean))}</td><td>${esc(v.as_of)}</td><td><button class="btn small ghost" data-avdel="${v.id}">Remove</button></td></tr>`).join("")
+    ||`<tr><td colspan="6" style="color:var(--muted)">No analyst views yet.</td></tr>`;
+  return b;
+}
+async function avRefresh(){
+  if(avOff||!session||avLoaded)return;
+  avLoaded=!!await avCall({action:"analyst_list"}).catch(()=>null);
+}
+$("avAdd").onclick=async()=>{
+  const v=id=>$(id).value.trim();
+  $("avAdd").disabled=true;
+  try{
+    const b=await avCall({action:"analyst_add",ticker:v("avTicker"),source:v("avSource"),rating:v("avRating"),analysts:v("avAnalysts"),target_low:v("avLow"),target_mean:v("avMean"),target_high:v("avHigh"),price:v("avPrice"),currency:v("avCurrency"),forecast:v("avForecast"),as_of:v("avDate"),url:v("avUrl"),note:v("avNote")});
+    if(b)for(const id of["avRating","avAnalysts","avLow","avMean","avHigh","avPrice","avForecast","avUrl","avNote"])$(id).value="";
+  }catch(e){$("avMsg").textContent="Couldn’t reach the control function for analyst views.";}
+  finally{$("avAdd").disabled=false;}
+};
+$("avRows").onclick=async e=>{
+  const id=e.target.dataset&&e.target.dataset.avdel;
+  if(!id||!confirm("Remove this view? It disappears from the page."))return;
+  await avCall({action:"analyst_delete",id:Number(id)}).catch(()=>{$("avMsg").textContent="Couldn’t reach the control function for analyst views.";});
+};
+$("avDate").value=new Date().toLocaleDateString("en-CA");
+
+/* ---- wiring ---- */
+$("switch").onclick=()=>act($("switch"),{action:"set",enabled:!state.control.enabled});
+$("today").onclick=()=>{dayPreset(0);windowDirty=true;};
+$("tomorrow").onclick=()=>{dayPreset(1);windowDirty=true;};
+$("opens").oninput=$("closes").oninput=()=>{windowDirty=true;};
+$("budget").oninput=()=>{budgetDirty=true;};
+$("saveWindow").onclick=()=>{
+  const o=fromInput($("opens").value), c=fromInput($("closes").value);
+  if(o&&c&&c<=o){$("msg").textContent="The window must close after it opens.";return;}
+  act($("saveWindow"),{action:"set",opens_at:o,closes_at:c},()=>{windowDirty=false;render();});
+};
+$("clearWindow").onclick=()=>act($("clearWindow"),{action:"set",opens_at:null,closes_at:null},()=>{windowDirty=false;render();});
+$("saveBudget").onclick=()=>{
+  const b=parseFloat($("budget").value);
+  if(!(b>=0&&b<=1000)){$("msg").textContent="Budget must be between 0 and 1000 USD.";return;}
+  act($("saveBudget"),{action:"set",budget_usd:b},()=>{budgetDirty=false;render();});
+};
+$("resetBudget").onclick=()=>{if(confirm("Reset spend to $0 from now?"))act($("resetBudget"),{action:"reset_budget"});};
+$("rotate").onclick=()=>{if(confirm("Replace the class code now? The old code stops working at once."))act($("rotate"),{action:"rotate_code"});};
+$("copyCode").onclick=()=>{
+  const t=state&&state.code; if(!t)return;
+  const flash=s=>{$("copyCode").textContent=s;setTimeout(()=>$("copyCode").textContent="Copy",1600);};
+  try{navigator.clipboard.writeText(t).then(()=>flash("Copied"),()=>flash("Select it"));}catch(e){flash("Select it");}
+};
+$("sendLink").onclick=async()=>{
+  const email=$("email").value.trim();
+  if(!email){$("signinMsg").textContent="Enter the admin address.";return;}
+  $("sendLink").disabled=true;
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});
+  $("sendLink").disabled=false;
+  $("signinMsg").textContent=error?"No link sent: "+error.message:"Check your inbox for the sign-in link.";
+};
+$("signOut").onclick=async()=>{await sb.auth.signOut();location.reload();};
+
+let poll=null;
+async function enter(s){
+  session=s;
+  $("signin").hidden=!!s; $("room").hidden=!s; $("me").hidden=!s;
+  if(!s){clearInterval(poll);return;}
+  $("meEmail").textContent=s.user&&s.user.email||"";
+  try{await admin({action:"state"});}catch(e){$("msg").textContent="Couldn’t reach the control function.";}
+  wsRefresh(); cnRefresh(); lnRefresh(); rtRefresh(); avRefresh();
+  clearInterval(poll);
+  let tick=0;
+  poll=setInterval(()=>{if(document.hidden)return;admin({action:"state"}).catch(()=>{});if(++tick%3===0){wsRefresh();cnRefresh();lnRefresh();rtRefresh();avRefresh();}},5000);
+}
+sb.auth.onAuthStateChange((_e,s)=>{if((s&&s.access_token)!==(session&&session.access_token))enter(s);});
+sb.auth.getSession().then(({data})=>enter(data.session));
+</script>
+</body>
+</html>

@@ -24,7 +24,7 @@ const role = (jwt) => { try { return JSON.parse(Buffer.from(jwt.split(".")[1], "
 // The page source itself.
 const jwts = html.match(/eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/g) || [];
 check("page holds no service-role key", jwts.every((j) => role(j) === "anon") && jwts.length === 1, jwts.map(role).join(","));
-check("page holds no Mistral key or passwords", !/api\.mistral\.ai|eyQwREk|changeme-|PASSWORDS/.test(html));
+check("page holds no Mistral key or passwords", !/api\.mistral\.ai|Bearer [A-Za-z0-9]{32}\b|changeme-|PASSWORDS/.test(html));
 
 const STUB = `window.supabase={createClient:()=>({auth:{
   getSession:async()=>({data:{session:window.__session||null}}),

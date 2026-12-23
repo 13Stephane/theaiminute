@@ -62,6 +62,10 @@
   .resumebar .btn{padding:6px 14px;font-size:12px}
   .lockbanner{margin-top:10px;background:rgba(198,165,83,.12);border:1px solid rgba(198,165,83,.5);border-radius:9px;padding:9px 13px;font-size:12px;color:var(--cream)}
   .lockbanner b{color:var(--gold)}
+  .aibar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .aibadge{font:700 10.5px "Calibri";letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(244,240,233,.1);color:#BCC9C7}
+  .aibadge.on{background:var(--gold);color:var(--teal)}
+  #classCode{width:120px;background:var(--cream);border:1px solid rgba(244,240,233,.2);border-radius:7px;padding:5px 9px;font:600 12.5px "Calibri";color:var(--ink);letter-spacing:.1em}
   .buildstamp{display:inline-block;margin-left:10px;font-size:10.5px;color:var(--muted);font-family:Calibri;letter-spacing:.04em}
   .logq{border-bottom:1px solid rgba(25,60,63,.14);padding:11px 0}
   .lqh{font-family:Georgia,serif;font-size:14px;font-weight:700;color:var(--teal);margin-bottom:6px}
@@ -76,8 +80,8 @@
   .cohh{font-size:11.5px;font-weight:700;color:var(--teal);margin-bottom:5px}
   .cohrow{font-size:11.5px;line-height:1.45;margin-bottom:3px;padding-left:16px;position:relative;color:var(--ink)}
   .cohrow:before{position:absolute;left:0;font-weight:700}
-  .cohrow.bad:before{content:"\u26A0";color:#B0492F}
-  .cohrow.ok:before{content:"\u2713";color:#3E8E5A}
+  .cohrow.bad:before{content:"⚠";color:#B0492F}
+  .cohrow.ok:before{content:"✓";color:#3E8E5A}
   .cohseat{font-weight:700;color:var(--teal)}
   .cohnote{font-size:10.5px;color:var(--muted);font-style:italic;margin-top:5px;line-height:1.4}
   .cohlist{margin:4px 0 8px 18px;font-size:12px;line-height:1.5;color:var(--ink)}
@@ -222,6 +226,60 @@
 
   .footnote{margin-top:20px;color:#9FB0AD;font-size:11.5px;max-width:90ch}
   .footnote b{color:var(--gold-soft)}
+
+  /* ===== The programme palette, sized for a projector ===== rgb(236,235,227) ground,
+     rgb(25,60,63) ink, rgb(198,165,83) gold for fills and highlights only (never as text
+     on cream), Georgia. Dark teal sits only behind the title bar. Later rules win. */
+  :root{--paper:#ECEBE3;--teal:#193C3F;--ink:#193C3F;--cream:#F8F7F2;--cream2:#E3E1D6;--line:#B4B9AF;--muted:#4A6164;--gold-soft:#C6A553}
+  body{background:var(--paper);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px}
+  .eyebrow,.news .h,.briefing .h,.aibadge,#classCode,.dec label,.mix .mh,.btn,.modelbtn,.closex,.ratnote,.export input,
+  .fwdctrl label,.fwdcharttitle,.lqres,.buildstamp{font-family:Georgia,"Times New Roman",serif}
+  /* the title bar: the one dark band */
+  .topbar{background:var(--teal);border-radius:12px;padding:18px 22px;border-bottom:6px solid var(--gold);margin-bottom:16px}
+  .topbar h1{color:var(--paper);font-size:clamp(26px,3.6vw,40px)}
+  .eyebrow{font-size:13px;font-weight:700}
+  .buildstamp{color:var(--paper);opacity:.75;font-size:12px}
+  .qbadge .qp{color:var(--paper);opacity:.85;font-size:14px}
+  .qdots i{width:11px;height:11px;background:rgba(236,235,227,.3)}
+  .modelbtn{font-size:14px}
+  /* what sat on dark teal now sits on cream */
+  .news{background:var(--cream);border:1px solid var(--line);border-left:6px solid var(--gold)}
+  .news .h,.briefing .h{color:var(--muted);font-size:13px}
+  .news .body{color:var(--ink);font-size:18px}
+  .news .hint{color:var(--muted);font-size:15px}
+  .news .hint b{color:var(--ink)}
+  .briefing{background:var(--cream);border:1px solid var(--line);border-left:6px solid var(--gold)}
+  .briefing .body{color:var(--ink);font-size:18px}
+  .briefing .status{color:var(--muted);font-size:14px}
+  .objbox{background:var(--cream);border:2px solid var(--gold)}
+  .objbox h4{color:var(--ink);font-size:18px}
+  .objgrid div{color:var(--ink);font-size:14.5px}
+  .objgrid b{color:var(--ink)}
+  .objfoot{color:var(--muted);font-size:13.5px}
+  .resumebar b,.lockbanner b{color:var(--ink)}
+  .lockbanner{color:var(--ink);font-size:14px}
+  .btn.ghost{color:var(--ink);border:2px solid var(--line)}
+  .btn{color:var(--ink)}
+  .expband{color:var(--ink)}
+  .footnote{color:var(--muted);font-size:14px}
+  .footnote b{color:var(--ink)}
+  /* cards keep cream, with an edge they need on a cream ground */
+  .econ,.shared,.panel,.debrief{border:1px solid var(--line)}
+  .panel{border-top-width:6px}
+  /* projector type sizes */
+  .econ h3{font-size:19px} .g .k,.sg .k,.bigscore .k{font-size:12px} .g .v{font-size:23px} .g .v small{font-size:13px}
+  .g .t{font-size:12.5px} .g .why{font-size:11.5px} .hintline{font-size:13px} .sg .v{font-size:23px}
+  .panel .role{font-size:19px} .panel .mandate{font-size:13.5px} .dec label{font-size:15px} .dec .ref,.ismnote{font-size:12.5px}
+  .mix .mh{font-size:14px} .mixrow .nm,.mixrow .pc{font-size:13.5px} .mixrow .nm{width:150px} .mixnote{font-size:12px}
+  .ratwrap label{font-size:13px} .rattag{font-size:13px;padding:5px 10px} .ratnote{font-size:13.5px}
+  .mech h3{font-size:18px} .mech .sub{font-size:13.5px} .loop .nm{font-size:14.5px} .loop .ch{font-size:12.5px} .loop .rd{font-size:14.5px}
+  .mechnotes{font-size:15px} .assess{font-size:17px} .cmprow{font-size:15px} .cmpcard h4{font-size:16px}
+  .rs{font-size:14px} .rolescores .k{font-size:13px} .export .exhint{font-size:13.5px} .export input{font-size:15px}
+  .fwdp,.fwdverdict{font-size:16px} .fwdnote{font-size:14.5px} .fwdcard .fl{font-size:16px} .fwdcard .fr{font-size:14.5px}
+  .critcard .crole{font-size:16px} .critcard div{font-size:14px} .critfoot,.cmplegend,.scorewhy{font-size:14px}
+  .eqwhy p{font-size:15px} .modelcard p{font-size:15px} .modelcard .msub{font-size:15px} .eq{font-size:14px}
+  .cohh,.cohrow,.cohcaveat,.cohlist{font-size:14px} .cohnote{font-size:13px} .logt td{font-size:14px} .lqh{font-size:16px} .ltag{font-size:12px}
+  @media(max-width:620px){.grow{grid-template-columns:1fr 1fr}.g .v{font-size:20px}.topbar{padding:14px 16px}.shared .sg{min-width:0!important;flex:1 1 40%}.shared .hintline{min-width:0;flex:1 1 100%;max-width:100%}}  /* gauges two to a row on a phone */
 </style>
 </head>
 <body>
@@ -230,10 +288,14 @@
     <div>
       <div class="eyebrow">Future-Back Finance · Policy Simulation</div>
       <h1>The Pandemic Policy Room</h1>
-      <button class="modelbtn" id="modelBtn">\u2699 Model &amp; formulas</button>
-      <button class="modelbtn" id="logBtn">\u{1F4CB} Decision log</button>
-      <button class="modelbtn" id="restartBtn">\u21ba Restart</button>
+      <button class="modelbtn" id="modelBtn">⚙ Model &amp; formulas</button>
+      <button class="modelbtn" id="logBtn">📋 Decision log</button>
+      <button class="modelbtn" id="restartBtn">↺ Restart</button>
       <span class="buildstamp">build v2.5</span>
+      <div class="aibar" id="aiBar" style="display:none">
+        <span class="aibadge" id="aiBadge">Offline mode</span>
+        <input id="classCode" type="text" placeholder="Class code" maxlength="12" autocomplete="off" spellcheck="false" style="display:none">
+      </div>
     </div>
     <div class="qbadge">
       <div class="ql" id="qLabel">2020 Q1</div>
@@ -292,8 +354,8 @@
     <div class="status" id="briefStatus"></div>
     <div class="body" id="briefBody"></div>
     <div class="mech" id="mech">
-      <h3>The machine you are driving \u2014 which loops fired this quarter</h3>
-      <div class="sub">Gold = engaged by this quarter\u2019s decisions \u00B7 red = working against you \u00B7 grey = idle. Same five loops every quarter \u2014 learn to see them.</div>
+      <h3>The machine you are driving — which loops fired this quarter</h3>
+      <div class="sub">Gold = engaged by this quarter’s decisions · red = working against you · grey = idle. Same five loops every quarter — learn to see them.</div>
       <div id="loops"></div>
       <div class="mechnotes" id="mechNotes"></div>
     </div>
@@ -305,7 +367,7 @@
     <div class="modelcard">
       <button class="closex" id="logClose">Close</button>
       <h2>Decision log</h2>
-      <div class="msub">Every decision taken so far, by quarter and by seat \u2014 with the reason each seat recorded at the time.</div>
+      <div class="msub">Every decision taken so far, by quarter and by seat — with the reason each seat recorded at the time.</div>
       <div id="logBody"></div>
     </div>
   </div>
@@ -313,44 +375,44 @@
     <div class="modelcard">
       <button class="closex" id="modelClose">Close</button>
       <h2>The model behind the room</h2>
-      <div class="msub">Every equation the simulation uses, in one place. All flows are quarterly; two economies (US, EU) are solved each quarter, then coupled through trade, markets, and sentiment. This is a teaching model \u2014 directionally faithful, not a forecasting tool.</div>
+      <div class="msub">Every equation the simulation uses, in one place. All flows are quarterly; two economies (US, EU) are solved each quarter, then coupled through trade, markets, and sentiment. This is a teaching model — directionally faithful, not a forecasting tool.</div>
 
-      <h3>1 \u00B7 Output \u2014 an IS\u2013LM reduced form</h3>
-      <div class="eq">Y = 0.40\u00B7Y\u208B\u2081 + pandemic + 0.60\u00B7fiscal \u2212 0.30\u00B7(realRate \u2212 r*) + 0.10\u00B7QE + 0.15\u00B7Y_other + 0.06\u00B7sentiment</div>
-      <p><span class="var">IS curve:</span> output falls when the real rate rises above its neutral level r* (\u22120.5% US, \u22121.0% EU). <span class="var">LM / balance-sheet channel:</span> QE adds demand directly \u2014 the lever that still works when the policy rate is stuck at zero. <span class="var">realRate</span> = policy rate \u2212 inflation. Output is then squashed through a tanh so extreme stimulus saturates rather than exploding.</p>
-      <div class="eq">Y = 14\u00B7tanh(Y / 14)</div>
+      <h3>1 · Output — an IS–LM reduced form</h3>
+      <div class="eq">Y = 0.40·Y₋₁ + pandemic + 0.60·fiscal − 0.30·(realRate − r*) + 0.10·QE + 0.15·Y_other + 0.06·sentiment</div>
+      <p><span class="var">IS curve:</span> output falls when the real rate rises above its neutral level r* (−0.5% US, −1.0% EU). <span class="var">LM / balance-sheet channel:</span> QE adds demand directly — the lever that still works when the policy rate is stuck at zero. <span class="var">realRate</span> = policy rate − inflation. Output is then squashed through a tanh so extreme stimulus saturates rather than exploding.</p>
+      <div class="eq">Y = 14·tanh(Y / 14)</div>
 
-      <h3>2 \u00B7 Fiscal impulse \u2014 size \u00D7 composition, with inertia</h3>
-      <div class="eq">fiscalRaw = stim \u00D7 \u03A3(mix\u2096 \u00B7 demand\u2096)     fiscal = 0.25\u00B7fiscalRaw + 0.60\u00B7fiscalRaw\u208B\u2081</div>
-      <p>Stimulus size (% GDP) times the demand-potency of its composition. The five archetypes \u2014 household transfers, job retention, business liquidity, health, investment \u2014 differ in demand, inflation, capacity-preservation, employment-shield and shock-attenuation weights. Spending arrives with inertia (last quarter\u2019s impulse still working).</p>
+      <h3>2 · Fiscal impulse — size × composition, with inertia</h3>
+      <div class="eq">fiscalRaw = stim × Σ(mixₖ · demandₖ)     fiscal = 0.25·fiscalRaw + 0.60·fiscalRaw₋₁</div>
+      <p>Stimulus size (% GDP) times the demand-potency of its composition. The five archetypes — household transfers, job retention, business liquidity, health, investment — differ in demand, inflation, capacity-preservation, employment-shield and shock-attenuation weights. Spending arrives with inertia (last quarter’s impulse still working).</p>
 
-      <h3>3 \u00B7 Unemployment \u2014 Okun, shielded by furlough</h3>
-      <div class="eq">U = U\u208B\u2081 \u2212 1.5\u00B7\u0394Y\u00B7(1 \u2212 shield) + 0.18\u00B7(U* \u2212 U\u208B\u2081)</div>
-      <p>Okun\u2019s law: output growth cuts unemployment. <span class="var">shield</span> comes from the job-retention (furlough) share \u2014 it breaks the link between the output shock and layoffs, which is exactly the US\u2013EU divergence of 2020. U reverts gently toward its natural rate U* (4.0% US, 7.2% EU).</p>
+      <h3>3 · Unemployment — Okun, shielded by furlough</h3>
+      <div class="eq">U = U₋₁ − 1.5·ΔY·(1 − shield) + 0.18·(U* − U₋₁)</div>
+      <p>Okun’s law: output growth cuts unemployment. <span class="var">shield</span> comes from the job-retention (furlough) share — it breaks the link between the output shock and layoffs, which is exactly the US–EU divergence of 2020. U reverts gently toward its natural rate U* (4.0% US, 7.2% EU).</p>
 
-      <h3>4 \u00B7 Inflation \u2014 expectations + the 3\u20136 quarter pipe</h3>
-      <div class="eq">\u03C0 = 0.55\u00B7\u03C0\u208B\u2081 + 0.45\u00B72 + 0.09\u00B7Y\u208B\u2081 + laggedDemand + supplyShock + scarring \u2212 0.50\u00B7max(0, r\u22120.75)</div>
-      <div class="eq">laggedDemand = \u03A3 0.05\u00B7impulse\u209C  for impulses 3\u20136 quarters old</div>
-      <p>Inflation is anchored partly on its past and partly on the 2% target, pushed by the output gap, and \u2014 crucially \u2014 by demand injected <span class="var">3 to 6 quarters earlier</span>. This lag is the core lesson: today\u2019s stimulus shows up in prices next year. Supply shocks (energy, reopening) and scarring add to it; rate hikes above 0.75% subtract, progressively. <b>Why inflation still climbs late:</b> the 2021 energy and reopening shock is exogenous — it happened whatever you do — and the demand you injected in 2020 is landing at exactly that moment. You cannot avoid the rise; you can decide how far it runs. A Fed that hikes early and firmly can hold end-2021 inflation near 4–5% instead of 7–8%, but it pays for that in a wider output gap and higher unemployment along the way — which the score counts, every quarter. That trade-off is the exercise.</p>
+      <h3>4 · Inflation — expectations + the 3–6 quarter pipe</h3>
+      <div class="eq">π = 0.55·π₋₁ + 0.45·2 + 0.09·Y₋₁ + laggedDemand + supplyShock + scarring − 0.50·max(0, r−0.75)</div>
+      <div class="eq">laggedDemand = Σ 0.05·impulseₜ  for impulses 3–6 quarters old</div>
+      <p>Inflation is anchored partly on its past and partly on the 2% target, pushed by the output gap, and — crucially — by demand injected <span class="var">3 to 6 quarters earlier</span>. This lag is the core lesson: today’s stimulus shows up in prices next year. Supply shocks (energy, reopening) and scarring add to it; rate hikes above 0.75% subtract, progressively. <b>Why inflation still climbs late:</b> the 2021 energy and reopening shock is exogenous — it happened whatever you do — and the demand you injected in 2020 is landing at exactly that moment. You cannot avoid the rise; you can decide how far it runs. A Fed that hikes early and firmly can hold end-2021 inflation near 4–5% instead of 7–8%, but it pays for that in a wider output gap and higher unemployment along the way — which the score counts, every quarter. That trade-off is the exercise.</p>
 
-      <h3>5 \u00B7 Financial stress, equities, FX</h3>
-      <div class="eq">stress = max(4, 0.45\u00B7stress\u208B\u2081 + 0.7\u00B7pandemicRisk \u2212 0.5\u00B7(QE_US+QE_EU))</div>
-      <div class="eq">S&amp;P 500 = SPX\u208B\u2081 + 2.2\u00B7totalQE + 1.6\u00B7Y_US \u2212 0.7\u00B7\u0394stress \u2212 0.35\u00B7stress</div><div class="eq">STOXX 50 = STOXX\u208B\u2081 + 1.9\u00B7totalQE + 1.6\u00B7Y_EU \u2212 0.7\u00B7\u0394stress \u2212 0.35\u00B7stress \u2212 1.2\u00B7max(0, spread\u22121)</div><p><b>Why Europe usually lags \u2014 but need not.</b> The two indices share the liquidity and stress channels, so they move together in a crisis. They diverge for three reasons: European equities track euro-area output, they carry a penalty when the periphery spread widens, and they respond slightly less to central-bank liquidity. A furlough-led Europe therefore tends to trail a transfers-led US, because furlough protects jobs rather than driving demand. It is not fixed, though: run stronger euro-area fiscal support with sustained ECB QE and a contained spread, and STOXX ends the game <i>above</i> the S&amp;P. If Europe lagged in your game, that was a consequence of the policy mix, not a rule of the model.</p>
-      <div class="eq">FX(EUR/USD) = FX\u208B\u2081 + 0.006\u00B7QE_US \u2212 0.004\u00B7(Y_US \u2212 Y_EU)</div>
-      <p>QE calms stress and lifts equities; the pandemic shock raises stress. The relative Fed\u2013ECB stance moves the exchange rate.</p>
+      <h3>5 · Financial stress, equities, FX</h3>
+      <div class="eq">stress = max(4, 0.45·stress₋₁ + 0.7·pandemicRisk − 0.5·(QE_US+QE_EU))</div>
+      <div class="eq">S&amp;P 500 = SPX₋₁ + 2.2·totalQE + 1.6·Y_US − 0.7·Δstress − 0.35·stress</div><div class="eq">STOXX 50 = STOXX₋₁ + 1.9·totalQE + 1.6·Y_EU − 0.7·Δstress − 0.35·stress − 1.2·max(0, spread−1)</div><p><b>Why Europe usually lags — but need not.</b> The two indices share the liquidity and stress channels, so they move together in a crisis. They diverge for three reasons: European equities track euro-area output, they carry a penalty when the periphery spread widens, and they respond slightly less to central-bank liquidity. A furlough-led Europe therefore tends to trail a transfers-led US, because furlough protects jobs rather than driving demand. It is not fixed, though: run stronger euro-area fiscal support with sustained ECB QE and a contained spread, and STOXX ends the game <i>above</i> the S&amp;P. If Europe lagged in your game, that was a consequence of the policy mix, not a rule of the model.</p>
+      <div class="eq">FX(EUR/USD) = FX₋₁ + 0.006·QE_US − 0.004·(Y_US − Y_EU)</div>
+      <p>QE calms stress and lifts equities; the pandemic shock raises stress. The relative Fed–ECB stance moves the exchange rate.</p>
 
-      <h3>6 \u00B7 Euro-area fragmentation \u2014 the spread loop</h3>
-      <div class="eq">spread = max(0.4, 0.6\u00B7spread\u208B\u2081 + 0.05\u00B7(debt_EU \u2212 90) \u2212 0.22\u00B7QE_EU)</div>
-      <p>Rising periphery debt widens the spread; ECB QE compresses it. A high spread tightens financial conditions across the euro area regardless of the ECB\u2019s policy rate \u2014 a self-reinforcing loop the EU must actively fight.</p><p><b>Why the spread matters more than inflation for cohesion.</b> Inflation is painful but shared: it hits Germany and Italy alike, and every member faces the same central bank response. The spread is different \u2014 it is a <i>divergence</i> in the price of money <i>inside</i> a single currency. When Italy borrows at 4% and Germany at 1%, one monetary policy produces two different economies: the same ECB rate is restrictive in the south and loose in the north. Sustained, that asks whether the currency union can hold at all \u2014 the question behind 2012\u2019s \u201Cwhatever it takes\u201D and behind the ECB\u2019s anti-fragmentation tools since. You can survive high inflation as a union; you cannot survive a permanent spread. That is why it is scored separately, and why the ECB seat is graded on it.</p>
+      <h3>6 · Euro-area fragmentation — the spread loop</h3>
+      <div class="eq">spread = max(0.4, 0.6·spread₋₁ + 0.05·(debt_EU − 90) − 0.22·QE_EU)</div>
+      <p>Rising periphery debt widens the spread; ECB QE compresses it. A high spread tightens financial conditions across the euro area regardless of the ECB’s policy rate — a self-reinforcing loop the EU must actively fight.</p><p><b>Why the spread matters more than inflation for cohesion.</b> Inflation is painful but shared: it hits Germany and Italy alike, and every member faces the same central bank response. The spread is different — it is a <i>divergence</i> in the price of money <i>inside</i> a single currency. When Italy borrows at 4% and Germany at 1%, one monetary policy produces two different economies: the same ECB rate is restrictive in the south and loose in the north. Sustained, that asks whether the currency union can hold at all — the question behind 2012’s “whatever it takes” and behind the ECB’s anti-fragmentation tools since. You can survive high inflation as a union; you cannot survive a permanent spread. That is why it is scored separately, and why the ECB seat is graded on it.</p>
 
-      <h3>7 \u00B7 Animal spirits \u2014 the sentiment loop</h3>
-      <div class="eq">raw = 0.6\u00B7sentiment\u208B\u2081 + 0.42\u00B7Y + 0.02\u00B7(equities\u2212100) \u2212 0.05\u00B7(stress\u221216) \u2212 0.35\u00B7max(0, spread\u22121)<br/>sentiment = 10\u00B7tanh(raw / 10)</div>
-      <p>Confidence tracks realised output, markets and (inversely) stress, then feeds <i>back</i> into next quarter\u2019s demand (the 0.06\u00B7sentiment term in equation 1). Positive spirits amplify your stimulus; fear dilutes it. Set the gain to zero and the loop switches off.</p>
+      <h3>7 · Animal spirits — the sentiment loop</h3>
+      <div class="eq">raw = 0.6·sentiment₋₁ + 0.42·Y + 0.02·(equities−100) − 0.05·(stress−16) − 0.35·max(0, spread−1)<br/>sentiment = 10·tanh(raw / 10)</div>
+      <p>Confidence tracks realised output, markets and (inversely) stress, then feeds <i>back</i> into next quarter’s demand (the 0.06·sentiment term in equation 1). Positive spirits amplify your stimulus; fear dilutes it. Set the gain to zero and the loop switches off.</p>
 
-      <h3>8 \u00B7 Scoring</h3>
-      <div class="eq">teamLoss = \u03A3\u2091 [ 1.0\u00B7avgInflGap + 0.7\u00B7avgUnempGap + 0.5\u00B7endOutputGap ] + 0.3\u00B7avgStress/10 + 0.6\u00B7max(0, peakSpread\u22121)</div>
-      <div class="eq">teamScore = clamp(100 \u2212 7\u00B7teamLoss, 0, 100)</div>
-      <p>Scored on <span class="var">stabilisation across the whole game</span> \u2014 both economies near 2% inflation and full employment, penalised for stress and a blown spread. Unemployment counts every quarter, not just at the end. Each role is also scored against its own mandate. You are graded against stabilisation, never against copying what actually happened \u2014 reality wasn\u2019t optimal.</p>
+      <h3>8 · Scoring</h3>
+      <div class="eq">teamLoss = Σₑ [ 1.0·avgInflGap + 0.7·avgUnempGap + 0.5·endOutputGap ] + 0.3·avgStress/10 + 0.6·max(0, peakSpread−1)</div>
+      <div class="eq">teamScore = clamp(100 − 7·teamLoss, 0, 100)</div>
+      <p>Scored on <span class="var">stabilisation across the whole game</span> — both economies near 2% inflation and full employment, penalised for stress and a blown spread. Unemployment counts every quarter, not just at the end. Each role is also scored against its own mandate. You are graded against stabilisation, never against copying what actually happened — reality wasn’t optimal.</p>
 
       <p style="margin-top:16px;color:var(--muted);font-size:12px">A full workbook of these formulas, with worked numbers, is available alongside the game.</p>
     </div>
@@ -361,6 +423,8 @@
 </div>
 
 <script>
+const AI_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/ai";  // the course proxy. Empty: offline only.
+
 /* =================== ENGINE (validated) =================== */
 const QLABEL=["2020 Q1","2020 Q2","2020 Q3","2020 Q4","2021 Q1","2021 Q2","2021 Q3","2021 Q4"];
 const PANDEMIC={US:[-2.5,-11,-4,-3.5,-2,-1,-1.2,-0.5,-0.2,0,0,0],EU:[-2.5,-13,-3,-5.5,-4,-2,-1.2,-1.0,-0.2,0,0,0]};
@@ -866,27 +930,67 @@ function renderMechanism(t){
     }
   }catch(err){}
 }
+/* ---- live AI through the course proxy; the server limits calls per device ---- */
+const AI={live:false,reason:"off"};
+let AI_DEVICE=null;
+function aiStore(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){}return null;}
+function aiDevice(){
+  if(AI_DEVICE)return AI_DEVICE;
+  let d=aiStore("aim_device");
+  if(!d||!/^[A-Za-z0-9_-]{8,64}$/.test(d)){d=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,"0")).join("");aiStore("aim_device",d);}
+  return AI_DEVICE=d;
+}
+const AI_WHY={"off":"Live AI is off","outside window":"Live AI is outside today\u2019s session hours","class code":"That class code was not accepted",
+  "no code":"Enter the class code to use live AI","budget":"Today\u2019s live AI budget is used up","rate":"This device has used its live AI calls for now",
+  "inputs":"Live AI could not use these numbers","origin":"Live AI only works on theaiminute.blog","network":"Couldn\u2019t reach the live AI","unavailable":"Live AI is unavailable"};
+const aiWhy=r=>AI_WHY[r]||"Live AI did not answer";
+// A request that hangs (a captive or flaky network) must not hold the page: give up and fall back.
+function aiFetch(url,opts,ms){
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);
+  return fetch(url,{...opts,signal:c.signal}).finally(()=>clearTimeout(t));
+}
+async function aiStatus(){
+  if(!AI_URL)return;
+  document.getElementById("aiBar").style.display="flex";
+  try{const s=await (await aiFetch(AI_URL.replace(/\/+$/,"")+"/status",{},6000)).json();AI.live=!!s.live;AI.reason=s.reason||"off";}
+  catch(e){AI.live=false;AI.reason="network";}
+  document.getElementById("aiBadge").textContent=AI.live?"Live AI on":"Offline mode";
+  document.getElementById("aiBadge").classList.toggle("on",AI.live);
+  document.getElementById("classCode").style.display=AI.live?"":"none";
+}
+async function aiCall(kind,inputs){
+  if(!AI_URL)return {ok:false,why:null};
+  if(!AI.live)await aiStatus();
+  if(!AI.live)return {ok:false,why:aiWhy(AI.reason)};
+  const code=document.getElementById("classCode").value.trim();
+  if(!code)return {ok:false,why:aiWhy("no code")};
+  aiStore("aim_class_code",code);
+  try{
+    const r=await aiFetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json","X-Class-Code":code,"X-Device-Id":aiDevice()},body:JSON.stringify({kind,inputs})},45000);
+    const b=await r.json().catch(()=>({}));
+    if(r.ok&&typeof b.result==="string"&&b.result.trim())return {ok:true,result:b.result.trim()};
+    if(r.status===423||b.reason==="budget")aiStatus();
+    return {ok:false,why:aiWhy(b.reason)};
+  }catch(e){return {ok:false,why:aiWhy("network")};}
+}
+const aiEcon=e=>({Y:e.Y,U:e.U,pi:e.pi});
+const aiDec=d=>({r:d.r,qe:d.qe,stim:d.stim,mix:{cheques:d.mix.cheques,retention:d.mix.retention,liquidity:d.mix.liquidity,health:d.mix.health,infra:d.mix.infra}});
+const aiWhyOf=w=>({tags:(w&&w.tags||[]).slice(),note:String(w&&w.note||"").replace(/[\u0000-\u001f\u007f-\u009f]/g," ").slice(0,200)});
+const aiRat=d=>({cb:aiWhyOf(d.rationale&&d.rationale.cb),gov:aiWhyOf(d.rationale&&d.rationale.gov)});
+
 async function briefing(t){
   renderMechanism(t);
   const r=G.hist[t];
   $("briefStatus").textContent="Reading the quarter\u2026"; $("briefBody").textContent=""; $("nextRow").style.display="none";
   const dUS=G.decisions[t].US, dEU=G.decisions[t].EU;
-  const topMix=d=>{let best="cheques",bv=-1;ARCH_KEYS.forEach(k=>{if(d.mix[k]>bv){bv=d.mix[k];best=k;}});return ARCH[best].label;};
-  const prompt=`You are an economic advisor debriefing a policy game on the 2020-21 pandemic. Quarter just resolved: ${QLABEL[t]}.
-Decisions — Fed: rate ${dUS.r}%, QE ${qeLabel(dUS.qe)}; US fiscal ${dUS.stim}% GDP, mostly ${topMix(dUS)}. ECB: rate ${dEU.r}%, QE ${qeLabel(dEU.qe)}; EU fiscal ${dEU.stim}% GDP, mostly ${topMix(dEU)}.
-Resulting gauges — US: output gap ${r.US.Y}%, unemployment ${r.US.U}%, inflation ${r.US.pi}%. EU: output gap ${r.EU.Y}%, unemployment ${r.EU.U}%, inflation ${r.EU.pi}%. Equities ${r.SPX}, EUR/USD ${r.FX}, financial stress ${r.stress}, EU spread ${r.spread}pp.
-In 4-5 sentences, plain and concrete: what these decisions did this quarter, naming the mechanism loops at work (demand support; the 3-6 quarter inflation pipe; the labour channel, furlough vs transfers; euro-area fragmentation and the spread; shock attenuation via health spending). Comment briefly on the contribution of each role - central banks and governments, US and EU - so every player learns from what the others did. End with the one thing building with a lag they should watch. Where a role gave a rationale (below), say whether the result vindicates or challenges that reasoning \u2014 a good outcome with flawed reasoning still deserves a flag. No preamble, no lists.
-Stated rationales this quarter: Fed \u2014 ${(dUS.rationale?.cb?.tags||[]).join(", ")||"none"}${dUS.rationale?.cb?.note?" ("+dUS.rationale.cb.note+")":""}; ECB \u2014 ${(dEU.rationale?.cb?.tags||[]).join(", ")||"none"}${dEU.rationale?.cb?.note?" ("+dEU.rationale.cb.note+")":""}; US Gov \u2014 ${(dUS.rationale?.gov?.tags||[]).join(", ")||"none"}${dUS.rationale?.gov?.note?" ("+dUS.rationale.gov.note+")":""}; EU Govs \u2014 ${(dEU.rationale?.gov?.tags||[]).join(", ")||"none"}${dEU.rationale?.gov?.note?" ("+dEU.rationale.gov.note+")":""}.`;
   try{
-    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
-    if(!res.ok)throw 0;
-    const data=await res.json();
-    const txt=data.content.filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
-    if(!txt)throw 0;
-    $("briefStatus").textContent=""; $("briefBody").textContent=txt;
-  }catch(e){
-    $("briefStatus").textContent="(offline summary)";
+    const ai=await aiCall("06.briefing",{quarter:t,decisions:{US:aiDec(dUS),EU:aiDec(dEU)},
+      gauges:{US:aiEcon(r.US),EU:aiEcon(r.EU),SPX:r.SPX,FX:r.FX,stress:r.stress,spread:r.spread},
+      rationale:{US:aiRat(dUS),EU:aiRat(dEU)}});
+    if(!ai.ok)throw ai.why;
+    $("briefStatus").textContent=""; $("briefBody").textContent=ai.result;
+  }catch(why){
+    $("briefStatus").textContent=typeof why==="string"&&why?`(offline summary \u00b7 ${why})`:"(offline summary)";
     $("briefBody").textContent=fallbackBrief(t,r,dUS,dEU);
   }
   if(G.t>=8){ $("nextRow").innerHTML='<button class="btn" id="toDebrief">See the debrief &rarr;</button>';
@@ -1038,7 +1142,7 @@ function exportJSON(){
         ECB:{r:G.decisions[i].EU.r,qe:G.decisions[i].EU.qe},
         USGov:{stim:G.decisions[i].US.stim,mix:G.decisions[i].US.mix},
         EUGov:{stim:G.decisions[i].EU.stim,mix:G.decisions[i].EU.mix} },
-      gauges:{US:h.US,EU:h.EU,SPX:h.SPX,FX:h.FX,stress:h.stress,spread:h.spread} })),
+      gauges:{US:h.US,EU:h.EU,SPX:h.SPX,STOXX:h.STOXX,FX:h.FX,stress:h.stress,spread:h.spread} })),
     score:scoreFromHist(G.hist) };
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
@@ -1244,19 +1348,9 @@ function explainScores(sc, hist){
 }
 async function debriefAI(){
   const you=G.hist[7], act=ACTUAL_HIST[7];
-  const path=G.hist.map(h=>`${h.q}: US gap ${h.US.Y} U ${h.US.U} pi ${h.US.pi} | EU gap ${h.EU.Y} U ${h.EU.U} pi ${h.EU.pi}`).join("\n");
-  const prompt=`You are debriefing players of a 2020-21 pandemic policy game (roles: Fed, ECB, US & EU governments). Their quarter-by-quarter outcomes:
-${path}
-Real end-2021 outcomes: US unemployment ~3.9%, inflation ~7%; euro area unemployment ~7%, inflation ~5%.
-Their end-2021: US U ${you.US.U}% pi ${you.US.pi}%; EU U ${you.EU.U}% pi ${you.EU.pi}%.
-Write a short debrief (4-6 sentences, plain prose, no lists): how their path compares to the real one, the single biggest difference their decisions made, the clearest US-vs-EU lesson their game shows, and one thing to take home about fiscal-monetary timing and lags. Be specific and constructive.`;
-  try{
-    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
-    if(!res.ok)throw 0;
-    const data=await res.json(); const txt=data.content.filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
-    $("assessBody").textContent=txt||fallbackDebrief(you,act);
-  }catch(e){ $("assessBody").textContent=fallbackDebrief(you,act); }
+  const ai=await aiCall("06.debrief",{path:G.hist.map(h=>({US:aiEcon(h.US),EU:aiEcon(h.EU)}))});
+  if(ai.ok){ $("assessBody").textContent=ai.result; return; }
+  $("assessBody").textContent=(ai.why?`(offline debrief \u00b7 ${ai.why})\n`:"")+fallbackDebrief(you,act);
 }
 function fallbackDebrief(you,act){
   let s="";
@@ -1286,6 +1380,9 @@ function fallbackDebrief(you,act){
   if(s && s.G && s.G.hist.length>=8){ await clearState(); }
   renderQuarter();
 })();
+document.getElementById("classCode").value=aiStore("aim_class_code")||"";
+aiStatus();
+if(AI_URL)setInterval(aiStatus,120000);
 </script>
 </body>
 </html>
