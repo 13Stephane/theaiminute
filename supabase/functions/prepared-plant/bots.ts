@@ -10,12 +10,15 @@
 //   novice  random genes, like the field in the golden games (about 1 in 4)
 //   solid   fixed genes per company that succeed about half the time
 //   strong  the best genes found per company (about 3 in 4 or better)
+// Or a character (characters.ts): fixed genes per company with a style of its own.
 // The solid and strong genes come from a search against rooms of novice bots
 // (bots.json, with the success each reached on 2,000 fresh games).
 
 import { type Action, cfg, type Policy, req, type Rules, type Team, type World } from "./engine.ts";
 import { Mulberry32 } from "./prng.ts";
 import BOTS from "./bots.json" with { type: "json" };
+import CAST from "./characters.json" with { type: "json" };
+import { type Character, isCharacter } from "./characters.ts";
 
 export type Mode = "build" | "rent" | "ally";
 export type Genes = {
@@ -40,6 +43,7 @@ export type Genes = {
 
 export const LEVELS = ["novice", "solid", "strong"] as const;
 export type Level = typeof LEVELS[number];
+export type BotKind = Level | Character; // what plays a bot table
 export const LEVEL_NAMES: Record<Level, string> = { novice: "Bot, novice", solid: "Bot, solid", strong: "Bot, strong" };
 
 const ALLOWED: Record<string, Record<"P" | "S" | "A" | "C", Mode[]>> = {
@@ -74,7 +78,8 @@ const FOUND = BOTS as unknown as { companies: Record<string, Record<"solid" | "s
 
 // The genes a bot table plays: fixed for solid and strong, drawn from the
 // room's seed and the table's place for novice, so a room always replays alike.
-export function genesFor(rules: Rules, co: string, level: Level, seed: number, ord: number): Genes {
+export function genesFor(rules: Rules, co: string, level: BotKind, seed: number, ord: number): Genes {
+  if (isCharacter(level)) return structuredClone((CAST as unknown as { companies: Record<string, Record<Character, { genes: Genes }>> }).companies[co][level].genes);
   if (level !== "novice") return structuredClone(FOUND.companies[co][level].genes);
   return randomGenes(rules, co, new Mulberry32(((seed ^ 0x0b07ab1e) + 7919 * (ord + 1)) >>> 0));
 }
