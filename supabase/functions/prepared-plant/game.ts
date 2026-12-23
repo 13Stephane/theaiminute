@@ -654,6 +654,10 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
 
 // One team's view: the wall, plus its own private state. Slips (Test, Scout)
 // are those of the last round fully resolved: they go out at the end of a round.
+// The facilitator has opened the debrief since the last reckoning: teams may replay their game.
+export const debriefOpened = (b: Bundle) =>
+  b.room.phase === "done" && b.log.findLast((l) => l.kind === "debrief" || (l.kind === "step" && l.data.step === "reckoning"))?.kind === "debrief";
+
 export function teamView(rules: Rules, b: Bundle, teamId: string, seat: string | null = null) {
   const teams = [...b.teams].sort((x, y) => x.ord - y.ord);
   const i = teams.findIndex((t) => t.id === teamId), me = teams[i];
@@ -719,6 +723,7 @@ export function teamView(rules: Rules, b: Bundle, teamId: string, seat: string |
       // the last round fully resolved, for this team only
       recap: slipAt.round >= 1 ? teamRecap(rules, b, i, slipAt.round) : null,
       final: w && pr.reckoned ? finalOf(rules, w, i) : null,
+      replay: debriefOpened(b),
       submission: own(b.submissions)[0] ?? null,
       // a phone gets its own seat's answers and the team's estimate, never a teammate's
       estimates: own(b.estimates).filter((x) => x.seat === "team" || x.seat === seat),

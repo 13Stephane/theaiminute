@@ -215,7 +215,7 @@ export function commentary(rules: Rules, b: Bundle, runs = CHANCE_RUNS, only?: s
       frames.push({
         year, kind: "chose", title: `${year}: what you chose`,
         say: [
-          me.bot ? "A bot played this table." : `${x.lead} led this round.`,
+          ...(me.bot ? ["A bot played this table."] : []), // never which seat led: that points to a person
           !c.actions.length ? "No action was sent." : worked === c.actions.length ? (worked === 1 ? "Your action worked." : worked === 2 ? "Both of your actions worked." : `All ${worked} of your actions worked.`) : `${worked} of your ${c.actions.length} actions worked.`,
         ],
         list: c.actions.map((a) => ({ name: a.label, text: a.text + (a.tokens ? ` ${a.tokens < 0 ? "Cost" : "Brought"} ${tokens(Math.abs(a.tokens))}.` : ""), ...(a.ok ? {} : { bad: true }) })),

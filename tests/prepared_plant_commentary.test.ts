@@ -16,6 +16,7 @@ Deno.test("golden games: the replay says what the engine did, for the game and f
     const { db } = await playGolden(g), b = bundle(db.tables), c = commentary(RULES, b, 10), end = replay(RULES, b, END, false).world!;
     const names = [...b.teams].sort((x, y) => x.ord - y.ord).map((t) => t.name), at = `seed ${g.seed}`;
     const words = [c.game!, ...c.teams.map((t) => t.frames)].flat().flatMap((f) => [f.title, ...f.say, ...(f.list ?? []).flatMap((x) => [x.name, x.text])]);
+    assertFalse(words.some((x) => / led this round/.test(x)), `${at}: a seat is named`);
     for (const x of words) assertFalse(/undefined|NaN|null|Infinity|\.\.|  |^$/.test(x), `${at}: "${x}"`);
     assertEquals(c.game!.map((f) => f.kind).join(), "open,moves,dice,money,open,moves,dice,money,open,moves,dice,money,end");
 
@@ -62,8 +63,21 @@ Deno.test("the replay opens after 2040: all of it for the facilitator, its own g
   const all = await (await get("fac")).json();
   assertEquals([all.game.length, all.teams.length], [13, db.tables.teams.length]);
   assertEquals((await get(wall)).status, 403);
+  // a team waits for the debrief; a rewind to a new reckoning closes it again
+  const seen = async () => (await (await get(wall, mine, "state")).json()).me.replay;
+  assertEquals([(await get(wall, mine)).status, await seen()], [409, false]);
+  const insert = db.insert.bind(db), error = console.error;
+  db.insert = () => Promise.reject(new Error("no write")), console.error = () => {};
+  assertEquals([(await get("fac", "", "debrief")).status, await seen()], [200, false], "the debrief opens even if that can't be recorded");
+  db.insert = insert, console.error = error;
+  assertEquals((await get("fac", "", "debrief")).status, 200);
+  assertEquals(await seen(), true);
+  await get("fac", "", "debrief");
+  assertEquals(db.tables.events_log.filter((e) => e.kind === "debrief").length, 1);
   const r = await get(wall, mine), one = await r.json();
   assertEquals([r.status, one.game, one.teams.map((t: { id: string }) => t.id)], [200, null, [team.id]], JSON.stringify(one).slice(0, 200));
+  await db.insert("events_log", { room_id: room.id, at: "2026-12-23", actor: "facilitator", kind: "step", data: { round: 4, step: "reckoning" } });
+  assertEquals([(await get(wall, mine)).status, await seen(), (await get("fac")).status], [409, false, 200]);
   room.phase = "resolved";
   assertEquals([(await get("fac")).status, (await get(wall, mine)).status], [409, 409]);
 });
