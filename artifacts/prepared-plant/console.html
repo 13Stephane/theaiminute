@@ -335,17 +335,37 @@ function roomView() {
   </div></div>${err ? `<p class="err" style="padding:0 28px">${esc(err)}</p>` : ""}<div class="stamp">Build ${BUILD}</div>`;
 }
 
+// The buttons stay where they are on the screen when a redraw makes the page
+// longer or shorter: otherwise they slide away from under the pointer.
+const mainButton = () => document.querySelector('[onclick="act.next()"]');
+function steadyAt() {
+  const b = mainButton(), r = b && b.getBoundingClientRect();
+  return r && r.bottom > 0 && r.top < innerHeight ? r.top : null; // off the screen: nothing to hold
+}
+function steady(at) {
+  const app = $("#app"), b = mainButton();
+  app.style.minHeight = "";
+  if (at === null || !b) return;
+  const to = Math.max(0, b.getBoundingClientRect().top + scrollY - at);
+  // a page that got too short to scroll that far keeps some empty space at its end
+  if (to + innerHeight > document.documentElement.scrollHeight) app.style.minHeight = to + innerHeight - (app.getBoundingClientRect().top + scrollY) + "px";
+  scrollTo({ top: to, behavior: "instant" });
+}
+
 function render() {
   const app = $("#app");
+  if (!codes || !roomId || !S) app.style.minHeight = "";
   if (!codes) { app.innerHTML = codeView(); return; }
   if (!roomId) { app.innerHTML = rooms ? roomsView() : "<div class='wrap'>Connecting…</div>"; return; }
   if (!S) { app.innerHTML = `<div class="wrap">${err ? `<p class="err">${esc(err)}</p>` : "Connecting…"}</div>`; return; }
   const keep = ["ot", "ok", "or", "ds"].map((id) => [id, $("#" + id) && $("#" + id).value]);
   const open = ["dd", "do"].filter((id) => $("#" + id) && $("#" + id).open);
+  const at = steadyAt();
   shown = JSON.stringify([S, rooms, busy, msg]);
   app.innerHTML = roomView();
   for (const [id, v] of keep) if (v != null && $("#" + id)) $("#" + id).value = v;
   for (const id of open) if ($("#" + id)) $("#" + id).open = true;
+  steady(at);
 }
 setInterval(() => { const p = $(".pauseLeft"); if (p && S && S.pause) p.textContent = pauseLeft(S.pause); const c = $("#clock"); if (c && S && S.room.phase === "plan") c.textContent = left(S.deadline); }, 1000);
 render();
