@@ -213,6 +213,42 @@ const FALLBACK = {
     {task:"Set accounting policy",type:"human",why:"Accountable choice with real consequences",time:6,value:16},
     {task:"Negotiate with auditors",type:"human",why:"Relationship and professional judgement",time:10,value:13},
     {task:"Design controls & guardrails",type:"human",why:"Deciding where the machine may act",time:8,value:12}
+  ],
+  "marketing manager":[
+    {task:"Report campaign results",type:"automate",why:"Standard figures from connected data",time:10,value:4},
+    {task:"Schedule and publish content",type:"automate",why:"Rule-based timing across channels",time:8,value:3},
+    {task:"Resize and version the ads",type:"automate",why:"One idea, many formats",time:8,value:3},
+    {task:"Write campaign copy",type:"augment",why:"AI drafts; a person protects the brand",time:12,value:9},
+    {task:"Analyse market research",type:"augment",why:"AI finds patterns; a person asks why",time:12,value:12},
+    {task:"Build the sales forecast",type:"augment",why:"AI proposes; a person owns the assumptions",time:8,value:9},
+    {task:"Set prices and positioning",type:"human",why:"Accountable choice with lasting effects",time:8,value:20},
+    {task:"Choose which campaigns to stop",type:"human",why:"Judgement, and the nerve to say no",time:6,value:13},
+    {task:"Negotiate with agencies and partners",type:"human",why:"Relationships and trade-offs",time:12,value:12},
+    {task:"Lead and coach the team",type:"human",why:"Trust is built person to person",time:16,value:15}
+  ],
+  "recruiter":[
+    {task:"Schedule interviews",type:"automate",why:"Matching calendars needs no judgement",time:8,value:3},
+    {task:"Update applicants on their status",type:"automate",why:"Routine messages, sent on time",time:8,value:4},
+    {task:"Keep hiring records up to date",type:"automate",why:"Structured data from each step",time:8,value:3},
+    {task:"Screen applications against job requirements",type:"augment",why:"AI ranks; a person answers for rejections",time:14,value:10},
+    {task:"Search for candidates",type:"augment",why:"AI finds names; a person judges who fits",time:14,value:12},
+    {task:"Check references",type:"augment",why:"AI prepares questions; a person hears hesitation",time:5,value:6},
+    {task:"Interview candidates",type:"human",why:"Reading a person, and being read",time:18,value:20},
+    {task:"Agree the profile with hiring managers",type:"human",why:"Finding out what the team really needs",time:8,value:16},
+    {task:"Recommend who to hire",type:"human",why:"Accountable choice about someone\u2019s career",time:6,value:13},
+    {task:"Negotiate and close the offer",type:"human",why:"Trust, timing and judgement",time:11,value:13}
+  ],
+  "equity research analyst":[
+    {task:"Collect company and market data",type:"automate",why:"Structured feeds, little judgement",time:12,value:3},
+    {task:"Summarise filings and earnings calls",type:"automate",why:"Long texts, known questions",time:12,value:6},
+    {task:"Draw charts and tables",type:"automate",why:"Standard formats from clean data",time:8,value:3},
+    {task:"Update the valuation model",type:"augment",why:"AI updates; the analyst checks the drivers",time:14,value:10},
+    {task:"Write the research note",type:"augment",why:"AI drafts; the analyst signs the claim",time:14,value:12},
+    {task:"Forecast earnings",type:"augment",why:"AI proposes; the analyst owns the assumptions",time:10,value:14},
+    {task:"Form the investment view",type:"human",why:"Taking a position others dispute",time:8,value:22},
+    {task:"Question company management",type:"human",why:"Hearing what is not said",time:7,value:12},
+    {task:"Advise clients",type:"human",why:"Trust, and answering for the call",time:11,value:14},
+    {task:"Clear conflicts of interest",type:"human",why:"Personal accountability to the regulator",time:4,value:4}
   ]
 };
 
@@ -243,15 +279,44 @@ function renderShare(){
     return pct>0.5?`<div class="seg-${k}" style="width:${pct}%">${Math.round(pct)}%</div>`:"";
   }).join("");
 }
+// What the headline concludes, from the group's own numbers (whole per cent; n and auto count tasks).
+// Within 5 points counts as the same. "Most of the worth" is said only above half of the value.
+function conclusion({c,t,v,autoT,autoV,n,auto}){
+  const spread=Math.max(c,t,v)-Math.min(c,t,v);
+  const views=spread<=5?"Counting tasks, weighting by time and weighting by value give about the same answer."
+    :c!==t&&t!==v&&c!==v?"Counting tasks says one thing; weighting by where the week goes says another; weighting by worth says a third."
+    :`The three views differ by up to ${spread} points.`;
+  if(!auto) return c?`${views} You put no task under automate, so AI changes this job by assisting it.`:"You kept every task human. Pick the one you are least sure of and argue it.";
+  if(auto===n) return "You put every task under automate. By your calls, no part of this job needs a person.";
+  const share=`${views} Fully automatable work is <b>${autoT}%</b> of the week`, value=`<b>${autoV}%</b> of the value`;
+  if(autoV<autoT-5) return autoV<=50
+    ?`${share} but only ${value} \u2014 the judgement that resists automation is where the worth concentrates.`
+    :`${share} and ${value}. The tasks that resist carry more value than time, but most of the worth sits in what AI can take over.`;
+  if(autoV>autoT+5) return autoV>50
+    ?`${share} and ${value}. By your weights, most of the worth sits in what AI can take over. Check those weights, then ask what this job becomes.`
+    :`${share} and ${value}. By your weights, what AI can take over is worth more than the time it takes. Check those weights, then ask what this job becomes.`;
+  return `${share} and ${value}. By your weights, automation takes the time and the worth of this job in step.`;
+}
+// Why there is nothing to conclude yet: tasks not sorted, or a list of their own whose weights nobody has touched.
+function notYet(){
+  const left=tasks.filter(t=>t.type==="unsorted").length;
+  if(left) return `<div class="big"><b>${tasks.length-left} of ${tasks.length} tasks sorted.</b></div>Sort the rest to see what your split says.`;
+  const flat=k=>ownMode&&tasks.every(t=>+t[k]===+tasks[0][k]);
+  if(flat("time")) return `<div class="big"><b>All sorted. Now weight them by time.</b></div>Every task still has the same share of the week. Press Time and drag each one to match your real week.`;
+  if(flat("value")) return `<div class="big"><b>Now weight them by value.</b></div>Every task still has the same share of the value. Press Value and drag each one to what it is worth.`;
+  return "";
+}
 function renderHeadline(){
+  const wait=notYet(); if(wait){$("headline").innerHTML=wait;return;}
   const c=exposed("count"), t=exposed("time"), v=exposed("value");
   const autoT=Math.round(bucketShare("automate","time")*100), autoV=Math.round(bucketShare("automate","value")*100);
   $("headline").innerHTML=
     `<div class="big">Exposed to AI (automate + augment): <b>${c}% of tasks · ${t}% of the week · ${v}% of the value</b></div>`+
-    `Counting tasks says one thing; weighting by where the week goes says another; weighting by worth says a third. Fully automatable work is <b>${autoT}%</b> of the week but only <b>${autoV}%</b> of the value \u2014 the judgement that resists automation is where the worth concentrates.`;
+    conclusion({c,t,v,autoT,autoV,n:tasks.length,auto:tasks.filter(x=>x.type==="automate").length});
 }
 function renderDividend(){
   const freed=Math.round((bucketShare("automate","time")+0.5*bucketShare("augment","time"))*100);
+  $("dividend").style.display=notYet()||!freed?"none":"";
   $("dividend").innerHTML=
     `<h3>The augmentation dividend</h3>`+
     `<div class="freed">\u2248 ${freed}% of the week could be freed</div>`+
@@ -478,6 +543,7 @@ async function run(){
   const job=$("job").value.trim();
   if(!job){$("status").textContent="Enter a role first.";return;}
   $("status").className="status";$("status").textContent="Asking Claude to decompose the role\u2026";
+  const wasOwn=ownMode;
   $("byo").style.display="none"; byoMode="decompose"; ownMode=false;
   $("go").disabled=true;
   try{
@@ -489,14 +555,17 @@ async function run(){
   }catch(why){
     const lead=typeof why==="string"&&why?why:"Couldn't reach Claude live";
     const key=job.toLowerCase();
-    const fb=FALLBACK[key]||(key.includes("radiolog")?FALLBACK["radiologist"]:key.includes("controll")||key.includes("financ")?FALLBACK["financial controller"]:null);
+    // The example whose full name is in the role: "Senior radiologist" finds one, "Finance teacher" does not.
+    const fb=FALLBACK[key==="controller"?"financial controller":Object.keys(FALLBACK).find(k=>` ${key} `.includes(` ${k} `))];
     if(fb){tasks=fb.map(t=>({...t}));show();
       $("status").className="status err";
       $("status").textContent=lead+" \u2014 loaded a worked example so you can still run the exercise.";
     }else{
       $("status").className="status err";
-      $("status").textContent=lead+". Try the example chips above, or copy a prompt into any AI and paste its answer below.";
+      $("status").textContent=lead+". Try the example chips above, or copy a prompt into any AI and paste its answer below."+(wasOwn?" Your own list is still here.":"");
       $("byo").style.display="block";
+      // Never leave another job's cards under this title. A group's own list is theirs, so it stays.
+      if(wasOwn) ownMode=true; else {tasks=[];$("results").style.display="none";}
     }
   }finally{$("go").disabled=false;}
 }
