@@ -35,8 +35,8 @@ Do steps 1 to 7 **in this order**; step 8 can go ahead of steps 2 to 7. The old 
 6. **Merge the pull request.** Cloudflare publishes the new editor.
    *Breaks:* the old passwords. Reload any open editor tab.
 7. **Check the live site.** Sign in at `/editor` with each address, save a draft, upload an image, run the Composer. Then open `/` in a private window: published posts show, the draft does not.
-8. **Retire the Supabase keys.** This does not wait for steps 2 to 7. It waits only for the switch to the new keys (branch `keys/new-supabase-keys`, and `course_place`). Supabase cannot replace the service-role key alone: switching it off also switches off the anon key. In order:
-   1. Deploy the switch: the functions and `course_place` first, then the pages. Check the blog, `/admin/`, a course page and a game.
+8. **Retire the Supabase keys.** This does not wait for steps 2 to 7. It waits only for the switch to the new keys: pull request 39, merged on 23 December 2026, plus redeploying the functions and `course_place`. Supabase cannot replace the service-role key alone: switching it off also switches off the anon key. In order:
+   1. Redeploy the functions and `course_place`, if that is not done yet; the pages went live with the merge. Check the blog, `/admin/`, a course page and a game.
    2. Check in the dashboard that nothing else, live-room included, still uses the legacy keys.
    3. Disable the legacy keys in *Project Settings → API keys*. This can be undone, but undoing it brings the leaked key back to life.
       *Breaks:* the old editor, completely, until steps 2 to 6 are done. If they already are, nothing.
@@ -48,10 +48,10 @@ Do steps 1 to 7 **in this order**; step 8 can go ahead of steps 2 to 7. The old 
 
 | Key | Where | State |
 |---|---|---|
-| publishable | `editor.html` | On this branch. |
-| publishable | `config.js` (loaded by the June and AIM26 course pages), `index.html`, `admin/index.html` | On `keys/new-supabase-keys`. The headers stay as they are: on 23 December 2026 the blog's own read worked on the live project with this key in `apikey`, with and without the same value as `Authorization: Bearer`. |
-| secret | `compose` | On this branch: reads `SUPABASE_SECRET_KEYS`, else the legacy key. |
-| secret | the functions `ai`, `admin`, `six-moves`, `prepared-plant`, `constellation` | On `keys/new-supabase-keys`. |
+| publishable | `editor.html` | With this pull request. |
+| publishable | `config.js` (loaded by the June and AIM26 course pages), `index.html`, `admin/index.html` | On `main`. The headers stay as they are: on 23 December 2026 the blog's own read worked on the live project with this key in `apikey`, with and without the same value as `Authorization: Bearer`. |
+| secret | `compose` | With this pull request: reads `SUPABASE_SECRET_KEYS`, else the legacy key. |
+| secret | the functions `ai`, `admin`, `six-moves`, `prepared-plant`, `constellation` | On `main`; each uses it once redeployed. |
 | secret | `course_place` | Patched in the private course repository. |
 | not known | live-room, in the same project; its source is not in this repository | Check in the dashboard. |
 

@@ -5,9 +5,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { supabaseStore } from "../ai/store.ts";
 import { type DocStore, handle } from "./handler.ts";
+import { serverKey } from "../_shared/keys.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL");
-const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const SERVICE = serverKey();
 const KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 
 function supabaseDocs(url: string, serviceKey: string): DocStore {

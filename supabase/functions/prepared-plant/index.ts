@@ -4,9 +4,10 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type Db, handle, KEYS, type Row, type Table } from "./handler.ts";
+import { serverKey } from "../_shared/keys.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL");
-const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const SERVICE = serverKey();
 
 function supabaseDb(url: string, serviceKey: string): Db {
   const sb = createClient(url, serviceKey, { auth: { persistSession: false } });
