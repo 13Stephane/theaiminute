@@ -45,6 +45,13 @@
 .recap{display:flex;flex-direction:column;gap:8px}
 .rl{display:flex;justify-content:space-between;gap:12px;font-size:14px} .rl span:last-child{white-space:nowrap} .rl.strong{font-weight:700}
 .ra{border-bottom:1px solid var(--line);padding-bottom:8px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--ink);padding:0 18px}
+.tabs button{min-height:44px;border:none;background:none;color:var(--cream);opacity:.75;font-weight:600;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{opacity:1;border-bottom-color:var(--gold)}
+.yrs{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.yrs th{font-size:11px;font-weight:600;color:var(--soft);text-align:right;padding:2px 0 6px 4px} .yrs td{text-align:right;padding:6px 0 6px 4px;border-top:1px solid var(--line);white-space:nowrap}
+.yrs th:first-child,.yrs td:first-child{text-align:left;padding-left:0} .yrs td:last-child{font-weight:700}
+.term{font-size:13px;line-height:1.4} .term.met{color:var(--deal)} .term.open{color:var(--build-ink)} .term.broken{color:var(--pivot);font-weight:600}
 .tap{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:8px 12px}
 </style>
 </head>
@@ -135,6 +142,11 @@ const handOf = (card) => {
   const xs = me().hand.filter((c) => c.card === card);
   return xs.find((c) => !c.off) || xs[0];
 };
+
+// Two tabs once the game has started: the round, and the company's position. A new
+// phase always brings the round back, so nobody waits on the wrong tab.
+let tab = "round", tabAt = null;
+function showTab(t) { tab = t; render(); scrollTo({ top: 0, behavior: "instant" }); }
 
 // ---------- the lead's draft ----------
 function syncDraft() {
@@ -373,7 +385,18 @@ function complements() {
   if (!st) return "";
   return `<div class="sec"><div class="cap">Your four complements</div><div class="grid2">
     ${["P", "S", "A", "C"].map((k) => { const t = compText(k, st); return `<div class="card comp${t.miss ? " missing" : ""}"><div class="k">${COMP_NAMES[k]}</div><div class="v">${esc(t.v)}</div></div>`; }).join("")}
-  </div>${slips()}</div>`;
+  </div>${tab === "round" ? slips() : ""}</div>`;
+}
+
+// What a Test means for the odds, round by round: "late" alone does not say that a
+// need can no longer land.
+function testedLines() {
+  const sl = me().slips;
+  if (!sl || !sl.odds) return [];
+  return sl.odds.map((o) => {
+    const name = esc(S.needs.find((x) => x.id === o.need).name), none = o.rounds.every((r) => !r.real);
+    return `<b>${name}, odds with its lean:</b> ${o.rounds.map((r) => `${r.year}: <b>${r.real} in 6</b> (public ${r.open})`).join(" · ")}. ${none ? `<b>As things stand, it can't land by 2037.</b> Only an event could change that.` : "A later event can still change them."}`;
+  });
 }
 
 function slips() {
@@ -381,8 +404,8 @@ function slips() {
   if (!sl) return "";
   const out = [];
   if (sl.test) out.push("Test: " + Object.entries(sl.test).map(([n, v]) => `${esc(S.needs.find((x) => x.id === n).name.toLowerCase())} is <b>${v}</b>`).join(", ") + ".");
-  if (sl.scout.length) out.push("Also on your needs: " + sl.scout.map((x) => `<b>${esc(x.name)}</b> (${esc(x.shares.map((n) => (S.needs.find((y) => y.id === n) || { name: n }).name.toLowerCase()).join(", "))})`).join("; ") + ".");
-  return out.length ? `<div class="slip"><b>Your slips.</b> ${out.join(" ")}</div>` : "";
+  if (sl.scout.length) out.push("Also on your needs: " + sl.scout.map((x) => `<b>${esc((S.teams.find((t) => t.id === x.team) || {}).companyName || x.company)} (${esc(x.name)})</b> (${esc(x.shares.map((n) => (S.needs.find((y) => y.id === n) || { name: n }).name.toLowerCase()).join(", "))})`).join("; ") + ".");
+  return out.length ? `<div class="slip" id="slips"><b>Your slips.</b> ${out.join(" ")}${testedLines().map((x) => `<div style="margin-top:6px">${x}</div>`).join("")}</div>` : "";
 }
 
 function memos() {
@@ -407,6 +430,7 @@ function estimate() {
     <label for="est" class="cap">Your estimate, before acting</label>
     <div class="small muted">${FOR_DEBRIEF}</div>
     <div class="small">Chance our need lands by 2037</div>
+    ${testedLines().map((x) => `<div class="slip">From your Test. ${x}</div>`).join("")}
     <div style="display:flex;align-items:center;gap:12px"><input id="est" type="range" min="0" max="100" step="5" value="${v == null ? 50 : v}"
       oninput="$('#estv').textContent=this.value+'%'" onchange="act.estimate(Number(this.value))" aria-describedby="estm">
       <span class="val" id="estv">${v == null ? "—" : v + "%"}</span></div>
@@ -445,7 +469,8 @@ function slotOptions(i) {
     <button type="button" class="chip" onclick="act.amount(${i},-1)" aria-label="Bid one less">−</button><b>${s.amount}</b>
     <button type="button" class="chip" onclick="act.amount(${i},1)" aria-label="Bid one more">+</button></div>` : "";
   const plant = s.card === "Build" && s.target === "S" ? plantStart() : "";
-  return `<div class="tgt" id="opt-${s.card}" style="margin-left:14px;border-left:4px solid ${FAM[h.family]}"><b>${esc(h.label)}: ${s.target ? "your choice" : "pick one"}</b><div class="chips">${chips}</div>${amt}${plant}</div>`;
+  const picked = h.targets.find((t) => t.id === s.target), detail = picked && picked.detail ? `<div class="small">${esc(picked.detail)}</div>` : "";
+  return `<div class="tgt" id="opt-${s.card}" style="margin-left:14px;border-left:4px solid ${FAM[h.family]}"><b>${esc(h.label)}: ${s.target ? "your choice" : "pick one"}</b><div class="chips">${chips}</div>${detail}${amt}${plant}</div>`;
 }
 
 const plantStart = () => `<b>A new plant starts</b><div class="chips">
@@ -463,7 +488,7 @@ function targets() {
   if (ev === "us" && st.comp.S === "own" && st.plant.loc === "eu") opts.push(`<div class="tgt"><b>${esc(S.event.title)}</b><div class="chips"><button type="button" class="chip${draft.us ? " on" : ""}" onclick="act.opt('us',${!draft.us})">Move the plant to the US</button></div></div>`);
   if (stance !== "ARC" && stance !== "DIS" && !st.corp && !st.ally) {
     const others = S.teams.filter((t) => t.id !== me().id);
-    opts.push(`<div class="tgt"><b>Alliance offers you would accept</b><div class="small">${esc(me().notes.alliance)}</div><div class="chips">${others.map((t) => `<button type="button" class="chip${draft.allies.includes(t.id) ? " on" : ""}" onclick="act.opt('allies','${t.id}')">${esc(t.name)}</button>`).join("")}</div></div>`);
+    opts.push(`<div class="tgt"><b>Accept an offer from</b><div class="small">${esc(me().notes.alliance)}</div><div class="chips">${others.map((t) => `<button type="button" class="chip${draft.allies.includes(t.id) ? " on" : ""}" onclick="act.opt('allies','${t.id}')">${esc(t.companyName)} (${esc(t.name)})</button>`).join("")}</div></div>`);
   }
   return parts || opts.length ? `<div class="sec">${parts}${opts.join("")}</div>` : "";
 }
@@ -525,6 +550,7 @@ function lockView() {
     const te = teamEst(), lt = local.team && local.team.round === S.room.round ? local.team : null;
     const v = lt && typeof lt.value === "number" ? lt.value : te ? te.value : null, facts = lt ? lt.facts : te ? te.facts : [];
     lead = `<div class="est"><label for="test" class="cap">The team estimate</label><div class="small muted">${FOR_DEBRIEF}</div><div class="small">Chance our need lands by 2037</div>
+      ${testedLines().map((x) => `<div class="slip">From your Test. ${x}</div>`).join("")}
       <div style="display:flex;align-items:center;gap:12px"><input id="test" type="range" min="0" max="100" step="5" value="${v == null ? 50 : v}" oninput="$('#testv').textContent=this.value+'%'" onchange="act.teamEstimate(Number(this.value))">
       <span class="val" id="testv">${v == null ? "—" : v + "%"}</span></div>
       <div class="small ${te ? "ok" : "err"}">${te ? "Sent." : `Missing: move the slider, or send ${v == null ? 50 : v}%.`}</div>
@@ -582,6 +608,36 @@ function pauseView() {
     ${me().nextLead ? `<div>Next lead: <b>${esc(seatName(me().nextLead))}</b></div>` : ""}<div class="small muted">Nothing to type or send.</div></div></div>`;
 }
 
+// The company's position: cash by round, debts and their terms, cuts, and the gap to success.
+function companyView() {
+  const f = me().finance;
+  if (!f) return "";
+  const line = (l, v, strong) => `<div class="rl${strong ? " strong" : ""}"><span>${esc(l)}</span><span>${v}</span></div>`;
+  const cell = (x) => (x ? signed(x) : "0"), bal = (x) => (x < 0 ? signed(x) : tok(x)), done = S.room.phase === "done";
+  const other = f.years.filter((y) => y.other).map((y) => `${y.year}: ${signed(y.other)}`);
+  const mark = { met: "Met so far. ", open: "Not met yet. ", broken: "" };
+  return complements() + `
+    <div class="sec"><div class="cap">${done ? "Your result" : "If 2040 came now"}</div><div class="card recap" id="stand">
+      ${line(done ? "Your tokens in 2040" : "Tokens now", tok(f.tokens), true)}
+      ${f.pending ? line("Grant on its way", signed(f.pending)) : ""}
+      ${f.owed ? line(done ? "Repaid to investors" : "Owed to investors", signed(-f.owed)) : ""}
+      ${f.strand ? line("Old units still open", signed(-f.strand)) : ""}
+      ${line("What you started with", signed(-f.start))}
+      ${line("Value created", f.value ? signed(f.value) : "0", true)}
+      <div class="small muted">${done ? "" : f.short ? `Success needs a value of at least ${f.target}, so ${tok(f.short)} more, and a payout from at least one need. ` : `Your value is high enough for success. You also need a payout from at least one need. `}${f.served.length ? `${done ? "Paid for" : "Paid so far for"}: ${esc(f.served.join(", "))}.` : done ? "No need paid you." : "No need has paid you yet."}</div></div></div>
+    <div class="sec"><div class="cap">What you owe, and on what terms</div><div class="card recap" id="debts">
+      ${f.debts.length ? f.debts.map((d) => `<div class="ra"><div class="rl"><b>${esc(d.name)}, ${d.year}</b><span>+${tok(d.amount)}, owe ${tok(d.owed)}</span></div>${d.pending ? '<div class="small">Not received yet.</div>' : ""}${d.terms.map((t) => `<div class="term ${t.state || ""}">${t.state ? mark[t.state] : ""}${esc(t.text)}</div>`).join("")}</div>`).join("") + line("Owed in 2040", tok(f.owed), true) : `<div class="small">${me().kind === "spin" ? "You have raised no money." : "Incumbents don't raise money, so you owe investors nothing."}</div>`}</div></div>
+    <div class="sec"><div class="cap">What you keep of each payout</div><div class="card recap" id="keep">
+      ${f.cuts.map((c) => line(c.label, "−" + c.cut)).join("")}${line("You keep", f.keep, true)}</div></div>
+    ${f.upkeep.length ? `<div class="sec"><div class="cap">Coming in ${f.upkeepYear}, if nothing changes</div><div class="card recap" id="upkeep">${f.upkeep.map((u) => line(u.label, signed(u.tokens))).join("")}</div></div>` : ""}
+    <div class="sec"><div class="cap">Your tokens, round by round</div><div class="card" id="years">
+      ${f.years.length ? `<table class="yrs"><thead><tr><th scope="col">Year</th><th scope="col">Start</th><th scope="col">Investors</th><th scope="col">Earned</th><th scope="col">Invested</th><th scope="col">Costs</th><th scope="col">End</th></tr></thead><tbody>
+      ${f.years.map((y) => `<tr><td>${y.year}</td><td>${bal(y.start)}</td><td>${cell(y.investors)}</td><td>${cell(y.earned)}</td><td>${cell(y.invested)}</td><td>${cell(y.costs)}</td><td>${bal(y.end)}</td></tr>`).join("")}</tbody></table>
+      ${other.length ? `<div class="small muted">Also counted: event offers and corrections, ${other.join(", ")}.</div>` : ""}` : '<div class="small">Your first round will show here once it is over.</div>'}</div></div>`;
+}
+
+const tabsView = () => `<div class="tabs" role="tablist">${[["round", S.room.phase === "done" ? "Result" : "This round"], ["company", "Company"]].map(([k, l]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${tab === k}" onclick="showTab('${k}')">${l}</button>`).join("")}</div>`;
+
 function movesView() {
   if (!S.moves.length) return "";
   return `<div class="sec"><div class="cap">On the wall${S.movesYear && S.movesYear !== year() ? " in " + S.movesYear : " this round"}</div>
@@ -604,7 +660,12 @@ function render() {
   else {
     if (ph === "plan" && isLead()) syncDraft();
     else if (ph !== "plan") draft = null;
-    body = header(lockLeft) + (ph === "done" ? finalView() : "") + complements();
+    const at = S.room.round + ph;
+    if (tabAt !== at) { tabAt = at; tab = "round"; }
+    body = header(lockLeft) + tabsView();
+    if (tab === "company") body += companyView();
+    else {
+    body += (ph === "done" ? finalView() : "") + complements();
     if (S.event && ph !== "done") body += `<div class="sec"><div class="card small" style="background:var(--warn-soft);color:var(--warn-ink)"><b>${esc(S.event.title)}.</b> ${esc(S.event.text)}</div></div>`;
     if (ph === "plan") {
       body += howView() + memos() + estimate();
@@ -614,6 +675,7 @@ function render() {
     else if (ph === "done") body += `<div class="sec"><div class="card">The debrief follows.</div></div>` + recapView(true);
     if (ph !== "resolved" && ph !== "done") body += recapView(true);
     body += movesView();
+    }
   }
   app.innerHTML = body + (err ? `<div class="sec"><p class="err">${esc(err)}</p></div>` : "") +
     `<div class="foot"><button onclick="act.changeSeat()">Change seat</button><button onclick="signOut('')">Leave</button></div><div class="stamp">Build ${BUILD}</div>`;

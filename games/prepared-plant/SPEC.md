@@ -19,7 +19,7 @@ Designs: https://claude.ai/artifact/CAZ6ZrJbPjkg7huDLGbgZf (team screen, facilit
 
 **Team screen (phone, one per player).**
 - Join with room code + team code; pick a seat (Technology, Operations, Market and policy, Finance; 3-player teams merge Finance into Market).
-- Shows: company, pathway (sealed to other teams), stance, tokens, the four complements and plant state, private slips (Test, Scout).
+- Shows: company, pathway (sealed to other teams), stance, tokens, the four complements and plant state, private slips (Test, Scout). A Test slip gives the odds with the lean for each round left. A second tab, Company, shows the money: cash by round, what is owed and on what terms, cuts, and the gap to success.
 - Shows the seat's private memo for the round. The memo disappears when the round locks.
 - Before acting, each seat enters a private estimate: "chance our need lands by 2037" (0–100).
 - Only the seat holder can table its cards. The lead (rotates each round) assembles three actions, sets targets (complement, bid amount, money source, plant state) and sends. Disabled cards show the reason.

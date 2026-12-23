@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>After the game</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="after.css"></head><body><main id="app" aria-live="polite"><p>Loading…</p></main>
+<script>const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/after-game";</script>
+<script src="after.js"></script>
+<script>
+// The session code sits after the # of the link, which a browser never sends to a server.
+const store = { get(k) { try { return localStorage.getItem("after." + k) || ""; } catch { return ""; } }, set(k, v) { try { v ? localStorage.setItem("after." + k, v) : localStorage.removeItem("after." + k); } catch { /* private mode */ } } };
+const clean = (s) => (s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const newCode = () => { const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let c = ""; while (c.length < 8) { const [b] = crypto.getRandomValues(new Uint8Array(1)); if (b < 248) c += A[b % 31]; } return c; };
+const pretty = (c) => c.slice(0, 4) + " " + c.slice(4);
+const app = $("#app");
+let code = clean(location.hash.slice(1)), person = code && store.get(code), F = null;
+const heads = () => ({ "x-code": code, "x-person": person });
+
+function askCode(message = "") {
+  app.innerHTML = `<h1>After the game</h1><p>Enter the code your facilitator shows.</p><form><label for="c">Code</label><input id="c" class="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code)}"><p id="err" class="err" role="alert">${esc(message)}</p><div class="row"><button>Open the form</button></div></form>`;
+  $("form").onsubmit = (e) => { e.preventDefault(); code = clean($("#c").value); if (!code) return; person = store.get(code); history.replaceState(null, "", "#" + code); load(); };
+}
+async function load() {
+  if (!code) return askCode();
+  try { F = await api(heads(), "GET", "/api/form"); } catch (e) {
+    if (e.status === 401) return askCode(e.message);
+    app.innerHTML = `<h1>After the game</h1><p class="err" role="alert">${esc(e.message)}</p><div class="row"><button id="again">Try again</button></div>`;
+    $("#again").onclick = load;
+    return;
+  }
+  F.asking === "later" ? later() : sameDay();
+}
+const small = () => `<p class="soft">Answering is optional. We don't ask who you are, so please leave out names of people and companies. The facilitators' page shows an answer once at least ${F.few} people have answered that question. We delete everything by ${day(F.delete_by)}.</p>`;
+const forget = () => F.mine ? `<button type="button" class="bad" id="forget">Delete my answers</button>` : "";
+function wireForget() {
+  const b = $("#forget");
+  if (b) b.onclick = () => confirm("Delete everything you wrote here?") && run(b, async () => { await api(heads(), "POST", "/api/forget", {}); store.set(code, ""); person = ""; app.innerHTML = `<h1>Deleted</h1><p>Your answers are gone.</p>`; });
+}
+async function save(button, body) {
+  await run(button, async () => {
+    // made and kept before sending, so that sending twice can't count twice
+    if (!person) { person = newCode(); store.set(code, person); }
+    await api(heads(), "POST", "/api/answer", { asking: F.asking, ...body });
+    F.asking === "later" ? app.innerHTML = `<h1>Thank you</h1><p>Your answer is saved. You can change or delete it here until ${day(F.delete_by)}.</p><div class="row"><button class="plain" id="back">See my answer</button></div>` : done();
+    scrollTo(0, 0);
+  });
+}
+function sameDay() {
+  const m = F.mine?.same_day || [];
+  app.innerHTML = `<h1>${esc(F.title)}</h1><p>${F.same_day.length === 1 ? "One question" : F.same_day.length === 2 ? "Two questions" : "Three questions"} before you go. Answer the ones you want.</p><form>${F.same_day.map((q, i) => `<label for="q${i}">${esc(q)}</label><textarea id="q${i}" maxlength="${F.max}">${esc(m[i])}</textarea>`).join("")}<p id="err" class="err" role="alert"></p><div class="row"><button>${F.mine ? "Save changes" : "Send"}</button>${forget()}</div></form><div style="height:18px"></div>${small()}`;
+  $("form").onsubmit = (e) => { e.preventDefault(); save($("form button"), { same_day: F.same_day.map((_, i) => $("#q" + i).value) }); };
+  wireForget();
+}
+function done() {
+  app.innerHTML = `<h1>Thank you</h1><p>On ${day(F.later_on)} we'll ask one more question: did you do what you wrote?</p><div class="card"><p>Your personal code</p><p class="big" id="mine">${pretty(person)}</p><p class="soft">Take a screenshot. On another phone, this code brings back what you wrote and lets you change or delete it. We can't look it up for you.</p></div><div class="row"><button class="plain" id="back">Change my answers</button></div>`;
+}
+function later() {
+  const m = F.mine || {}, wrote = (m.same_day || []).map((t, i) => t ? `<h3>${esc(F.same_day[i])}</h3><blockquote>${esc(t)}</blockquote>` : "").join("");
+  app.innerHTML = `<h1>${esc(F.title)}, some weeks later</h1>${wrote ? `<div class="card"><p class="soft">What you wrote on the day</p>${wrote}</div>` : `<div class="card"><label for="p" style="margin-top:0">Your personal code, if you kept it</label><input id="p" class="code" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false"><p class="soft" style="margin:8px 0 0">It brings back what you wrote on the day. You can also answer without it.</p><div class="row"><button type="button" class="plain" id="bring">Show what I wrote</button></div><p id="perr" class="err" role="alert"></p></div>`}<form><fieldset><legend>Did you do what you planned?</legend>${DID.map(([k, t]) => `<label class="pick"><input type="radio" name="did" value="${k}" ${m.did === k ? "checked" : ""}>${t}</label>`).join("")}</fieldset><label for="h">${esc(F.later)}</label><textarea id="h" maxlength="${F.max}">${esc(m.later)}</textarea><p id="err" class="err" role="alert"></p><div class="row"><button>${m.did ? "Save changes" : "Send"}</button>${forget()}</div></form><div style="height:18px"></div>${small()}`;
+  $("form").onsubmit = (e) => {
+    e.preventDefault();
+    const did = $("[name=did]:checked");
+    if (!did) return void ($("#err").textContent = "Choose one of the four answers.");
+    save($("form button"), { did: did.value, later: $("#h").value });
+  };
+  wireForget();
+  const b = $("#bring");
+  if (b) b.onclick = async () => {
+    const typed = clean($("#p").value), say = (t) => $("#perr").textContent = t;
+    if (typed.length !== 8) return say("The code has eight letters and digits.");
+    b.disabled = true;
+    try {
+      const got = await api({ "x-code": code, "x-person": typed }, "GET", "/api/form");
+      if (!got.mine) return say("Nothing was saved with that code. Check it, or answer without it.");
+      person = typed; store.set(code, typed); F = got; load();
+    } catch (e) { say(e.message); } finally { b.disabled = false; }
+  };
+}
+addEventListener("hashchange", () => { const c = clean(location.hash.slice(1)); if (c !== code) { code = c; person = c && store.get(c); load(); } });
+document.addEventListener("click", (e) => { if (e.target.id === "back") load(); });
+load();
+</script></body></html>

@@ -6,6 +6,7 @@
 // come out the same.
 
 import { teamRecap, wallRecap } from "./recap.ts";
+import { companyOf, raiseTerms } from "./company.ts";
 import { finalOf, wallFinal } from "./story.ts";
 import { allianceNote, allyNote, bidNote, leanNote, leanSize, pathwayNote, plantNotes, stanceNote } from "./explain.ts";
 import { type Action, eventOddsMod, type Key, type Policy, type RoundCtx, type Rules, STEPS, type Team, World } from "./engine.ts";
@@ -530,7 +531,8 @@ export function wallView(rules: Rules, b: Bundle) {
   };
 }
 
-export type Target = { id: string; label: string; cost?: number; gain?: number };
+// detail: what this choice does, shown once it is picked
+export type Target = { id: string; label: string; cost?: number; gain?: number; detail?: string };
 export type HandCard = {
   id: string; // Retire and Raise are both the engine's Position
   card: string;
@@ -552,6 +554,9 @@ const costLabel = (xs: number[]) => {
   return `${u[0]}–${u[u.length - 1]}`;
 };
 
+const companyName = (t: TeamRow) => COMPANY_NAMES[t.company] ?? t.company;
+export const teamLabel = (t: TeamRow) => `${companyName(t)} (${t.name})`;
+
 // The team's hand at the start of the round: every card, what it costs, and
 // why it cannot be played now. The engine still decides at resolution; this
 // is what the screen shows before the lead sends.
@@ -568,7 +573,11 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
   const missing = BOARD.filter((k) => t.comp[k as Key] === null);
   add({
     id: "Build", card: "Build", label: "Build", cost: costLabel(builds.map((x) => x.cost!)), pick: "complement", targets: builds,
-    note: builds.map((x) => `${x.label}: ${x.cost}`).join(" · ") || "Nothing left to build",
+    note: [
+      builds.length ? `One a round. Still to build: ${builds.map((x) => `${x.label.toLowerCase()} ${x.cost}`).join(", ")}.` : "",
+      missing.length > builds.length ? `${stance} can't build ${andList(missing.filter((k) => !builds.some((x) => x.id === k)).map((k) => COMP_NAMES[k].toLowerCase()))}.` : "",
+      missing.length < BOARD.length ? `You have ${andList(BOARD.filter((k) => !missing.includes(k)).map((k) => COMP_NAMES[k].toLowerCase()))}.` : "",
+    ].filter(Boolean).join(" "),
     off: !missing.length ? "You hold all four complements" : !builds.length ? `${stance} does not build what is missing` : builds.every((x) => poor(x.cost!)) ? "Not enough tokens" : null,
   });
 
@@ -603,19 +612,26 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
 
   const allyBoard: Target[] = BOARD.filter((k) => t.comp[k as Key] === null && w.legal(t, ["Ally", k])).map((k) => ({ id: k, label: `${COMP_NAMES[k]} · board partner`, cost: P.ally_board_cost }));
   const allyTeam: Target[] = w.legal(t, ["Ally", 0]) && !t.corp && t.ally === null
-    ? w.teams.filter((o) => o.i !== i && !o.failed && o.ally === null && !o.corp).map((o) => ({ id: teams[o.i].id, label: teams[o.i].name, cost: 0 }))
+    ? w.teams.filter((o) => o.i !== i && !o.failed && o.ally === null && !o.corp).map((o) => ({ id: teams[o.i].id, label: teamLabel(teams[o.i]), cost: 0, detail: `This sends ${companyName(teams[o.i])} an offer. It works only if they mark you under "Accept an offer from" this round, so agree on it in the room first.` }))
     : [];
   add({
     id: "Ally", card: "Ally", label: "Ally", cost: costLabel([...allyBoard, ...allyTeam].map((x) => x.cost!)), pick: "ally", targets: [...allyBoard, ...allyTeam],
-    note: t.ally !== null ? `Allied with ${teams[t.ally].name}` : allyNote(rules, t),
+    note: t.ally !== null ? `Allied with ${teamLabel(teams[t.ally])}` : allyNote(rules, t),
     off: t.stance === "ARC" || t.stance === "DIS" ? `Not open to ${stance}` : ![...allyBoard, ...allyTeam].length ? "Nothing to ally for" : null,
   });
 
   const mk: Target[] = Object.keys(rules.needs).filter((n) => !w.holders.includes(n) && !(n in w.landed))
-    .map((n) => ({ id: n, label: `${NEED_SHORT[n]} · ${(co.mm_one ?? []).includes(n) || t.mm_start[n] === r - 1 ? "creates it now" : "round 1 of 2"} · pool ${num(rules.needs[n].D)} to ${num(rules.needs[n].D * (1 + P.mm_pool_growth))}`, cost: P.mm_cost }));
+    .sort((a, b) => Number(t.needs.includes(b)) - Number(t.needs.includes(a)))
+    .map((n) => {
+      const mine = t.needs.includes(n), name = NEED_SHORT[n].toLowerCase(), now = (co.mm_one ?? []).includes(n) || t.mm_start[n] === r - 1;
+      const pay = now ? `Pay ${P.mm_cost} and the market is made this round.` : r < 3 ? `Pay ${P.mm_cost} now and ${P.mm_cost} again next round.` : `This takes two rounds and none is left after this one: the ${P.mm_cost} would be lost.`;
+      const grows = !now && r === 3 ? "" : ` The ${name} prize then grows from ${num(rules.needs[n].D)} to ${num(rules.needs[n].D * (1 + P.mm_pool_growth))} for every team that serves it.`;
+      const who = mine ? (grows ? " You serve it, so you also get its contract, unless you already hold one." : "") : ` You don't serve ${name}, so you can't be paid for it.`;
+      return { id: n, label: `${NEED_SHORT[n]} · ${mine ? "you serve it" : "you don't serve it"}`, cost: P.mm_cost, detail: pay + grows + who };
+    });
   add({
     id: "Market", card: "Market", label: "Make the market", cost: String(P.mm_cost), pick: "need", targets: mk,
-    note: "Two rounds in a row by the same team make a market. Its pool grows for every team that serves it. The maker holds the contract, but only if its pathway serves that need",
+    note: "Create a buyer for a need. It takes two rounds in a row, and the prize grows for every team that serves the need",
     off: !mk.length ? "Every need has a holder" : poor(P.mm_cost) ? "Not enough tokens" : null,
   });
 
@@ -636,10 +652,11 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
     off: t.kind !== "inc" ? "Incumbents only" : t.legacy < 1 ? "No legacy unit left" : poor(retireCost) ? "Not enough tokens" : null,
   });
   const ev = w.deck[r - 1];
-  const raise: Target[] = SOURCES.map((s) => ({ id: s, label: SOURCE_NAMES[s], gain: P.raise_amt[s] + (s === "grant" && ev === "window" ? P.funding_window_bonus : 0) }));
+  const raise: Target[] = SOURCES.map((s) => ({ id: s, label: SOURCE_NAMES[s], gain: P.raise_amt[s] + (s === "grant" && ev === "window" ? P.funding_window_bonus : 0) }))
+    .map((x) => ({ ...x, detail: `You owe ${num(x.gain * P.raise_charge[x.id])} in 2040. ${x.id === "vc" && r > 2 ? "The plant check at the end of 2033 has passed." : raiseTerms(rules, x.id)}` }));
   add({
     id: "Raise", card: "Position", label: "Raise", cost: "Free", pick: "source", targets: t.kind === "spin" ? raise : [],
-    note: t.kind === "spin" ? raise.map((x) => `${x.label} +${x.gain}`).join(" · ") + ". A grant pays a round later" : "Spin-outs only",
+    note: t.kind === "spin" ? `Money now, owed back in 2040. One raise a round, and you can raise again next round.${t.charge ? ` You already owe ${num(t.charge)}.` : ""}` : "Spin-outs only",
     off: t.kind !== "spin" ? "Spin-outs only" : null,
   });
 
@@ -650,6 +667,21 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
     off: t.pivoted ? "Once per game: already used" : t.found ? "Not after foundation money" : !piv.length ? "No other pathway" : poor(P.pivot_cost) ? "Not enough tokens" : null,
   });
   return out;
+}
+
+// After a Test: the odds of each need in the rounds still to come, before and
+// after its lean. The event of the round on the table is counted; a later one is
+// not known yet, and the phone says so.
+export function testedOdds(rules: Rules, w: World, needs: string[], pr: Progress) {
+  const from = pr.applied > STEPS.indexOf("shocks") ? pr.round + 1 : pr.round;
+  return needs.filter((n) => !(n in w.landed)).map((n) => ({
+    need: n,
+    rounds: [1, 2, 3].filter((r) => r >= from).map((r) => {
+      const open = rules.needs[n].odds[r - 1] + (r === pr.round ? eventOddsMod(w.deck[r - 1])[n] ?? 0 : 0);
+      const cap = (x: number) => Math.max(0, Math.min(6, x));
+      return { year: YEARS[r - 1], open: cap(open), real: cap(open + w.band[n]) };
+    }),
+  })).filter((x) => x.rounds.length);
 }
 
 // One team's view: the wall, plus its own private state. Slips (Test, Scout)
@@ -710,8 +742,10 @@ export function teamView(rules: Rules, b: Bundle, teamId: string, seat: string |
           log: t.log,
         }
         : null,
+      finance: w && t ? companyOf(rules, w, i, pr) : null,
       slips: ts
         ? {
+          odds: ts.band_known && w && !pr.reckoned ? testedOdds(rules, w, ts.needs, pr) : null,
           test: ts.band_known ? Object.fromEntries(ts.needs.map((n) => [n, ws!.band[n] > 0 ? "early" : ws!.band[n] < 0 ? "late" : "none"])) : null,
           scout: ts.known.map((j) => {
             const o = ws!.teams[j];

@@ -1,10 +1,10 @@
 # The Prepared Plant · honest gate
 
-Reference engine, rules in `reference/rules.py`. 280 s, full run. Every contrast holds the seed, the rival teams and the other genes equal.
+Reference engine, rules in `reference/rules.py`. 371 s, full run. Every contrast holds the seed, the rival teams and the other genes equal.
 
 The claims are inferred from the engine's mechanics and the Halvoy memos; the repo holds no design brief that states them. Confirm or rewrite each before trusting the gate.
 
-Rules in force: `band=2`, `late_share=0.35`, `carry_idle=2`, `carry_warm=1`, `ready_cost=1`, `success_T=1`.
+Tables: 6. Rules in force: `band=2`, `late_share=0.35`, `carry_idle=2`, `carry_warm=1`, `ready_cost=1`, `success_T=1`.
 
 | Gate | Claim | Rule | Result |
 |---|---|---|---|
@@ -23,10 +23,10 @@ A heuristic player succeeds more often than a random legal player in the same se
 
 | Play | Success |
 |---|---|
-| heuristic | 28.5% |
-| random legal | 3.3% |
+| heuristic | 29.0% |
+| random legal | 3.4% |
 
-Success gap: +25.2 pp [+24.6 pp, +25.9 pp]. Value gap: +5.69 [+5.58, +5.79] tokens. n = 20000 paired games.
+Success gap: +25.6 pp [+25.0 pp, +26.3 pp]. Value gap: +5.86 [+5.74, +5.97] tokens. n = 20000 paired games.
 
 ## G2 · Information is worth an action · PASS
 
@@ -34,10 +34,10 @@ Same genes, Test on beats Test off.
 
 | Play | Success |
 |---|---|
-| test on | 31.5% |
-| test off | 25.5% |
+| test on | 32.0% |
+| test off | 26.1% |
 
-Success gap: +6.0 pp [+5.4 pp, +6.6 pp]. Value gap: +1.42 [+1.34, +1.51] tokens. n = 20000 paired games.
+Success gap: +6.0 pp [+5.4 pp, +6.6 pp]. Value gap: +1.36 [+1.27, +1.45] tokens. n = 20000 paired games.
 
 ## G3 · Ready on signal beats hoarding · PASS
 
@@ -45,10 +45,10 @@ Keep capacity earning, test, warm it when the band says the need is near.
 
 | Play | Success | Informed minus this | Value gap |
 |---|---|---|---|
-| informed | 32.5% | | |
-| hoard | 21.6% | +10.8 pp [+10.2 pp, +11.5 pp] | +3.32 [+3.22, +3.41] |
-| dayjob | 31.0% | +1.4 pp [+0.9 pp, +2.0 pp] | +0.29 [+0.21, +0.36] |
-| warm | 26.3% | +6.2 pp [+5.5 pp, +6.8 pp] | +1.14 [+1.06, +1.22] |
+| informed | 33.0% | | |
+| hoard | 22.0% | +10.9 pp [+10.2 pp, +11.6 pp] | +3.30 [+3.20, +3.40] |
+| dayjob | 31.4% | +1.6 pp [+1.0 pp, +2.1 pp] | +0.31 [+0.24, +0.39] |
+| warm | 26.8% | +6.2 pp [+5.6 pp, +6.8 pp] | +1.09 [+1.01, +1.17] |
 
 n = 20000 paired games per row.
 
@@ -58,9 +58,9 @@ Test first and let the band set timing and readiness, against committing to a wa
 
 | Play | Success | Informed minus this | Value gap |
 |---|---|---|---|
-| informed | 32.5% | | |
-| blind early | 28.1% | +4.4 pp [+3.7 pp, +5.0 pp] | +1.03 [+0.94, +1.12] |
-| blind late | 27.4% | +5.1 pp [+4.5 pp, +5.7 pp] | +0.58 [+0.49, +0.66] |
+| informed | 33.0% | | |
+| blind early | 28.6% | +4.3 pp [+3.7 pp, +5.0 pp] | +0.96 [+0.86, +1.05] |
+| blind late | 27.6% | +5.3 pp [+4.7 pp, +6.0 pp] | +0.59 [+0.51, +0.68] |
 
 n = 20000 paired games per row.
 
@@ -70,10 +70,10 @@ A team that makes the market lifts the other teams' value; its own return is the
 
 | Play | Success |
 |---|---|
-| maker, market on | 35.7% |
-| maker, market off | 24.9% |
+| maker, market on | 36.0% |
+| maker, market off | 25.5% |
 
-Success gap: +10.9 pp [+10.4 pp, +11.4 pp]. others' mean value gap: +0.04 [+0.03, +0.05] tokens. n = 20000 paired games.
+Success gap: +10.5 pp [+10.0 pp, +11.0 pp]. others' mean value gap: +0.04 [+0.03, +0.06] tokens. n = 20000 paired games.
 
 ## G6 · No one recipe wins every seat · PASS
 
@@ -81,14 +81,14 @@ No archetype beats the field in every company; the idle hoarder beats it in none
 
 | Company | field | Always ally | Idle hoarder | Milker | Plan and execute | Pre-empter |
 |---|---|---|---|---|---|---|
-| Halvoy | 36.6% | 35.4% | 5.5% | 18.3% | 40.6% | 50.0% |
+| Halvoy | 37.5% | 36.1% | 9.3% | 24.9% | 42.1% | 53.8% |
 | Kaldvik | 17.3% | 0.0% | 7.0% | 15.8% | 17.4% | 20.2% |
 | Aldersund | 31.1% | 33.3% | 17.2% | 17.2% | 50.2% | 37.6% |
-| Fjordmark | 31.9% | 5.9% | 4.2% | 7.8% | 10.5% | 17.9% |
-| Nodula | 25.2% | 58.2% | 4.6% | n/a | 51.6% | 19.8% |
-| Grundstof | 20.5% | 68.7% | 14.4% | n/a | 2.1% | 30.2% |
-| Methanor | 27.9% | 50.6% | 7.3% | n/a | 33.5% | 23.7% |
-| Switchyard | 20.3% | 6.5% | 3.5% | n/a | 46.5% | 23.7% |
+| Fjordmark | 32.8% | 5.9% | 4.2% | 7.8% | 10.5% | 17.9% |
+| Nodula | 26.6% | 59.7% | 11.6% | n/a | 52.6% | 26.9% |
+| Grundstof | 20.4% | 68.7% | 14.4% | n/a | 2.1% | 30.2% |
+| Methanor | 27.8% | 50.6% | 7.3% | n/a | 33.5% | 23.7% |
+| Switchyard | 20.2% | 6.5% | 3.5% | n/a | 46.5% | 23.7% |
 
 Above the field in every company: none. Idle hoarder above the field in: none. n = 4000 per cell.
 
@@ -98,14 +98,14 @@ The best play found for each company gives it a fair chance; no company is a gif
 
 | Company | Field | Best found | Best genes (stance, path, S/A/C modes, test, warm, scale state) |
 |---|---|---|---|
-| Halvoy | 36.0% | 86.9% | VCH, P3, build/ally/ally, test True, warm False, dayjob |
+| Halvoy | 37.0% | 87.0% | VCH, P3, build/ally/ally, test True, warm False, dayjob |
 | Kaldvik | 16.3% | 57.5% | VCH, P7, build/ally/build, test True, warm False, idle |
 | Aldersund | 30.4% | 90.6% | VCH, P4, build/build/build, test False, warm False, dayjob |
-| Fjordmark | 32.4% | 78.9% | ARC, P1, build/build/build, test False, warm False, dayjob |
-| Nodula | 24.9% | 75.1% | VCH, P3, build/ally/build, test False, warm False, dayjob |
+| Fjordmark | 33.4% | 78.9% | IP, P2, rent/ally/rent, test False, warm False, idle |
+| Nodula | 26.4% | 76.8% | VCH, P3, build/ally/build, test False, warm False, dayjob |
 | Grundstof | 20.1% | 82.5% | IP, P9, ally/build/ally, test False, warm False, dayjob |
 | Methanor | 28.0% | 78.3% | VCH, P1, build/ally/build, test False, warm False, dayjob |
-| Switchyard | 20.1% | 76.3% | VCH, P9, build/build/ally, test True, warm True, dayjob |
+| Switchyard | 20.0% | 76.3% | VCH, P9, build/build/ally, test True, warm True, dayjob |
 
 ## G8 · Luck leaves the debrief something to say · FAIL
 
@@ -113,12 +113,12 @@ Decision quality and outcome disagree often enough to discuss, not so often that
 
 | Quadrant | Share of teams |
 |---|---|
-| earned (odds high, won) | 11.7% |
-| unlucky (high, lost) | 6.2% |
-| lucky (low, won) | 14.8% |
-| expected (low, lost) | 67.4% |
+| earned (odds high, won) | 12.0% |
+| unlucky (high, lost) | 6.6% |
+| lucky (low, won) | 14.9% |
+| expected (low, lost) | 66.6% |
 
-Lucky plus unlucky: 21.0%. Odds before the dice, min / median / max: 0.00 / 0.20 / 0.99. n = 3000 teams.
+Lucky plus unlucky: 21.4%. Odds before the dice, min / median / max: 0.00 / 0.21 / 0.99. n = 3000 teams.
 
 ## From v0.1 to v0.2
 
@@ -143,3 +143,17 @@ What changed, and why each change is in the game's own terms:
 What the search tried and dropped: a warm-up lead time ("cannot switch overnight"), a carrying cost on a board partner's warm plant, and a Day-1 pilot. None helped the lesson; each made the informed player worse or changed nothing. The search also corrected its own judge twice: the informed player first idled its plant on an early band, then warmed by a fixed round; it now warms only in a round when its need's known odds reach 2 in 6. A gate is only as good as the players it uses.
 
 Still open: G7 is one company 0.6 points over a bound set by this gate's author; G8 needs more teams with high odds, which larger pools or a lower success threshold would give, at the cost of the information margin over the day job (1.4 pp, the thinnest number in the table). v0.1's full report is in git history.
+
+## Nitrogen's odds, 23 December 2026
+
+Nitrogen goes from 1, 2, 2 to 1, 2, 3 in 6. A late lean takes 2 off every round, so at 1, 2, 2 a late nitrogen could not land by 2037 unless an event added to its odds, and Halvoy and Nodula serve nothing else on the pathway they are offered.
+
+| | 1, 2, 2 | 1, 2, 3 | 1, 3, 3 |
+|---|---|---|---|
+| ELPIS rooms where nitrogen cannot land by 2037 | 38.0% | 0.0% | 0.0% |
+| Lands by 2037 | 49.0% | 58.9% | 66.0% |
+| Lands by 2037 when it leans late | 3.9% | 20.7% | 33.9% |
+| Four characters, all 24 seatings, lowest and highest | 40% to 73% | 40% to 74% | 35% to 70% |
+| Test on minus test off, four tables | +7.1 pp | +7.1 pp | +7.5 pp |
+
+6,000 ELPIS rooms of novice tables per column. No gate changes its result, at four tables or six. G7 and G8 fail as before, for the same companies and the same quadrant. The section "From v0.1 to v0.2" above keeps the numbers of its day.

@@ -1,6 +1,6 @@
 # Editor access: setup
 
-`editor.html` no longer carries the Supabase service-role key, the Mistral key or the placeholder passwords. Editors sign in with an emailed link; the database decides what they may do (`migrations/20261230120000_editor_access.sql`); the AI Composer calls Mistral through the `compose` edge function, which holds the key.
+`editor.html` no longer carries the Supabase service-role key, the Mistral key or the placeholder passwords. Editors sign in with an emailed link; the database decides what they may do (`migrations/20261231120000_editor_access.sql`); the AI Composer calls Mistral through the `compose` edge function, which holds the key.
 
 Do steps 1 to 7 **in this order**; step 8 can go ahead of steps 2 to 7. The old editor keeps working until step 6, because the service-role key ignores the new rules, unless step 8 switches that key off first. **Merging does not end the leak:** both keys stay in this public repository's history until steps 1 and 8 retire them.
 
@@ -12,7 +12,7 @@ Do steps 1 to 7 **in this order**; step 8 can go ahead of steps 2 to 7. The old 
    from pg_policies where tablename in ('posts', 'objects') order by 1, 2, 3;
    ```
    The migration replaces every policy on `posts`, but only adds to `storage.objects`. If a policy there lets `anon` or `public` insert, update or delete in `media`, drop it.
-3. **Apply the migration.** Paste `migrations/20261230120000_editor_access.sql` into the SQL editor and run it. Do not use `supabase db push` here: it would also run any other migration it believes is pending. It is safe to run twice.
+3. **Apply the migration.** Paste `migrations/20261231120000_editor_access.sql` into the SQL editor and run it. Do not use `supabase db push` here: it would also run any other migration it believes is pending. It is safe to run twice.
    *Breaks:* nothing. Anyone reads published posts, and scheduled posts once their time has passed; only editors read or write the rest.
 4. **Name the editors and set up sign-in.**
    ```sql

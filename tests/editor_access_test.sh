@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs supabase/migrations/20261230120000_editor_access.sql against a throwaway local
+# Runs supabase/migrations/20261231120000_editor_access.sql against a throwaway local
 # Postgres that mimics Supabase's roles, auth.jwt() and storage.objects, then
 # checks who may read and write posts and media. Needs PostgreSQL 15+ binaries.
 #
@@ -36,8 +36,8 @@ create policy "public reads scheduled posts once due" on public.posts for select
 insert into public.posts (title, status, author) values ('Live post', 'published', 'stephane'), ('A draft', 'draft', 'hanne');
 SQL
 
-$PSQL -f "$ROOT/supabase/migrations/20261230120000_editor_access.sql"
-$PSQL -f "$ROOT/supabase/migrations/20261230120000_editor_access.sql"   # twice: must be idempotent
+$PSQL -f "$ROOT/supabase/migrations/20261231120000_editor_access.sql"
+$PSQL -f "$ROOT/supabase/migrations/20261231120000_editor_access.sql"   # twice: must be idempotent
 $PSQL -c "insert into public.editors values ('stephane@example.com','stephane'), ('hanne@example.com','hanne')"
 
 fail=0

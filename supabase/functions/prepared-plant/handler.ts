@@ -75,7 +75,7 @@ import { CHANCE_RUNS, commentary } from "./commentary.ts";
 export const RULES = RULES_JSON as unknown as Rules;
 
 // Shown by /api/health and on the console, to tell what is live. Raise it on every deploy.
-export const BUILD = "pp-0.6";
+export const BUILD = "pp-0.8";
 
 export type Table = "rooms" | "teams" | "seats" | "rounds" | "submissions" | "estimates" | "memo_deals" | "decision_taps" | "tabled" | "events_log";
 export type Row = Record<string, unknown>;
