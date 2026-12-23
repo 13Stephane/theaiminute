@@ -66,6 +66,15 @@ const STEP_TEXT = {
 // which submitted cards each step resolves
 const STEP_CARDS = { pivots: ["Pivot", "Position"], builds: ["Build", "Rent", "Ready", "Ally"], alliances: ["Ally"], bids: ["Bid"], market: ["Market"], intel: ["Test", "Scout"] };
 
+// An answer that comes during a press waits: a redraw would take the button away
+// before its click arrives, and new state under an old label would make the
+// button do something else. The console asks again once the press is over.
+let pressing = false, again = false, liftTimer = null;
+document.addEventListener("pointerdown", (e) => { if (e.button || e.ctrlKey) return; clearTimeout(liftTimer); pressing = true; });
+const lifted = () => { clearTimeout(liftTimer); liftTimer = setTimeout(() => { pressing = false; if (again) { again = false; pull(); } }, 120); };
+for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, lifted);
+window.addEventListener("blur", lifted);
+
 let asks = 0, answered = 0; // requests overlap: one older than the last answer shown is ignored
 async function pull() {
   if (!codes) return;
@@ -73,6 +82,7 @@ async function pull() {
   try {
     const r = await api(codes, "GET", room ? "/api/state?room=" + encodeURIComponent(room) : "/api/rooms");
     if (n < answered || room !== roomId) return;
+    if (pressing) { again = true; return; }
     answered = n;
     retrying();
     if (room) S = r; else { rooms = r.rooms; S = null; }
@@ -80,6 +90,7 @@ async function pull() {
     err = "";
   } catch (e) {
     if (n < answered || room !== roomId) return;
+    if (pressing) { again = true; return; }
     if (retrying(e) && (room ? S : rooms)) { render(); return; } // the page keeps what it had
     if (e.status === 401) { store.del("console.codes"); codes = null; err = "That code was not recognised."; }
     else if (e.status === 404 && roomId) { roomId = null; store.del("console.room"); return pull(); }
@@ -307,7 +318,7 @@ function roomView() {
         <label class="field" style="flex:1"><span>Why, for the debrief</span><input id="or"></label>
         <button class="btn" onclick="act.override()">Apply</button></div></details>` : ""}
     </section>
-    ${S.results ? `<section class="panel"><h2>2040 · results</h2><p><a class="btn gold" style="display:inline-flex;align-items:center;text-decoration:none" href="debrief.html?${new URLSearchParams([...new URLSearchParams(location.search)].filter(([k]) => k !== "room").concat([["room", r.id]]))}">Open the debrief</a></p><table><thead><tr><th>Team</th><th>Value created</th><th>Success</th></tr></thead><tbody>${S.results.map((x) => `<tr><td>${esc(nameOf(x.team))}</td><td>${tok(x.value)}</td><td>${x.ok ? '<span class="sent">Yes</span>' : "No"}</td></tr>`).join("")}</tbody></table></section>
+    ${S.results ? `<section class="panel"><h2>2040 · results</h2><p><a class="btn gold" style="display:inline-flex;align-items:center;text-decoration:none" href="debrief.html?${new URLSearchParams([...new URLSearchParams(location.search)].filter(([k]) => k !== "room").concat([["room", r.id]]))}">Open the debrief</a> <a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="replay.html?${new URLSearchParams([...new URLSearchParams(location.search)].filter(([k]) => k !== "room").concat([["room", r.id]]))}">Replay the game</a></p><table><thead><tr><th>Team</th><th>Value created</th><th>Success</th></tr></thead><tbody>${S.results.map((x) => `<tr><td>${esc(nameOf(x.team))}</td><td>${tok(x.value)}</td><td>${x.ok ? '<span class="sent">Yes</span>' : "No"}</td></tr>`).join("")}</tbody></table></section>
     <section class="panel"><h2>What to ask each team</h2><p class="small muted">Only this console shows this. It compares what a team paid for with what it knew at the time, so a team that won can be here too.</p>
       ${(S.mistakes || []).some((x) => x.found.length) ? S.mistakes.filter((x) => x.found.length).map((x) => `<div style="border-top:1px solid var(--line);padding:12px 0"><b>${esc(nameOf(x.team))}</b>${x.found.map((f) => `<p style="margin:6px 0 0"><b>${esc(f.title)}.</b> ${esc(f.evidence)}<br>Ask: ${esc(f.ask)}</p>`).join("")}</div>`).join("") : '<p>None of the three mistakes showed up in this game.</p>'}</section>` : ""}
   </div><div class="side">

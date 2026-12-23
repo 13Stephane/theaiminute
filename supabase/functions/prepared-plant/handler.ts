@@ -10,6 +10,7 @@
 // POST /api/room/create                facilitator {name, seed?, plan_minutes?, fix_paths?, teams:[{id,name,company,size,bot?}]}
 //                                      fix_paths: teams choose only among pathways on which every seat has a memo
 //                                      bot: "novice" | "solid" | "strong" or a character (characters.ts) makes a bot table: it seals at once and plays itself
+// GET  /api/replay                     facilitator {room}: the finished game with commentary, whole and team by team; a team gets its own only
 // POST /api/room/join                  team {seat, device}
 // POST /api/team/seal                  team {path, stance}, in setup only
 // POST /api/round/open                 facilitator {room}: the next round's Plan starts
@@ -68,6 +69,7 @@ import RULES_JSON from "./rules.json" with { type: "json" };
 import { dealTeam, memoPaths } from "./memos.ts";
 import { debrief, RUNS } from "./debrief.ts";
 import { mistakes } from "./mistakes.ts";
+import { CHANCE_RUNS, commentary } from "./commentary.ts";
 
 export const RULES = RULES_JSON as unknown as Rules;
 
@@ -306,6 +308,12 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       if (room.phase !== "done") fail(409, "The debrief opens after the 2040 reckoning.");
       const runs = Math.max(0, Math.min(RUNS, Number(url.searchParams.get("runs") ?? RUNS) || 0));
       return reply(debrief(RULES, withBots(RULES, b), runs));
+    }
+    if (route === "GET /api/replay") {
+      if (who.role === "wall") fail(403, "The wall cannot do this.");
+      if (room.phase !== "done") fail(409, "The replay opens after the 2040 reckoning.");
+      const all = commentary(RULES, withBots(RULES, b), CHANCE_RUNS, who.role === "team" ? who.team : undefined);
+      return reply({ role: isF ? "facilitator" : "team", ...all });
     }
 
     // ---- teams

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Prepared Plant · replay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pp.css">
+<link rel="stylesheet" href="harbour.css">
+<style>
+/* The finished game, one step at a time. On the projector from the console, for
+   the whole game or one team; on a phone (?as=team), that team's own game. */
+body{font-size:18px;padding-bottom:84px}
+.top{background:var(--ink);color:var(--cream);padding:14px 36px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.top select{min-height:44px;border-radius:10px;border:none;padding:0 12px;font-size:17px;background:var(--cream);max-width:100%}
+.pic{background:#022438;color:#FAF6EC}
+/* the labels stand on the quay, which runs from 63% to 85% of the picture's height */
+.pic svg{display:block;width:100%}
+.pic .in{position:relative;width:min(100%,130vh);margin:0 auto;container-type:inline-size}
+.labs2{position:absolute;left:3.75%;right:3.75%;top:63.5%;height:21%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;text-align:center;font-size:clamp(8px,1.25cqw,16px);line-height:1.2}
+.labs2 b{display:block;font-size:1.15em}
+.wrap{max-width:1300px;margin:0 auto;padding:24px 36px}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:start}
+h1{font-family:var(--serif);font-size:34px;line-height:1.15;margin-bottom:12px}
+.say p{margin:0 0 10px;font-size:22px;line-height:1.4}
+.who{color:var(--muted);margin:0 0 10px}
+.row{display:flex;justify-content:space-between;gap:18px;padding:9px 0;border-top:1px solid var(--line);font-size:17px}
+.row:first-child{border-top:none}
+.row b{flex:0 0 auto;max-width:48%}
+.row span{text-align:right}
+.row.bad span{color:var(--warn-ink)}
+table{width:100%;border-collapse:collapse;font-size:17px}
+td,th{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.path{display:flex;gap:8px;margin-top:18px}
+.path div{flex:1;font-size:14px;color:var(--muted)}
+.path i{display:block;height:64px;border-radius:6px;background:linear-gradient(var(--ink),var(--ink)) bottom/100% var(--h) no-repeat var(--off);margin-bottom:5px}
+.path .on{color:var(--ink);font-weight:700}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 36px;display:flex;gap:12px;align-items:center;justify-content:center}
+.steps{display:flex;gap:6px;flex:0 1 auto;flex-wrap:nowrap;overflow:hidden}
+.steps button{width:22px;height:22px;border-radius:50%;border:1px solid var(--dash);background:transparent;padding:0}
+.steps button.gap{margin-left:14px}
+.steps button.done{background:var(--off)}
+.steps button.on{background:var(--ink);border-color:var(--ink)}
+@media (max-width:760px){
+  body{font-size:16px}
+  .top,.wrap{padding-left:16px;padding-right:16px}
+  .cols{grid-template-columns:minmax(0,1fr);gap:18px}
+  h1{font-size:26px}.say p{font-size:18px}
+  .bar{padding:10px 12px;gap:8px}.steps{display:none}.bar .btn{flex:1;padding:0 8px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/prepared-plant";
+</script>
+<script src="pp.js"></script>
+<script src="harbour.js"></script>
+<script>
+const qs = new URLSearchParams(location.search), mine = qs.get("as") === "team";
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six"]; // harbour.js reads it
+let codes = store.get(mine ? "team.codes" : "console.codes"), roomId = mine ? null : qs.get("room") || store.get("console.room");
+let D = null, err = "", who = "", k = 0, playing = null, lit = {};
+
+async function load() {
+  if (!codes || !mine && !roomId) return render();
+  try {
+    D = await api(codes, "GET", "/api/replay" + (mine ? "" : "?room=" + encodeURIComponent(roomId)));
+    who = D.game ? "" : D.teams[0].id;
+    err = "";
+  } catch (e) {
+    err = e.status === 409 ? "The replay opens after the 2040 reckoning." : e.message;
+    if (!mine && (e.status === 401 || e.status === 403)) { store.del("console.codes"); codes = null; }
+  }
+  render();
+}
+function enter(ev) {
+  ev.preventDefault();
+  const c = $("#fc").value.trim(), r = $("#fr").value.trim();
+  if (!c || !r) return;
+  codes = { code: c }; roomId = r;
+  store.set("console.codes", codes);
+  load();
+}
+
+const team = () => D.teams.find((t) => t.id === who);
+const frames = () => who ? team().frames : D.game;
+const near = (p) => p < 0.025 ? "Under 5%" : p > 0.975 ? "Over 95%" : "About " + Math.round(p * 20) * 5 + "%";
+// The harbour as it stood at this step; a step without one keeps the last.
+const scene = () => { for (let i = k; i >= 0; i--) if (D.game[i].needs) return D.game[i]; };
+
+function picture() {
+  const f = scene(), done = f.kind !== "open";
+  return `<div class="pic"><div class="in"><div role="img" aria-label="${esc(f.needs.map((n) => n.name + ": " + (n.landed ? "landed " + n.landed : "not landed")).join(". "))}">${harbourScene(f.needs, { was: lit, odds: f.kind !== "end", from: 190, height: 620 })}</div>
+    <div class="labs2">${f.needs.map((n) => `<div><b>${esc(n.name)}</b>${n.landed ? "Landed " + n.landed + "<br>" + harbourReady(n) : done ? "Not landed" : n.odds + " in 6 on the wall"}</div>`).join("")}</div></div></div>`;
+}
+function side(f) {
+  if (f.standing) {
+    const c = f.standing.some((x) => x.chance !== null);
+    return `<section class="panel"><table><thead><tr><th>Team</th><th class="n">Tokens before</th><th class="n">After</th>${c ? '<th class="n">Chance of success</th>' : ""}</tr></thead><tbody>
+      ${f.standing.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td class="n">${tok(x.from)}</td><td class="n"><b>${tok(x.to)}</b></td>${c ? `<td class="n">${near(x.chance)}</td>` : ""}</tr>`).join("")}</tbody></table>${c ? `<p class="small muted" style="margin:10px 0 0">${chanceMeans()}</p>` : ""}</section>`;
+  }
+  return f.list && f.list.length ? `<section class="panel">${f.list.map((x) => `<div class="row${x.bad ? " bad" : ""}"><b>${esc(x.name)}</b><span>${esc(x.text)}</span></div>`).join("")}</section>` : "";
+}
+const chanceMeans = () => `Chance of success: the rest of the game played ${D.runs} times from here with new dice, people's actions as they sent them.`;
+function chancePath(t, f) {
+  const now = f.kind === "end" ? 3 : [2029, 2033, 2037].indexOf(f.year) + (f.kind === "happened" ? 1 : 0), at = ["Before 2029", "After 2029", "After 2033", "Result"];
+  return `<div class="path" role="img" aria-label="Chance of success: ${t.chance.slice(0, now + 1).map((p, i) => at[i] + " " + (i === 3 ? (p ? "succeeded" : "did not succeed") : near(p))).join(", ")}">${t.chance.map((p, i) => `<div class="${i === now ? "on" : ""}"><i style="--h:${i <= now ? Math.round(p * 100) : 0}%"></i>${at[i]}${i > now ? "" : "<br>" + (i === 3 ? (p ? "Succeeded" : "Did not succeed") : near(p))}</div>`).join("")}</div>
+    <p class="small muted" style="margin:8px 0 0">${chanceMeans()}</p>`;
+}
+
+function render() {
+  const app = $("#app");
+  if (!D) {
+    app.innerHTML = !codes || !mine && !roomId
+      ? `<div class="wrap" style="max-width:520px"><h1>Replay</h1>${mine ? '<p class="muted">Join your team on this phone first.</p>' : `<p class="muted">Open this from the console, or enter the facilitator code and the room.</p>
+        <form class="panel" onsubmit="enter(event)" style="display:flex;flex-direction:column;gap:12px"><label class="field"><span class="small">Facilitator code</span><input id="fc" autocomplete="off"></label>
+        <label class="field"><span class="small">Room</span><input id="fr" value="${esc(roomId || "")}" autocomplete="off"></label><button class="btn primary">Open</button></form>`}${err ? `<p class="err">${esc(err)}</p>` : ""}</div>`
+      : `<div class="wrap">${err ? `<p class="err">${esc(err)}</p><button class="btn" onclick="load()">Try again</button>` : '<p class="muted">Replaying the game…</p>'}</div>`;
+    return;
+  }
+  const F = frames(), f = F[k], t = who ? team() : null;
+  app.innerHTML = `<div class="top"><span class="serif" style="font-size:22px;font-weight:700">${esc(mine ? t.name : D.room.name)} · replay</span>
+      ${mine ? `<a class="btn" style="display:flex;align-items:center;color:inherit;border-color:#6F8A8B;text-decoration:none" href="team.html${backTo()}">Back to your result</a>` : `<label>Show <select id="who" onchange="show(this.value)"><option value="">The whole game</option>${D.teams.map((x) => `<option value="${esc(x.id)}"${x.id === who ? " selected" : ""}>${esc(x.name)}${x.bot ? " (bot)" : ""}</option>`).join("")}</select></label>`}</div>
+    ${t ? "" : picture()}
+    <div class="wrap"><div class="cols"><div class="say" aria-live="polite"><h1>${esc(f.title)}</h1>
+      ${t ? `<p class="who">${esc([t.company, t.pathway, t.stance].filter(Boolean).join(" · "))}</p>` : ""}
+      ${f.say.map((s) => `<p>${esc(s)}</p>`).join("")}</div><div>${side(f)}${t ? chancePath(t, f) : ""}</div></div></div>
+    <div class="bar"><button class="btn" onclick="go(k-1)"${k ? "" : " disabled"}>Back</button>
+      <div class="steps">${F.map((x, i) => `<button class="${i === k ? "on" : i < k ? "done" : ""}${i && F[i - 1].year !== x.year ? " gap" : ""}" onclick="go(${i})" aria-label="${esc(x.title)}" title="${esc(x.title)}"${i === k ? ' aria-current="step"' : ""}></button>`).join("")}</div>
+      <button class="btn" id="play" onclick="play()">${playing ? "Pause" : k === F.length - 1 ? "Play again" : "Play"}</button>
+      <button class="btn primary" onclick="go(k+1)"${k < F.length - 1 ? "" : " disabled"}>Next</button></div>`;
+  if (!t) { lit = Object.fromEntries(scene().needs.map((n) => [n.id, hbLit(n)])); harbourLight(app); }
+}
+const backTo = () => { const p = new URLSearchParams(qs); p.delete("as"); return p.size ? "?" + p : ""; };
+function step(n) { k = Math.max(0, Math.min(frames().length - 1, n)); render(); scrollTo(0, 0); }
+function stop() { clearTimeout(playing); playing = null; }
+function go(n) { stop(); step(n); }
+function show(id) { stop(); who = id; lit = {}; step(0); }
+// Each step stays long enough to read aloud: about 15 letters a second.
+function wait() {
+  const f = frames()[k];
+  if (k === frames().length - 1) { playing = null; render(); return; }
+  playing = setTimeout(() => { step(k + 1); wait(); }, Math.max(6000, Math.min(25000, 3000 + f.say.join(" ").length * 65)));
+}
+function play() {
+  if (playing) { stop(); render(); return; }
+  if (k === frames().length - 1) step(0);
+  wait(); render();
+}
+document.addEventListener("keydown", (e) => {
+  if (!D || e.target.closest("input,select")) return;
+  if (e.key === "ArrowRight") go(k + 1);
+  if (e.key === "ArrowLeft") go(k - 1);
+  if (e.key === " " && !e.target.closest("button,a")) { e.preventDefault(); play(); }
+});
+load();
+</script>
+</body>
+</html>
