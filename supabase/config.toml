@@ -15,3 +15,6 @@ verify_jwt = false   # public; the facilitator, room and team codes are the auth
 
 [functions.constellation]
 verify_jwt = false   # public; constellation/handler.ts does the checking (origin, switch, monthly cap, device limits)
+
+[functions.after-game]
+verify_jwt = false   # public; the facilitator, session and personal codes are the authentication

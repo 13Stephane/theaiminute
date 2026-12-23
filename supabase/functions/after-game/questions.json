@@ -1,0 +1,6 @@
+{
+  "prepared-plant": { "title": "The Prepared Plant", "same_day": ["What will you do differently in your next investment decision, and by when?", "What did one of you know that didn't reach the decision?", "What in the game was least like your work?"], "later": "What happened, or what got in the way?" },
+  "six-moves": { "title": "Six Moves", "same_day": ["What will you test before your next commitment, and by when?", "When did the table know something that didn't change the decision?", "What in the game was least like your work?"], "later": "What did you test, and what did you do because of it?" },
+  "weather-window": { "title": "The Weather Window", "same_day": ["Which of your AI projects would every rival also do?", "What do you own that a rival can't copy, and what will you do with it?", "What in the game was least like your industry?"], "later": "Which project did you drop, keep or change, and why?" },
+  "customer-wait": { "title": "Where Does the Customer Wait?", "same_day": ["Which of your processes looks fast on its own dashboard and slow to the customer?", "What will you measure first, and by when?", "What in the model was least like your work?"], "later": "Where did you find the queue, and what changed?" }
+}
