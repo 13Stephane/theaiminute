@@ -6,7 +6,7 @@
 // ============================================================================
 
 var SUPABASE_URL   = "https://kcobpakjfluuyfzswtoq.supabase.co";
-var SUPABASE_ANON  = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtjb2JwYWtqZmx1dXlmenN3dG9xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc0MTEyMTgsImV4cCI6MjA5Mjk4NzIxOH0.qSlZOSGMtfBWfNlrJrO-SWLRumLFZb0qVkZPWh1dRWM";
+var SUPABASE_ANON  = "sb_publishable_hl7L4oNbvCgKCJZpKrQ-aw_9Q02_Mox";
   // Emptied 9 Sep 2026. This key was public: every page here loads this file into
   // the BROWSER, so anyone could read it. It is a server-side key and belongs to
   // the course_place edge function as a Supabase secret (MISTRAL_API_KEY), never
