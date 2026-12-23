@@ -85,12 +85,17 @@ for (const ev of ["pointerup", "pointercancel"]) {
   });
 }
 
+let asks = 0, answered = 0; // requests overlap: one older than the last answer shown is ignored
 async function pull() {
   if (!codes) return;
+  const n = ++asks;
   try {
     const asked = seat;
     const s = await api(codes, "GET", "/api/state" + (asked ? "?seat=" + asked : ""));
+    if (n < answered) return;
     if (asked !== seat) return pull(); // the seat changed meanwhile
+    answered = n;
+    retrying();
     if (s.role !== "team") { signOut("That is not a team code."); return; }
     stateSeat = asked;
     if (restored && !err && JSON.stringify(s) === lastJSON) return; // nothing new: leave the page alone
@@ -98,11 +103,13 @@ async function pull() {
     S = s;
     redraw();
   } catch (e) {
+    if (n < answered || !codes) return;
+    if (retrying(e) && S) return; // the page keeps what it had
     if (e.status === 401) signOut("That code was not recognised.");
     else { err = e.message; redraw(); }
   }
 }
-function signOut(msg) { store.del("team.codes"); codes = null; S = null; seat = null; draft = null; local = {}; restored = false; err = msg || ""; render(); }
+function signOut(msg) { retrying(); store.del("team.codes"); codes = null; S = null; seat = null; draft = null; local = {}; restored = false; err = msg || ""; render(); }
 
 const me = () => S.me;
 // What this phone has not finished sending, kept across a reload or a change of

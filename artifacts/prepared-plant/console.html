@@ -65,14 +65,21 @@ const STEP_TEXT = {
 // which submitted cards each step resolves
 const STEP_CARDS = { pivots: ["Pivot", "Position"], builds: ["Build", "Rent", "Ready", "Ally"], alliances: ["Ally"], bids: ["Bid"], market: ["Market"], intel: ["Test", "Scout"] };
 
+let asks = 0, answered = 0; // requests overlap: one older than the last answer shown is ignored
 async function pull() {
   if (!codes) return;
+  const n = ++asks, room = roomId;
   try {
-    if (!roomId) { rooms = (await api(codes, "GET", "/api/rooms")).rooms; S = null; }
-    else S = await api(codes, "GET", "/api/state?room=" + encodeURIComponent(roomId));
+    const r = await api(codes, "GET", room ? "/api/state?room=" + encodeURIComponent(room) : "/api/rooms");
+    if (n < answered || room !== roomId) return;
+    answered = n;
+    retrying();
+    if (room) S = r; else { rooms = r.rooms; S = null; }
     if (err === "" && JSON.stringify([S, rooms, busy, msg]) === shown) return; // nothing new: leave the page alone
     err = "";
   } catch (e) {
+    if (n < answered || room !== roomId) return;
+    if (retrying(e) && (room ? S : rooms)) { render(); return; } // the page keeps what it had
     if (e.status === 401) { store.del("console.codes"); codes = null; err = "That code was not recognised."; }
     else if (e.status === 404 && roomId) { roomId = null; store.del("console.room"); return pull(); }
     else err = e.message;
