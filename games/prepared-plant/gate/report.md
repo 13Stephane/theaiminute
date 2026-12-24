@@ -1,6 +1,6 @@
 # The Prepared Plant · honest gate
 
-Reference engine, rules in `reference/rules.py`. 371 s, full run. Every contrast holds the seed, the rival teams and the other genes equal.
+Reference engine, rules in `reference/rules.py`. 764 s, full run. Every contrast holds the seed, the rival teams and the other genes equal.
 
 The claims are inferred from the engine's mechanics and the Halvoy memos; the repo holds no design brief that states them. Confirm or rewrite each before trusting the gate.
 
@@ -23,10 +23,10 @@ A heuristic player succeeds more often than a random legal player in the same se
 
 | Play | Success |
 |---|---|
-| heuristic | 29.0% |
-| random legal | 3.4% |
+| heuristic | 31.6% |
+| random legal | 3.6% |
 
-Success gap: +25.6 pp [+25.0 pp, +26.3 pp]. Value gap: +5.86 [+5.74, +5.97] tokens. n = 20000 paired games.
+Success gap: +28.0 pp [+27.4 pp, +28.7 pp]. Value gap: +6.11 [+6.00, +6.22] tokens. n = 20000 paired games.
 
 ## G2 · Information is worth an action · PASS
 
@@ -34,10 +34,10 @@ Same genes, Test on beats Test off.
 
 | Play | Success |
 |---|---|
-| test on | 32.0% |
-| test off | 26.1% |
+| test on | 35.4% |
+| test off | 27.8% |
 
-Success gap: +6.0 pp [+5.4 pp, +6.6 pp]. Value gap: +1.36 [+1.27, +1.45] tokens. n = 20000 paired games.
+Success gap: +7.5 pp [+6.9 pp, +8.2 pp]. Value gap: +1.35 [+1.27, +1.44] tokens. n = 20000 paired games.
 
 ## G3 · Ready on signal beats hoarding · PASS
 
@@ -45,10 +45,10 @@ Keep capacity earning, test, warm it when the band says the need is near.
 
 | Play | Success | Informed minus this | Value gap |
 |---|---|---|---|
-| informed | 33.0% | | |
-| hoard | 22.0% | +10.9 pp [+10.2 pp, +11.6 pp] | +3.30 [+3.20, +3.40] |
-| dayjob | 31.4% | +1.6 pp [+1.0 pp, +2.1 pp] | +0.31 [+0.24, +0.39] |
-| warm | 26.8% | +6.2 pp [+5.6 pp, +6.8 pp] | +1.09 [+1.01, +1.17] |
+| informed | 36.1% | | |
+| hoard | 23.9% | +12.2 pp [+11.5 pp, +12.9 pp] | +3.26 [+3.16, +3.36] |
+| dayjob | 32.8% | +3.3 pp [+2.7 pp, +3.9 pp] | +0.34 [+0.26, +0.42] |
+| warm | 28.8% | +7.3 pp [+6.7 pp, +7.9 pp] | +1.05 [+0.96, +1.13] |
 
 n = 20000 paired games per row.
 
@@ -58,9 +58,9 @@ Test first and let the band set timing and readiness, against committing to a wa
 
 | Play | Success | Informed minus this | Value gap |
 |---|---|---|---|
-| informed | 33.0% | | |
-| blind early | 28.6% | +4.3 pp [+3.7 pp, +5.0 pp] | +0.96 [+0.86, +1.05] |
-| blind late | 27.6% | +5.3 pp [+4.7 pp, +6.0 pp] | +0.59 [+0.51, +0.68] |
+| informed | 36.1% | | |
+| blind early | 31.4% | +4.7 pp [+4.0 pp, +5.4 pp] | +0.89 [+0.80, +0.99] |
+| blind late | 28.8% | +7.3 pp [+6.6 pp, +7.9 pp] | +0.58 [+0.49, +0.67] |
 
 n = 20000 paired games per row.
 
@@ -70,10 +70,10 @@ A team that makes the market lifts the other teams' value; its own return is the
 
 | Play | Success |
 |---|---|
-| maker, market on | 36.0% |
-| maker, market off | 25.5% |
+| maker, market on | 38.6% |
+| maker, market off | 28.1% |
 
-Success gap: +10.5 pp [+10.0 pp, +11.0 pp]. others' mean value gap: +0.04 [+0.03, +0.06] tokens. n = 20000 paired games.
+Success gap: +10.6 pp [+10.1 pp, +11.0 pp]. others' mean value gap: +0.05 [+0.03, +0.06] tokens. n = 20000 paired games.
 
 ## G6 · No one recipe wins every seat · PASS
 
@@ -81,14 +81,14 @@ No archetype beats the field in every company; the idle hoarder beats it in none
 
 | Company | field | Always ally | Idle hoarder | Milker | Plan and execute | Pre-empter |
 |---|---|---|---|---|---|---|
-| Halvoy | 37.5% | 36.1% | 9.3% | 24.9% | 42.1% | 53.8% |
-| Kaldvik | 17.3% | 0.0% | 7.0% | 15.8% | 17.4% | 20.2% |
-| Aldersund | 31.1% | 33.3% | 17.2% | 17.2% | 50.2% | 37.6% |
-| Fjordmark | 32.8% | 5.9% | 4.2% | 7.8% | 10.5% | 17.9% |
-| Nodula | 26.6% | 59.7% | 11.6% | n/a | 52.6% | 26.9% |
-| Grundstof | 20.4% | 68.7% | 14.4% | n/a | 2.1% | 30.2% |
-| Methanor | 27.8% | 50.6% | 7.3% | n/a | 33.5% | 23.7% |
-| Switchyard | 20.2% | 6.5% | 3.5% | n/a | 46.5% | 23.7% |
+| Halvoy | 37.5% | 36.0% | 9.7% | 25.1% | 42.0% | 53.8% |
+| Kaldvik | 27.7% | 0.0% | 14.4% | 19.8% | 27.6% | 43.7% |
+| Aldersund | 31.1% | 33.4% | 17.5% | 17.5% | 50.2% | 37.5% |
+| Fjordmark | 32.7% | 5.9% | 4.2% | 8.0% | 10.6% | 18.2% |
+| Nodula | 26.7% | 59.9% | 11.7% | n/a | 52.6% | 26.8% |
+| Grundstof | 20.6% | 68.6% | 14.5% | n/a | 2.1% | 30.3% |
+| Methanor | 27.8% | 50.7% | 7.4% | n/a | 33.5% | 23.8% |
+| Switchyard | 20.3% | 6.4% | 3.5% | n/a | 46.5% | 23.5% |
 
 Above the field in every company: none. Idle hoarder above the field in: none. n = 4000 per cell.
 
@@ -98,14 +98,14 @@ The best play found for each company gives it a fair chance; no company is a gif
 
 | Company | Field | Best found | Best genes (stance, path, S/A/C modes, test, warm, scale state) |
 |---|---|---|---|
-| Halvoy | 37.0% | 87.0% | VCH, P3, build/ally/ally, test True, warm False, dayjob |
-| Kaldvik | 16.3% | 57.5% | VCH, P7, build/ally/build, test True, warm False, idle |
-| Aldersund | 30.4% | 90.6% | VCH, P4, build/build/build, test False, warm False, dayjob |
-| Fjordmark | 33.4% | 78.9% | IP, P2, rent/ally/rent, test False, warm False, idle |
+| Halvoy | 36.9% | 87.1% | VCH, P3, build/ally/ally, test True, warm False, dayjob |
+| Kaldvik | 25.8% | 61.4% | VCH, P7, build/ally/rent, test True, warm True, dayjob |
+| Aldersund | 30.7% | 90.3% | VCH, P4, build/build/build, test False, warm False, dayjob |
+| Fjordmark | 33.5% | 79.0% | ARC, P1, build/build/build, test False, warm False, dayjob |
 | Nodula | 26.4% | 76.8% | VCH, P3, build/ally/build, test False, warm False, dayjob |
-| Grundstof | 20.1% | 82.5% | IP, P9, ally/build/ally, test False, warm False, dayjob |
-| Methanor | 28.0% | 78.3% | VCH, P1, build/ally/build, test False, warm False, dayjob |
-| Switchyard | 20.0% | 76.3% | VCH, P9, build/build/ally, test True, warm True, dayjob |
+| Grundstof | 20.2% | 82.4% | IP, P9, ally/build/ally, test False, warm False, dayjob |
+| Methanor | 28.1% | 78.2% | VCH, P1, build/ally/build, test False, warm False, dayjob |
+| Switchyard | 20.1% | 75.9% | VCH, P9, build/build/ally, test True, warm True, dayjob |
 
 ## G8 · Luck leaves the debrief something to say · FAIL
 
@@ -113,12 +113,12 @@ Decision quality and outcome disagree often enough to discuss, not so often that
 
 | Quadrant | Share of teams |
 |---|---|
-| earned (odds high, won) | 12.0% |
-| unlucky (high, lost) | 6.6% |
-| lucky (low, won) | 14.9% |
-| expected (low, lost) | 66.6% |
+| earned (odds high, won) | 12.6% |
+| unlucky (high, lost) | 6.9% |
+| lucky (low, won) | 15.4% |
+| expected (low, lost) | 65.2% |
 
-Lucky plus unlucky: 21.4%. Odds before the dice, min / median / max: 0.00 / 0.21 / 0.99. n = 3000 teams.
+Lucky plus unlucky: 22.3%. Odds before the dice, min / median / max: 0.00 / 0.23 / 0.99. n = 3000 teams.
 
 ## From v0.1 to v0.2
 
@@ -170,3 +170,16 @@ With four tables or fewer the room has one plant line and one channel line to re
 The cost falls on players who rent. Against three novice tables, Otto falls from 64% to 42% as Nodula and from 52% to 40% as Switchyard. With a different character at each table nothing changes, since only Otto rents. Outside the four ELPIS companies he falls below the 35% floor at one: Grundstof, 27%. The crowding limit stays at four crop-fed plants: at two, crowding came in 92% of rooms and took Nodula to 20%.
 
 The full gate at four tables gives the same verdicts: G1 to G6 pass, G7 and G8 fail for the same reasons. Test is worth +7.7 pp (was +7.1). Kaldvik's field rate falls from 17.1% to 15.5%, close to G7's floor of 15%.
+
+## Aviation, 24 December 2026
+
+Aviation goes from 1, 2, 3 in 6 with a prize of 10 to 0, 3, 4 with a prize of 11. Kaldvik was hard for novices and fair for good players: it serves only aviation, which has the smallest prize and did not land by 2037 in 42% of rooms. A larger prize alone, a cheaper plant or a free approval helped good players most and pushed them past 75%.
+
+| Four ELPIS companies, one line of each kind to rent | 1, 2, 3 and 10 | 0, 3, 4 and 10 | 0, 3, 4 and 11 |
+|---|---|---|---|
+| Kaldvik, novice | 17.3% | 23.2% | 25.8% |
+| Kaldvik, four characters against novices | 44% to 64% | 40% to 67% | 42% to 67% |
+| All 24 seatings, lowest and highest | 40% to 74% | 39% to 74% | 40% to 74% |
+| Aviation does not land by 2037 | 42% | 28% | 28% |
+
+The solid bot falls as Kaldvik, 56% to 47%, and the strong one rises, 71% to 85% (six tables). No gate changes its result, at four tables or six. Test is worth +8.9 pp at four tables, was +7.7. Only Kaldvik serves aviation, so the other companies move by a point at most.

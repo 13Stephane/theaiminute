@@ -7,7 +7,7 @@ NEEDS = {
     'nitrogen':  dict(name='Gas price shock', odds=[1, 2, 3], D=29, mandate=False),
     'pandemic':  dict(name='Pandemic surge', odds=[0, 1, 2], D=14, mandate=True),
     'medicines': dict(name='Critical medicines shortage', odds=[1, 2, 3], D=12, mandate=True),
-    'aviation':  dict(name='Aviation fuel mandate step', odds=[1, 2, 3], D=10, mandate=True),
+    'aviation':  dict(name='Aviation fuel mandate step', odds=[0, 3, 4], D=11, mandate=True),
     'water':     dict(name='Drought and pollutant limits', odds=[0, 2, 3], D=16, mandate=False),
 }
 

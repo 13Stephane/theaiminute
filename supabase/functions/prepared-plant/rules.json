@@ -43,11 +43,11 @@
   "aviation": {
    "name": "Aviation fuel mandate step",
    "odds": [
-    1,
-    2,
-    3
+    0,
+    3,
+    4
    ],
-   "D": 10,
+   "D": 11,
    "mandate": true
   },
   "water": {

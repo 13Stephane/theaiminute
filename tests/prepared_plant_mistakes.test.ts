@@ -68,6 +68,17 @@ Deno.test("mistakes: the gate's hoarder and always-warm player are caught, good 
   assert(out.warm.warm > 100 && out.contrary.ignored > 100);
 });
 
+Deno.test("mistakes: a team whose plant an event took away is not blamed for leaving it unready", () => {
+  const at: Look = {
+    path: "P7", tokens: 9, plant: "own", state: "dayjob", allyWarm: false, known: true, complete: true, ready: false, actions: 1, readyCost: 1,
+    waiting: true, odds: 2, need: "aviation", base: 2, lost: false, spent: 0,
+  };
+  const quiet: Look = { ...at, known: false };
+  const found = (lost: boolean) => mistakesOf(RULES, [quiet, quiet, at], [quiet, quiet, { ...at, lost }]).map((x) => x.kind);
+  assertEquals(found(false), ["ignored"]);
+  assertEquals(found(true), []);
+});
+
 Deno.test("mistakes: on the console after the reckoning, and nowhere a team can see", async () => {
   let seen = 0;
   for (const game of GOLDEN.games.slice(0, 5)) {
