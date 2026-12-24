@@ -18,3 +18,6 @@ verify_jwt = false   # public; constellation/handler.ts does the checking (origi
 
 [functions.after-game]
 verify_jwt = false   # public; the facilitator, session and personal codes are the authentication
+
+[functions.compose]
+verify_jwt = true    # the editor's AI Composer: needs a signed-in session; compose/logic.ts then insists on an editor
