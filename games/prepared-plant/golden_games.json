@@ -334,9 +334,9 @@
      "pandemic": 2,
      "water": 2,
      "medicines": 3,
+     "aviation": 3,
      "food": 4,
-     "nitrogen": 4,
-     "aviation": 4
+     "nitrogen": 4
     },
     "events": [
      "window",
@@ -416,11 +416,11 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 2.4,
+      "tokens": 10.05,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "final"
+       "aviation": "surge"
       },
       "log": [
        [
@@ -500,6 +500,12 @@
        ],
        [
         3,
+        "revenue",
+        "payout:aviation:surge",
+        9.35
+       ],
+       [
+        3,
         "opex",
         "carry_warm",
         -1
@@ -507,8 +513,8 @@
        [
         4,
         "revenue",
-        "payout:aviation:final",
-        3.4
+        "market_income",
+        1.7
        ]
       ]
      },
@@ -860,8 +866,8 @@
       "ok": false
      },
      {
-      "value": -6.6,
-      "ok": false
+      "value": 1.05,
+      "ok": true
      },
      {
       "value": 2.0,
@@ -2855,10 +2861,10 @@
     "landed": {
      "water": 2,
      "food": 3,
+     "aviation": 3,
      "nitrogen": 4,
      "pandemic": 4,
-     "medicines": 4,
-     "aviation": 4
+     "medicines": 4
     },
     "events": [
      "drought",
@@ -3701,7 +3707,7 @@
     "teams": [
      {
       "company": "Kaldvik",
-      "tokens": 6.5,
+      "tokens": 6.85,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -3750,7 +3756,7 @@
         2,
         "revenue",
         "payout:aviation:late",
-        3.5
+        3.85
        ],
        [
         2,
@@ -4209,7 +4215,7 @@
     ],
     "results": [
      {
-      "value": -2.5,
+      "value": -2.15,
       "ok": false
      },
      {
@@ -7198,7 +7204,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 8.5,
+      "tokens": 8.85,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -7270,7 +7276,7 @@
         4,
         "revenue",
         "payout:aviation:late",
-        3.5
+        3.85
        ],
        [
         4,
@@ -7602,7 +7608,7 @@
       "ok": false
      },
      {
-      "value": -0.5,
+      "value": -0.15,
       "ok": false
      },
      {
@@ -9672,7 +9678,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 3.85,
+      "tokens": 4.095,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -9731,7 +9737,7 @@
         2,
         "revenue",
         "payout:aviation:late",
-        2.45
+        2.695
        ],
        [
         2,
@@ -10147,7 +10153,7 @@
       "ok": true
      },
      {
-      "value": -5.15,
+      "value": -4.905,
       "ok": false
      },
      {
@@ -10435,11 +10441,11 @@
    "expected": {
     "landed": {
      "nitrogen": 1,
+     "aviation": 3,
      "water": 3,
      "food": 4,
      "pandemic": 4,
-     "medicines": 4,
-     "aviation": 4
+     "medicines": 4
     },
     "events": [
      "window",
@@ -11358,7 +11364,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 4.8,
+      "tokens": 5.08,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -11467,7 +11473,7 @@
         4,
         "revenue",
         "payout:aviation:final",
-        2.8
+        3.08
        ],
        [
         4,
@@ -11841,7 +11847,7 @@
       "ok": false
      },
      {
-      "value": -4.2,
+      "value": -3.92,
       "ok": false
      },
      {
@@ -13517,6 +13523,9 @@
         "A"
        ],
        [
+        "Ready"
+       ],
+       [
         "Bid",
         "aviation",
         3
@@ -13768,7 +13777,7 @@
     "teams": [
      {
       "company": "Kaldvik",
-      "tokens": 5.0,
+      "tokens": 2.4,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -13784,6 +13793,7 @@
        ],
        [
         "Build(A)",
+        "Ready",
         "Bid(aviation)",
         "WonBid"
        ]
@@ -13834,14 +13844,20 @@
        [
         3,
         "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "opex",
         "bid",
         -3
        ],
        [
         3,
-        "revenue",
-        "dayjob",
-        1
+        "opex",
+        "carry_warm",
+        -1
        ],
        [
         3,
@@ -13859,7 +13875,7 @@
         4,
         "revenue",
         "payout:aviation:final",
-        4.0
+        4.4
        ],
        [
         4,
@@ -14374,7 +14390,7 @@
     ],
     "results": [
      {
-      "value": -4.0,
+      "value": -6.6,
       "ok": false
      },
      {
@@ -14437,11 +14453,6 @@
        [
         "Build",
         "A"
-       ],
-       [
-        "Bid",
-        "aviation",
-        3
        ]
       ]
      },
@@ -14633,10 +14644,10 @@
     "landed": {
      "food": 1,
      "medicines": 1,
+     "aviation": 2,
      "water": 3,
      "nitrogen": 4,
-     "pandemic": 4,
-     "aviation": 4
+     "pandemic": 4
     },
     "events": [
      "export",
@@ -14646,11 +14657,11 @@
     "teams": [
      {
       "company": "Kaldvik",
-      "tokens": 7.0,
+      "tokens": 9.85,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "final"
+       "aviation": "late"
       },
       "log": [
        [
@@ -14663,9 +14674,7 @@
        ],
        [
         "Position(retire)",
-        "Build(A)",
-        "Bid(aviation)",
-        "WonBid"
+        "Build(A)"
        ]
       ],
       "ledger": [
@@ -14725,21 +14734,15 @@
        ],
        [
         3,
-        "opex",
-        "bid",
-        -3
+        "revenue",
+        "payout:aviation:late",
+        3.85
        ],
        [
         3,
         "revenue",
         "dayjob",
         1
-       ],
-       [
-        3,
-        "revenue",
-        "contract_fee",
-        2
        ],
        [
         3,
@@ -14750,8 +14753,8 @@
        [
         4,
         "revenue",
-        "payout:aviation:final",
-        4.0
+        "market_income",
+        2.0
        ]
       ]
      },
@@ -15115,7 +15118,7 @@
     ],
     "results": [
      {
-      "value": -2.0,
+      "value": 0.85,
       "ok": false
      },
      {
@@ -15175,11 +15178,6 @@
        [
         "Build",
         "A"
-       ],
-       [
-        "Bid",
-        "aviation",
-        2
        ]
       ]
      },
@@ -15397,8 +15395,8 @@
      "nitrogen": 1,
      "pandemic": 1,
      "food": 2,
+     "aviation": 2,
      "water": 2,
-     "aviation": 3,
      "medicines": 4
     },
     "events": [
@@ -15409,7 +15407,7 @@
     "teams": [
      {
       "company": "Kaldvik",
-      "tokens": 5.5,
+      "tokens": 5.85,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -15425,8 +15423,7 @@
        ],
        [
         "Position(retire)",
-        "Build(A)",
-        "Bid(aviation)"
+        "Build(A)"
        ]
       ],
       "ledger": [
@@ -15493,6 +15490,12 @@
        [
         3,
         "revenue",
+        "payout:aviation:late",
+        3.85
+       ],
+       [
+        3,
+        "revenue",
         "dayjob",
         1
        ],
@@ -15507,12 +15510,6 @@
         "opex",
         "food_spike",
         -1
-       ],
-       [
-        4,
-        "revenue",
-        "payout:aviation:late",
-        3.5
        ],
        [
         4,
@@ -16035,7 +16032,7 @@
     ],
     "results": [
      {
-      "value": -3.5,
+      "value": -3.15,
       "ok": false
      },
      {
@@ -17230,7 +17227,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 12.0,
+      "tokens": 13.0,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -17292,7 +17289,7 @@
         3,
         "revenue",
         "payout:aviation:surge",
-        10.0
+        11.0
        ]
       ]
      },
@@ -17590,7 +17587,7 @@
       "ok": true
      },
      {
-      "value": 3.0,
+      "value": 4.0,
       "ok": true
      },
      {
@@ -18883,7 +18880,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 5.675,
+      "tokens": 5.9725,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -18960,7 +18957,7 @@
         3,
         "revenue",
         "payout:aviation:late",
-        2.975
+        3.2725
        ],
        [
         3,
@@ -19292,7 +19289,7 @@
       "ok": true
      },
      {
-      "value": -3.325,
+      "value": -3.0275,
       "ok": false
      },
      {
@@ -19593,7 +19590,7 @@
     "teams": [
      {
       "company": "Kaldvik",
-      "tokens": 6.675,
+      "tokens": 6.9725,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -19673,7 +19670,7 @@
         3,
         "revenue",
         "payout:aviation:late",
-        2.975
+        3.2725
        ],
        [
         4,
@@ -20140,7 +20137,7 @@
     ],
     "results": [
      {
-      "value": -2.325,
+      "value": -2.0275,
       "ok": false
      },
      {
@@ -21488,7 +21485,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 12.675,
+      "tokens": 12.9725,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -21553,7 +21550,7 @@
         3,
         "revenue",
         "payout:aviation:late",
-        2.975
+        3.2725
        ],
        [
         3,
@@ -21809,7 +21806,7 @@
       "ok": false
      },
      {
-      "value": 3.675,
+      "value": 3.9725,
       "ok": true
      },
      {
@@ -22102,9 +22099,9 @@
      "nitrogen": 1,
      "medicines": 1,
      "pandemic": 3,
+     "aviation": 3,
      "water": 3,
-     "food": 4,
-     "aviation": 4
+     "food": 4
     },
     "events": [
      "abroad",
@@ -22353,11 +22350,11 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 10.0,
+      "tokens": 9.85,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "final"
+       "aviation": "late"
       },
       "log": [
        [
@@ -22444,16 +22441,16 @@
         1
        ],
        [
-        3,
+        4,
         "revenue",
-        "contract_fee",
-        2
+        "payout:aviation:late",
+        3.85
        ],
        [
         4,
         "revenue",
-        "payout:aviation:final",
-        4.0
+        "market_income",
+        2.0
        ]
       ]
      },
@@ -22777,8 +22774,8 @@
       "ok": false
      },
      {
-      "value": 1.0,
-      "ok": true
+      "value": 0.85,
+      "ok": false
      },
      {
       "value": 3.46,
@@ -23035,9 +23032,9 @@
      "food": 1,
      "nitrogen": 1,
      "pandemic": 2,
+     "aviation": 2,
      "medicines": 3,
-     "aviation": 3,
-     "water": 4
+     "water": 3
     },
     "events": [
      "regdelay",
@@ -23387,11 +23384,11 @@
      },
      {
       "company": "Grundstof",
-      "tokens": 11.48,
+      "tokens": 19.6,
       "charge": 9.5,
       "failed": false,
       "served": {
-       "water": "final"
+       "water": "surge"
       },
       "log": [
        [
@@ -23439,6 +23436,12 @@
        ],
        [
         3,
+        "revenue",
+        "payout:water:surge",
+        11.2
+       ],
+       [
+        3,
         "opex",
         "carry_idle",
         -2
@@ -23446,8 +23449,8 @@
        [
         4,
         "revenue",
-        "payout:water:final",
-        4.48
+        "market_income",
+        1.4
        ],
        [
         4,
@@ -23567,8 +23570,8 @@
       "ok": false
      },
      {
-      "value": -5.02,
-      "ok": false
+      "value": 3.1,
+      "ok": true
      },
      {
       "value": -3.616667,
@@ -23950,7 +23953,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 6.4,
+      "tokens": 6.74,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -24013,7 +24016,7 @@
         4,
         "revenue",
         "payout:aviation:final",
-        3.4
+        3.74
        ],
        [
         4,
@@ -24390,7 +24393,7 @@
       "ok": true
      },
      {
-      "value": -2.6,
+      "value": -2.26,
       "ok": false
      },
      {
@@ -24533,14 +24536,6 @@
        [
         "Build",
         "A"
-       ],
-       [
-        "Ready"
-       ],
-       [
-        "Bid",
-        "aviation",
-        3
        ]
       ]
      },
@@ -24689,9 +24684,9 @@
    "expected": {
     "landed": {
      "medicines": 1,
+     "aviation": 2,
      "food": 3,
      "pandemic": 3,
-     "aviation": 3,
      "water": 3,
      "nitrogen": 4
     },
@@ -24895,11 +24890,11 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 8.2,
+      "tokens": 8.9725,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "surge"
+       "aviation": "late"
       },
       "log": [
        [
@@ -24913,10 +24908,7 @@
         "Scout"
        ],
        [
-        "Build(A)",
-        "Ready",
-        "Bid(aviation)",
-        "WonBid"
+        "Build(A)"
        ]
       ],
       "ledger": [
@@ -24970,27 +24962,15 @@
        ],
        [
         3,
-        "opex",
-        "ready",
-        -1
-       ],
-       [
-        3,
-        "opex",
-        "bid",
-        -3
+        "revenue",
+        "payout:aviation:late",
+        3.2725
        ],
        [
         3,
         "revenue",
-        "payout:aviation:surge",
-        8.5
-       ],
-       [
-        3,
-        "opex",
-        "carry_warm",
-        -1
+        "dayjob",
+        1
        ],
        [
         3,
@@ -25293,7 +25273,7 @@
       "ok": false
      },
      {
-      "value": -0.8,
+      "value": -0.0275,
       "ok": false
      },
      {
@@ -25383,6 +25363,9 @@
        [
         "Build",
         "A"
+       ],
+       [
+        "Ready"
        ],
        [
         "Bid",
@@ -25594,11 +25577,11 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 8.5,
+      "tokens": 13.0,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "late"
+       "aviation": "surge"
       },
       "log": [
        [
@@ -25610,6 +25593,7 @@
        ],
        [
         "Build(A)",
+        "Ready",
         "Bid(aviation)",
         "WonBid"
        ]
@@ -25654,26 +25638,32 @@
        [
         3,
         "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "opex",
         "bid",
         -1
        ],
        [
         3,
         "revenue",
-        "dayjob",
-        1
+        "payout:aviation:surge",
+        11.0
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
        ],
        [
         3,
         "opex",
         "food_spike",
         -1
-       ],
-       [
-        4,
-        "revenue",
-        "payout:aviation:late",
-        3.5
        ],
        [
         4,
@@ -25838,8 +25828,8 @@
       "ok": true
      },
      {
-      "value": -0.5,
-      "ok": false
+      "value": 4.0,
+      "ok": true
      },
      {
       "value": -12.0,
@@ -26052,10 +26042,10 @@
    "expected": {
     "landed": {
      "medicines": 1,
+     "aviation": 2,
      "food": 3,
      "nitrogen": 4,
      "pandemic": 4,
-     "aviation": 4,
      "water": 4
     },
     "events": [
@@ -26622,10 +26612,10 @@
    ],
    "expected": {
     "landed": {
-     "aviation": 1,
      "food": 2,
+     "aviation": 2,
+     "pandemic": 3,
      "nitrogen": 4,
-     "pandemic": 4,
      "medicines": 4,
      "water": 4
     },
@@ -27058,9 +27048,7 @@
         "A"
        ],
        [
-        "Bid",
-        "aviation",
-        3
+        "Ready"
        ]
       ]
      },
@@ -27163,12 +27151,12 @@
    ],
    "expected": {
     "landed": {
+     "food": 3,
      "nitrogen": 3,
      "medicines": 3,
-     "aviation": 3,
      "water": 3,
-     "food": 4,
-     "pandemic": 4
+     "pandemic": 4,
+     "aviation": 4
     },
     "events": [
      "export",
@@ -27178,7 +27166,7 @@
     "teams": [
      {
       "company": "Halvoy",
-      "tokens": 3,
+      "tokens": 1,
       "charge": 0.0,
       "failed": false,
       "served": {},
@@ -27268,12 +27256,6 @@
         -2
        ],
        [
-        3,
-        "revenue",
-        "contract_fee",
-        2
-       ],
-       [
         4,
         "opex",
         "strand",
@@ -27283,11 +27265,11 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 7.5,
+      "tokens": 6.4,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "late"
+       "aviation": "final"
       },
       "log": [
        [
@@ -27302,8 +27284,7 @@
        [
         "Position(retire)",
         "Build(A)",
-        "Bid(aviation)",
-        "WonBid"
+        "Ready"
        ]
       ],
       "ledger": [
@@ -27358,36 +27339,30 @@
        [
         3,
         "opex",
-        "bid",
-        -3
+        "ready",
+        -1
        ],
        [
         3,
-        "revenue",
-        "dayjob",
-        1
+        "opex",
+        "carry_warm",
+        -1
        ],
        [
         4,
         "revenue",
-        "payout:aviation:late",
-        3.5
-       ],
-       [
-        4,
-        "revenue",
-        "market_income",
-        2.0
+        "payout:aviation:final",
+        4.4
        ]
       ]
      },
      {
       "company": "Methanor",
-      "tokens": 21.73,
+      "tokens": 41.025,
       "charge": 9.0,
       "failed": false,
       "served": {
-       "food": "final"
+       "food": "surge"
       },
       "log": [
        [
@@ -27449,10 +27424,16 @@
         -2
        ],
        [
+        3,
+        "revenue",
+        "payout:food:surge",
+        29.325
+       ],
+       [
         4,
         "revenue",
-        "payout:food:final",
-        11.73
+        "market_income",
+        1.7
        ],
        [
         4,
@@ -27556,15 +27537,15 @@
     ],
     "results": [
      {
-      "value": -6.0,
+      "value": -8.0,
       "ok": false
      },
      {
-      "value": -1.5,
+      "value": -2.6,
       "ok": false
      },
      {
-      "value": 5.73,
+      "value": 25.025,
       "ok": true
      },
      {
@@ -27820,7 +27801,7 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 8.4,
+      "tokens": 8.74,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -27891,7 +27872,7 @@
         4,
         "revenue",
         "payout:aviation:final",
-        3.4
+        3.74
        ]
       ]
      },
@@ -28085,7 +28066,7 @@
       "ok": false
      },
      {
-      "value": -0.6,
+      "value": -0.26,
       "ok": false
      },
      {
@@ -28273,7 +28254,7 @@
     "teams": [
      {
       "company": "Kaldvik",
-      "tokens": 7.0,
+      "tokens": 7.4,
       "charge": 0.0,
       "failed": false,
       "served": {
@@ -28338,7 +28319,7 @@
         4,
         "revenue",
         "payout:aviation:final",
-        4.0
+        4.4
        ],
        [
         4,
@@ -28605,7 +28586,7 @@
     ],
     "results": [
      {
-      "value": -2.0,
+      "value": -1.6,
       "ok": false
      },
      {
@@ -28695,6 +28676,9 @@
        [
         "Build",
         "A"
+       ],
+       [
+        "Ready"
        ]
       ]
      },
@@ -28907,11 +28891,11 @@
      },
      {
       "company": "Kaldvik",
-      "tokens": 10.5,
+      "tokens": 15.0,
       "charge": 0.0,
       "failed": false,
       "served": {
-       "aviation": "late"
+       "aviation": "surge"
       },
       "log": [
        [
@@ -28922,7 +28906,8 @@
         "Build(S)"
        ],
        [
-        "Build(A)"
+        "Build(A)",
+        "Ready"
        ]
       ],
       "ledger": [
@@ -28964,15 +28949,21 @@
        ],
        [
         3,
-        "revenue",
-        "dayjob",
-        1
+        "opex",
+        "ready",
+        -1
        ],
        [
-        4,
+        3,
         "revenue",
-        "payout:aviation:late",
-        3.5
+        "payout:aviation:surge",
+        11.0
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
        ],
        [
         4,
@@ -29153,7 +29144,7 @@
       "ok": false
      },
      {
-      "value": 1.5,
+      "value": 6.0,
       "ok": true
      },
      {
@@ -29347,7 +29338,7 @@
      "medicines": 2,
      "water": 2,
      "pandemic": 3,
-     "aviation": 4
+     "aviation": 3
     },
     "events": [
      "carbon",
@@ -29921,9 +29912,9 @@
      "medicines": 1,
      "food": 2,
      "water": 2,
+     "aviation": 3,
      "nitrogen": 4,
-     "pandemic": 4,
-     "aviation": 4
+     "pandemic": 4
     },
     "events": [
      "export",

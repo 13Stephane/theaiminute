@@ -9,9 +9,11 @@
 //   ignored  a test result in hand, and a move against it: it got a plant
 //            ready on odds below 2 in 6, or left a complete chain unready on
 //            2 in 6 or better with a free action and the tokens to get ready
+//            (not when the round's event took its plant away)
 //
 // 2 in 6 is the line the informed player uses (bots.ts, warm). A test moves
-// the odds by two either way, so a result always falls clearly on one side.
+// the odds by two either way, so a result usually falls clearly on one side; a
+// late aviation in 2037 sits on the line, and counts as worth being ready for.
 
 import { cfg, eventOddsMod, type Rules, STEPS, type World } from "./engine.ts";
 import { type Bundle, NEED_SHORT, replay, YEARS } from "./game.ts";
@@ -29,6 +31,7 @@ export type Look = {
   waiting: boolean; // none of its needs has landed
   odds: number; need: string | null; // its best true odds this round, in sixths, and for which need
   base: number; // the same without the round's public event: what the test alone says
+  lost: boolean; // the round's event took its plant away
   spent: number; // tokens its own actions cost this round, upkeep and events aside
 };
 
@@ -46,6 +49,7 @@ export function look(w: World, i: number, r: number): Look {
     complete: w.complete(t, r), ready: w.s_ready_now(t, r), actions: t.log[r - 1].length,
     readyCost: t.comp.S === "own" && cfg(w.rules, t).ready_free ? 0 : w.P.ready_cost,
     waiting: t.needs.length > 0 && !t.needs.some((n) => n in w.landed), odds, need, base,
+    lost: t.log[r - 1].includes("Event:lostS"),
     spent: -t.ledger.filter(([k, , item, amt]) => k === r && amt < 0 && !/^(carry_|event:|crowd|food_spike|strand)/.test(item)).reduce((s, x) => s + x[3], 0),
   };
 }
@@ -81,7 +85,7 @@ export function mistakesOf(rules: Rules, starts: Look[], ends: Look[]): Mistake[
     const said = `In ${YEARS[r - 1]} it knew the odds for ${NEED_SHORT[a.need].toLowerCase()} were ${a.odds} in 6`;
     const paid = (a.state !== "warm" && z.state === "warm") || (!a.allyWarm && z.allyWarm) || (a.plant === null && z.plant === "own" && z.state === "idle");
     if (a.odds < GOOD && paid) against.push(`${said}, and paid to have a plant ready.`);
-    const could = a.plant !== null && a.tokens - z.spent >= z.readyCost && z.actions < 3;
+    const could = a.plant !== null && !z.lost && a.tokens - z.spent >= z.readyCost && z.actions < 3;
     if (a.base >= GOOD && could && z.complete && !z.ready) against.push(`${said}. Everything else was in place, and it left the plant unready.`);
   }
   if (against.length) {

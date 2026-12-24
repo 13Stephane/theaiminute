@@ -441,7 +441,7 @@
    "variant": "band_late",
    "title": "Re: the quota.",
    "text": [
-    "Dinner with the head of purchasing at our largest fuel customer. The airlines are fighting the next step in the green fuel quota, and two ministries are listening to them. His reading, and mine: nothing moves before 2037, and maybe not then.",
+    "Dinner with the head of purchasing at our largest fuel customer. The airlines are fighting the next step in the green fuel quota, and two ministries are listening to them. His reading, and mine: it probably slips to 2037, and maybe past that.",
     {
      "if": "rival_on_path",
      "text": "(He is also talking to another supplier, and wanted me to know it.)"
@@ -501,7 +501,7 @@
    "variant": "band_late",
    "title": "Re: the quota, still waiting.",
    "text": [
-    "The vote was postponed again. My contact in Brussels says 2037 at the earliest, and he would not bet his own money on that.",
+    "The vote was postponed again. My contact in Brussels doubts it moves this round, and he would not bet his own money on 2037.",
     {
      "if": "rival_on_path",
      "text": "(A competitor is waiting too, and looks no happier.)"
@@ -511,7 +511,7 @@
    "facts": [
     {
      "id": "market.band",
-     "text": "The quota step is not coming this round, and 2037 is doubtful",
+     "text": "The quota step is unlikely this round, and 2037 is doubtful",
      "key": true
     },
     {

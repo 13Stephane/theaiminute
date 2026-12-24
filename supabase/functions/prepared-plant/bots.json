@@ -100,7 +100,7 @@
       null
      ]
     },
-    "success": 0.549
+    "success": 0.471
    },
    "strong": {
     "genes": {
@@ -134,7 +134,7 @@
       "vc"
      ]
     },
-    "success": 0.744
+    "success": 0.85
    },
    "field": 0.151
   },

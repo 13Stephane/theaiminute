@@ -277,3 +277,16 @@ Deno.test("rental lines: the memos say one line in a four-table room and three i
     }
   }
 });
+
+Deno.test("aviation: it never lands in 2029 without an early lean, can land by 2037 whatever its lean, and no memo rules out 2033", () => {
+  const { odds } = RULES.needs.aviation, band = RULES.params.band;
+  assertEquals(odds, [0, 3, 4]);
+  assertEquals(odds.map((o) => Math.max(0, o - band)), [0, 1, 2]);
+  const w = world([["Halvoy", "P3"], ["Kaldvik", "P7"]]);
+  w.band.aviation = -band;
+  for (const r of [1, 2]) {
+    const m = dealTeam(RULES, w, 1, row("k", "Kaldvik"), r).find((x) => x.seat === "market")!;
+    assertEquals(m.memo_key, `Kaldvik.market.${r}.band_late`);
+    for (const t of [m.text, ...m.facts.map((f) => f.text)]) assertFalse(/nothing moves before 2037|2037 at the earliest|not coming this round/.test(t), t);
+  }
+});
