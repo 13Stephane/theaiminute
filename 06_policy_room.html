@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <!--
-  THE PANDEMIC POLICY ROOM  —  v2.1 · 2026-08-12
+  THE PANDEMIC POLICY ROOM  —  v2.6 · 2026-12-23
   Managerial Economics · DTU Executive MBA (MMT) · September 2026 cohort
   Build: average-unemployment rubric · mechanism monitor (6 loops incl. animal spirits)
          · QE in €bn/quarter · rationale capture · advisors' expert band · Model & formulas tab
-  Validated by policy_room_harness.js — 71/71 passing.
+  v2.6: furlough protects jobs only as far as it is paid for (jobShield). Scores are not comparable with v2.5.
+  Checked by tests/engine.test.ts. The 71/71 of policy_room_harness.js was for the August version.
   Companion: 07_policy_room_league_table.html (same scoring rubric — keep versions in step).
 -->
 <html lang="en">
@@ -185,6 +186,7 @@
   .dec .ref{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.3}
   .expband{font-size:11px;color:#8A6E26;margin-top:4px;font-style:italic}
   .ismnote{margin-top:6px;font-size:11px;color:var(--muted)}
+  .jobnote{margin:8px 0 4px;font-size:12.5px;line-height:1.4;color:var(--ink)}
   .ratwrap{margin-top:9px}
   .ratwrap label{font-size:11px;font-weight:700;color:var(--teal);display:block;margin-bottom:4px}
   .rattags{display:flex;flex-wrap:wrap;gap:5px}
@@ -291,7 +293,7 @@
       <button class="modelbtn" id="modelBtn">⚙ Model &amp; formulas</button>
       <button class="modelbtn" id="logBtn">📋 Decision log</button>
       <button class="modelbtn" id="restartBtn">↺ Restart</button>
-      <span class="buildstamp">build v2.5</span>
+      <span class="buildstamp">build v2.6</span>
       <div class="aibar" id="aiBar" style="display:none">
         <span class="aibadge" id="aiBadge">Offline mode</span>
         <input id="classCode" type="text" placeholder="Class code" maxlength="12" autocomplete="off" spellcheck="false" style="display:none">
@@ -388,7 +390,8 @@
 
       <h3>3 · Unemployment — Okun, shielded by furlough</h3>
       <div class="eq">U = U₋₁ − 1.5·ΔY·(1 − shield) + 0.18·(U* − U₋₁)</div>
-      <p>Okun’s law: output growth cuts unemployment. <span class="var">shield</span> comes from the job-retention (furlough) share — it breaks the link between the output shock and layoffs, which is exactly the US–EU divergence of 2020. U reverts gently toward its natural rate U* (4.0% US, 7.2% EU).</p>
+      <div class="eq">shield = min(0.93, 1.4·mixShield) × min(1, stim·mixShield / 2.5% GDP)     mixShield = Σ(mixₖ · shieldₖ)</div>
+      <p>Okun’s law: output growth cuts unemployment. <span class="var">shield</span> has two parts. The mix, above all the job-retention (furlough) share, sets how many jobs a package can protect. The money sets how much of that is reached: the full effect takes about 2.5% of GDP a quarter spent on protecting jobs, and furlough with no money protects nobody. The shield breaks the link between the output shock and layoffs, which is exactly the US–EU divergence of 2020. U reverts gently toward its natural rate U* (4.0% US, 7.2% EU).</p>
 
       <h3>4 · Inflation — expectations + the 3–6 quarter pipe</h3>
       <div class="eq">π = 0.55·π₋₁ + 0.45·2 + 0.09·Y₋₁ + laggedDemand + supplyShock + scarring − 0.50·max(0, r−0.75)</div>
@@ -419,7 +422,7 @@
   </div>
   <div class="debrief" id="debrief"></div>
 
-  <p class="footnote"><b>How calibrated.</b> Real Q1-2020 starting conditions for both blocs; under roughly the actual decisions the engine reproduces the real divergence (US unemployment spiking to double digits on layoffs while Europe&rsquo;s furlough schemes hold it near 8%, and US inflation arriving earlier). It is a <b>stylised reduced-form engine</b> (IS / Phillips / Okun with a money, FX and fragmentation channel and explicit lags), not a forecast — the debrief lays your path against what actually happened so the differences are the lesson. Information is point-in-time: you see only what was knowable that quarter, with leading half-hints and lagged headline gauges.</p>
+  <p class="footnote"><b>How calibrated.</b> Real Q1-2020 starting conditions for both blocs; under roughly the actual decisions the engine reproduces the real divergence (US unemployment spiking to double digits on layoffs while Europe&rsquo;s furlough schemes hold it near 9%, and US inflation arriving earlier). It is a <b>stylised reduced-form engine</b> (IS / Phillips / Okun with a money, FX and fragmentation channel and explicit lags), not a forecast — the debrief lays your path against what actually happened so the differences are the lesson. Information is point-in-time: you see only what was knowable that quarter, with leading half-hints and lagged headline gauges.</p>
 </div>
 
 <script>
@@ -435,7 +438,7 @@ const ARCH={
   cheques:  {dem:1.0,infl:0.9,cap:0.0,shield:0.0,health:0,label:"Household transfers",
              note:"Fastest demand, hottest on inflation. Shields no jobs \u2014 firms still lay off."},
   retention:{dem:0.6,infl:0.3,cap:0.3,shield:1.0,health:0,label:"Job retention (furlough)",
-             note:"Pays firms to keep staff: unemployment barely moves. Slower recovery, cooler prices."},
+             note:"Pays firms to keep staff: unemployment barely moves, as far as the money goes. Slower recovery, cooler prices."},
   liquidity:{dem:0.4,infl:0.2,cap:1.0,shield:0.3,health:0,label:"Business liquidity",
              note:"Loans and guarantees keep capacity alive \u2014 prevents scarring, little demand now."},
   health:   {dem:0.3,infl:0.1,cap:0.3,shield:0.1,health:1,label:"Health & vaccines",
@@ -466,6 +469,11 @@ function mixShares(mixRaw){ // normalise 5 raw weights to shares
   let tot=0; ARCH_KEYS.forEach(k=>tot+=mixRaw[k]); if(tot<=0)tot=1;
   const s={}; ARCH_KEYS.forEach(k=>s[k]=mixRaw[k]/tot); return s;
 }
+// Furlough protects jobs only as far as it is paid for. The mix sets how much it could
+// protect; the money going to job protection sets how much of that is reached.
+const SHIELD_FULL=2.5;   // % of GDP a quarter spent on job protection that buys the full effect
+function jobShield(stim,shield){return Math.min(0.93,1.4*shield)*Math.min(1,stim*shield/SHIELD_FULL);}
+function mixShield(mix){const m=mixShares(mix);return ARCH_KEYS.reduce((a,k)=>a+m[k]*ARCH[k].shield,0);}
 function stepEconomy(g,e,dec,t,otherStartY){
   const s=g[e]; const mix=mixShares(dec.mix); const stim=dec.stim;
   let dem=0,infl=0,cap=0,shield=0,health=0;
@@ -476,7 +484,7 @@ function stepEconomy(g,e,dec,t,otherStartY){
   const realRate=s.r-s.pi, qe=dec.qe, spill=0.15*otherStartY;
   let Y=0.40*s.Y+pand+0.60*fiscal-0.30*(realRate-(e==="US"?-0.5:-1.0))+0.10*qe+spill+SENT_K*g.sent[e];
   Y=14*Math.tanh(Y/14);
-  const eShield=Math.min(0.93,1.4*shield), dY=Y-s.Y;
+  const eShield=jobShield(stim,shield), dY=Y-s.Y;
   let U=s.U-1.5*dY*(1-eShield); U=U+0.18*(NAT[e]-U); U=Math.max(NAT[e]-0.6,U);
   const scarring=Math.max(0,(-pand)-6)*(1-cap)*0.12;
   g.pipe[e].push({dem:fiscal+0.15*qe,t});
@@ -667,13 +675,24 @@ function mixUI(role,dec){
   }).join("");
   return `<div class="mix"><div class="mh"><span>Stimulus composition</span><span class="tot">shares</span></div>${rows}</div>`;
 }
+// What this quarter's package does for jobs: the mix sets the most it can protect, the money how far it gets.
+function jobNote(dec){
+  const sh=mixShield(dec.mix), now=Math.round(100*jobShield(dec.stim,sh)), most=Math.round(100*Math.min(0.93,1.4*sh));
+  const need=sh>0?Math.ceil(2*SHIELD_FULL/sh-1e-9)/2:99;
+  let s=`<b>Protects ${now?"about "+now+"%":"none"} of the jobs at risk.</b> `;
+  if(need>12) s+="Very little of this mix keeps people in their jobs.";
+  else if(dec.stim<need) s+=`This mix can protect up to ${most}%, but that takes at least ${need.toFixed(1)}% of GDP this quarter.`;
+  else if(most<93) s+="That is the most this mix can do. More furlough would protect more.";
+  else s+="More money would not protect more jobs.";
+  return s;
+}
 function panelGov(role,dec,cls,name,flag,mandate){
   $(role==="US"?"pUsg":"pEug").className="panel "+cls;
   $(role==="US"?"pUsg":"pEug").innerHTML=
     `<div class="role">${flag} ${name}</div><div class="mandate">${mandate}</div>
      <div class="dec"><label>Fiscal stimulus this quarter <span class="v" id="v-${role}-stim">${dec.stim.toFixed(1)}% GDP</span></label>
        <input type="range" min="0" max="12" step="0.5" value="${dec.stim}" data-role="${role}" data-field="stim"></div>
-     ${mixUI(role,dec)}${ratUI(role,"gov")}`;
+     ${mixUI(role,dec)}<div class="ref jobnote" id="job-${role}">${jobNote(dec)}</div>${ratUI(role,"gov")}`;
 }
 
 const RATIONALE={
@@ -725,11 +744,12 @@ document.addEventListener("input",e=>{
   if(el.dataset.field){ dec[el.dataset.field]=+el.value;
     if(el.dataset.field==="r")$(`v-${role}-r`).textContent=(+el.value).toFixed(2)+"%";
     if(el.dataset.field==="qe")$(`v-${role}-qe`).textContent=qeLabel(+el.value);
-    if(el.dataset.field==="stim")$(`v-${role}-stim`).textContent=(+el.value).toFixed(1)+"% GDP";
+    if(el.dataset.field==="stim"){$(`v-${role}-stim`).textContent=(+el.value).toFixed(1)+"% GDP";$(`job-${role}`).innerHTML=jobNote(dec);}
   }
   if(el.dataset.mix){ dec.mix[el.dataset.mix]=+el.value;
     const tot=ARCH_KEYS.reduce((a,x)=>a+dec.mix[x],0)||1;
     ARCH_KEYS.forEach(k=>{const p=$(`pc-${role}-${k}`); if(p)p.textContent=Math.round(100*dec.mix[k]/tot)+"%";});
+    $(`job-${role}`).innerHTML=jobNote(dec);
   }
 });
 
@@ -860,7 +880,8 @@ function renderMechanism(t){
   const pUS=+pipePending("US",t).toFixed(1), pEU=+pipePending("EU",t).toFixed(1);
   const aUS=topArch(dUS), aEU=topArch(dEU);
   const supportOn = dUS.stim+dEU.stim>1 || dUS.qe+dEU.qe>4 || dUS.r<0.5;
-  const shieldUS = aUS==="retention", shieldEU = aEU==="retention";
+  const jobsUS=Math.round(100*jobShield(dUS.stim,mixShield(dUS.mix))), jobsEU=Math.round(100*jobShield(dEU.stim,mixShield(dEU.mix)));
+  const shieldUS = jobsUS>=50;
   const fragHot = r.spread>1.6;
   const healthOn = (dUS.mix.health||0)>25 || (dEU.mix.health||0)>25;
   const pandemicLive = t<4;
@@ -869,11 +890,11 @@ function renderMechanism(t){
       rd:`Output gap moved <b>${dYus>=0?"+":""}${dYus}pp US</b>, <b>${dYeu>=0?"+":""}${dYeu}pp EU</b> this quarter. Rates ${dUS.r}% / ${dEU.r}%, fiscal ${dUS.stim}% / ${dEU.stim}% GDP.` },
     { on:pUS+pEU>0.3, hot:(r.US.pi>4||r.EU.pi>4), nm:"2 \u00B7 Inflation pipe (3\u20136q lag)", ch:"today\u2019s demand \u2192 \u2026 \u2192 prices, later",
       rd:`Money you have already spent will still push prices up by about <b>${pUS}pp in the US</b> and <b>${pEU}pp in the euro area</b> over the next few quarters. This is already decided \u2014 stopping spending now cannot take it back. Inflation today is ${r.US.pi}% / ${r.EU.pi}%. Spending affects prices only 3 to 6 quarters later, so you must act before you can see the result.` },
-    { on:dUS.stim+dEU.stim>1, hot:(dUus>1.5&&!shieldUS), nm:"3 \u00B7 Labour channel", ch:"shock \u2192 layoffs \u00B7 furlough shields, transfers don\u2019t",
-      rd:`US chose <b>${ARCH[aUS].label}</b> (unemployment ${dUus>=0?"up":"down"} ${Math.abs(dUus)}pp, now ${r.US.U}%); EU chose <b>${ARCH[aEU].label}</b> (unemployment ${dUeu>=0?"up":"down"} ${Math.abs(dUeu)}pp, now ${r.EU.U}%). `
+    { on:dUS.stim+dEU.stim>1, hot:(dUus>1.5&&!shieldUS), nm:"3 \u00B7 Labour channel", ch:"shock \u2192 layoffs \u00B7 paid furlough shields, transfers don\u2019t",
+      rd:`US chose <b>${ARCH[aUS].label}</b> (unemployment ${dUus>=0?"up":"down"} ${Math.abs(dUus)}pp, now ${r.US.U}%); EU chose <b>${ARCH[aEU].label}</b> (unemployment ${dUeu>=0?"up":"down"} ${Math.abs(dUeu)}pp, now ${r.EU.U}%). The money spent protected about <b>${jobsUS}%</b> of jobs at risk in the US and <b>${jobsEU}%</b> in the euro area. `
         + (aUS===aEU
             ? `Both blocs picked the <b>same design</b> this quarter, so any difference in unemployment comes from the size of the spending and from where each economy started \u2014 not from the design. Try different designs to see the channel at work.`
-            : `Different designs: furlough pays firms to keep people employed, so unemployment barely moves. Cash transfers support spending but do not stop lay-offs. Same money, different result for jobs.`) },
+            : `Different designs: furlough pays firms to keep people employed, but only as far as the money goes. Cash transfers support spending but do not stop lay-offs. The design and the money both decide how many jobs survive.`) },
     { on:dEU.qe>3||fragHot, hot:fragHot, nm:"4 \u00B7 Euro-area fragmentation", ch:"debt + stress \u2192 spread \u2192 EU tightens itself \u00B7 ECB QE pushes back",
       rd:`Periphery spread <b>${r.spread}pp</b>${fragHot?" \u2014 fragmenting: the spread is un-doing your stimulus in the south":""}. ECB QE ${qeLabel(dEU.qe)} is the counterweight.` },
     { on:healthOn&&pandemicLive, hot:false, nm:"5 \u00B7 Shock attenuation", ch:"health & vaccine spending \u2192 smaller pandemic drag itself",
@@ -893,7 +914,7 @@ function renderMechanism(t){
   if(pUS>1.5||pEU>1.5) notes.push(`Watch the pipe: \u2248${Math.max(pUS,pEU)}pp of inflation pressure is already committed \u2014 cutting stimulus now cannot recall it.`);
   if(fragHot) notes.push(`The spread at ${r.spread}pp is quietly tightening euro-area conditions regardless of the ECB rate \u2014 fragmentation is a policy actor too.`);
   const uGapDiff=Math.abs((r.US.U-4.0)-(r.EU.U-7.2));
-  if(uGapDiff>1.5) notes.push(`Relative to their natural rates, US and EU unemployment have diverged by ${uGapDiff.toFixed(1)}pp \u2014 composition, not size: the 2020 furlough-vs-transfers divergence, reproduced by your own choices.`);
+  if(uGapDiff>1.5) notes.push(`Relative to their natural rates, US and EU unemployment have diverged by ${uGapDiff.toFixed(1)}pp \u2014 composition first, then size: the 2020 furlough-vs-transfers divergence, reproduced by your own choices.`);
   if(Math.abs((r.sent?r.sent.US:0))>1||Math.abs((r.sent?r.sent.EU:0))>1) notes.push(`Animal spirits are now ${((r.sent?r.sent.US:0)+(r.sent?r.sent.EU:0))>0?"working for you \u2014 the same policy buys more next quarter":"working against you \u2014 the same policy buys less until confidence recovers"}.`);
   $("mechNotes").innerHTML="<b>Read the quarter:</b> "+notes.join(" ");
 
@@ -1136,7 +1157,7 @@ function renderFwd(stance){
 }
 function exportJSON(){
   const team=($("teamName").value||"").trim()||"Unnamed team";
-  const data={ game:"pandemic-policy-room", version:1, team, playedAt:new Date().toISOString(),
+  const data={ game:"pandemic-policy-room", version:2, team, playedAt:new Date().toISOString(),
     quarters:G.hist.map((h,i)=>({ q:h.q,
       decisions:{ Fed:{r:G.decisions[i].US.r,qe:G.decisions[i].US.qe},
         ECB:{r:G.decisions[i].EU.r,qe:G.decisions[i].EU.qe},

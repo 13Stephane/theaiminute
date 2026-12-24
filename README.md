@@ -5,7 +5,7 @@ Static pages for theaiminute.blog, served by Cloudflare from `main`. This README
 | Piece | Where |
 |---|---|
 | Artifact 03, jobs vs tasks | `03_jobs_vs_tasks.html` and an identical copy, `artifacts/03_jobs_vs_tasks_decomposer.html` (a test keeps them in sync) |
-| Artifact 06, pandemic policy room (v2.5) | `06_policy_room.html` and an identical copy, `artifacts/06_pandemic_policy_room.html` (a test keeps them in sync) |
+| Artifact 06, pandemic policy room (v2.6) | `06_policy_room.html` and an identical copy, `artifacts/06_pandemic_policy_room.html` (a test keeps them in sync) |
 | Artifact 08, the flood, the wall, and the way out | `artifacts/08_the_flood_value_chain.html` |
 | AI & Finance executive programme: AkzoNobel, AB InBev / SABMiller, LEGO India | `artifacts/akzo.html`, `artifacts/sab.html`, `artifacts/lego.html` |
 | ELPIS 2026 (DTU), the margin diagnostic | `artifacts/elpis_margin_diagnostic.html` |
