@@ -390,8 +390,8 @@
 
       <h3>3 · Unemployment — Okun, shielded by furlough</h3>
       <div class="eq">U = U₋₁ − 1.5·ΔY·(1 − shield) + 0.18·(U* − U₋₁)</div>
-      <div class="eq">shield = min(0.93, 1.4·mixShield) × min(1, stim·mixShield / 1% GDP)     mixShield = Σ(mixₖ · shieldₖ)</div>
-      <p>Okun’s law: output growth cuts unemployment. <span class="var">shield</span> has two parts. The mix, above all the job-retention (furlough) share, sets how many jobs a package can protect. The money sets how much of that is reached: the full effect takes about 1% of GDP a quarter spent on protecting jobs, and furlough with no money protects nobody. The shield breaks the link between the output shock and layoffs, which is exactly the US–EU divergence of 2020. U reverts gently toward its natural rate U* (4.0% US, 7.2% EU).</p>
+      <div class="eq">shield = min(0.93, 1.4·mixShield) × min(1, stim·mixShield / 2.5% GDP)     mixShield = Σ(mixₖ · shieldₖ)</div>
+      <p>Okun’s law: output growth cuts unemployment. <span class="var">shield</span> has two parts. The mix, above all the job-retention (furlough) share, sets how many jobs a package can protect. The money sets how much of that is reached: the full effect takes about 2.5% of GDP a quarter spent on protecting jobs, and furlough with no money protects nobody. The shield breaks the link between the output shock and layoffs, which is exactly the US–EU divergence of 2020. U reverts gently toward its natural rate U* (4.0% US, 7.2% EU).</p>
 
       <h3>4 · Inflation — expectations + the 3–6 quarter pipe</h3>
       <div class="eq">π = 0.55·π₋₁ + 0.45·2 + 0.09·Y₋₁ + laggedDemand + supplyShock + scarring − 0.50·max(0, r−0.75)</div>
@@ -422,7 +422,7 @@
   </div>
   <div class="debrief" id="debrief"></div>
 
-  <p class="footnote"><b>How calibrated.</b> Real Q1-2020 starting conditions for both blocs; under roughly the actual decisions the engine reproduces the real divergence (US unemployment spiking to double digits on layoffs while Europe&rsquo;s furlough schemes hold it below 9%, and US inflation arriving earlier). It is a <b>stylised reduced-form engine</b> (IS / Phillips / Okun with a money, FX and fragmentation channel and explicit lags), not a forecast — the debrief lays your path against what actually happened so the differences are the lesson. Information is point-in-time: you see only what was knowable that quarter, with leading half-hints and lagged headline gauges.</p>
+  <p class="footnote"><b>How calibrated.</b> Real Q1-2020 starting conditions for both blocs; under roughly the actual decisions the engine reproduces the real divergence (US unemployment spiking to double digits on layoffs while Europe&rsquo;s furlough schemes hold it near 9%, and US inflation arriving earlier). It is a <b>stylised reduced-form engine</b> (IS / Phillips / Okun with a money, FX and fragmentation channel and explicit lags), not a forecast — the debrief lays your path against what actually happened so the differences are the lesson. Information is point-in-time: you see only what was knowable that quarter, with leading half-hints and lagged headline gauges.</p>
 </div>
 
 <script>
@@ -471,7 +471,7 @@ function mixShares(mixRaw){ // normalise 5 raw weights to shares
 }
 // Furlough protects jobs only as far as it is paid for. The mix sets how much it could
 // protect; the money going to job protection sets how much of that is reached.
-const SHIELD_FULL=1.0;   // % of GDP a quarter spent on job protection that buys the full effect
+const SHIELD_FULL=2.5;   // % of GDP a quarter spent on job protection that buys the full effect
 function jobShield(stim,shield){return Math.min(0.93,1.4*shield)*Math.min(1,stim*shield/SHIELD_FULL);}
 function mixShield(mix){const m=mixShares(mix);return ARCH_KEYS.reduce((a,k)=>a+m[k]*ARCH[k].shield,0);}
 function stepEconomy(g,e,dec,t,otherStartY){

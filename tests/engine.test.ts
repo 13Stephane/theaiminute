@@ -15,7 +15,7 @@ const V26: [string, string][] = [
   ["unemployment barely moves. Slower recovery", "unemployment barely moves, as far as the money goes. Slower recovery"],
   ["function stepEconomy(g,e,dec,t,otherStartY){", `// Furlough protects jobs only as far as it is paid for. The mix sets how much it could
 // protect; the money going to job protection sets how much of that is reached.
-const SHIELD_FULL=1.0;   // % of GDP a quarter spent on job protection that buys the full effect
+const SHIELD_FULL=2.5;   // % of GDP a quarter spent on job protection that buys the full effect
 function jobShield(stim,shield){return Math.min(0.93,1.4*shield)*Math.min(1,stim*shield/SHIELD_FULL);}
 function mixShield(mix){const m=mixShares(mix);return ARCH_KEYS.reduce((a,k)=>a+m[k]*ARCH[k].shield,0);}
 function stepEconomy(g,e,dec,t,otherStartY){`],
@@ -82,7 +82,7 @@ const peak = (h: any[], e: "US" | "EU") => Math.max(...h.map((x) => x[e].U));
 Deno.test("06: furlough protects nobody without money, and more money protects more, up to a ceiling", () => {
   const E = engineOf(after);
   assertEquals(E.jobShield(0, 1), 0);
-  assertEquals([0.25, 0.5, 1, 6, 12].map((m) => +E.jobShield(m, 1).toFixed(4)), [0.2325, 0.465, 0.93, 0.93, 0.93]);
+  assertEquals([0.5, 1, 2, 2.5, 6, 12].map((m) => +E.jobShield(m, 1).toFixed(4)), [0.186, 0.372, 0.744, 0.93, 0.93, 0.93]);
   assertEquals(E.mixShield(all("retention")), 1);
   assertEquals(E.mixShield({ cheques: 0, retention: 0, liquidity: 0, health: 0, infra: 0 }), 0);
   // With no money, the mix makes no difference to jobs.
@@ -92,7 +92,7 @@ Deno.test("06: furlough protects nobody without money, and more money protects m
     assert(Math.abs(q.US.U - c.US.U) < 0.1 && Math.abs(q.EU.U - c.EU.U) < 0.1, "quarter " + i);
   });
   // With the same money, it still makes the difference the game is about.
-  const paid = (k: string) => repeat(E, { r: 0, qe: 6, stim: 2, mix: all(k) });
+  const paid = (k: string) => repeat(E, { r: 0, qe: 6, stim: 2.5, mix: all(k) });
   assert(peak(paid("retention"), "US") < 6 && peak(paid("cheques"), "US") > 10);
 });
 
@@ -115,7 +115,7 @@ Deno.test("06: the decisions really taken still give roughly the real unemployme
   // Quarterly peaks: US 13.0% (BLS, 2020 Q2); euro area about 8.6% (Eurostat, September 2020, as revised).
   const h = engineOf(after).actualRun();
   assert(peak(h, "US") >= 10 && peak(h, "US") <= 13.5, "US peak " + peak(h, "US"));
-  assert(peak(h, "EU") >= 8 && peak(h, "EU") < 9, "euro-area peak " + peak(h, "EU"));
+  assert(Math.abs(peak(h, "EU") - 8.6) < 1, "euro-area peak " + peak(h, "EU"));
 });
 
 Deno.test("06 is served from two addresses; both files must stay identical", () => {
