@@ -2,7 +2,7 @@
 // heuristic player (games/prepared-plant/reference/policy.py). golden.py drew
 // each golden team's genes with random_genes and recorded what Policy chose;
 // the TypeScript Bot, given the same draws, must choose the same, round by
-// round, in all 30 games.
+// round, in all 40 games.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { type Rules, World } from "../supabase/functions/prepared-plant/engine.ts";
@@ -16,10 +16,10 @@ const GOLDEN = read("games/prepared-plant/golden_games.json");
 const INC = Object.keys(RULES.companies).filter((c) => RULES.companies[c].kind === "inc");
 const SPIN = Object.keys(RULES.companies).filter((c) => RULES.companies[c].kind === "spin");
 
-Deno.test("bots: the TypeScript player chooses what the Python player chose in all 30 golden games", () => {
+Deno.test("bots: the TypeScript player chooses what the Python player chose in all 40 golden games", () => {
   GOLDEN.games.forEach((game: { seed: number; scripts: { company: string; path: string; stance: string; actions: Record<string, unknown[]>; plant_states: string[]; ally_answers: boolean[]; accept_foreign: boolean; accept_us: boolean }[]; expected: { results: { value: number; ok: boolean }[] } }, g: number) => {
-    const rng = new Mulberry32(1000 + g);
-    const cos = [...rng.sample(INC, 3), ...rng.sample(SPIN, 3)];
+    const rng = new Mulberry32(1000 + g), k = g < 30 ? 3 : 2; // the last ten are four-table rooms
+    const cos = [...rng.sample(INC, k), ...rng.sample(SPIN, k)];
     const bots = cos.map((co) => new Bot(co, randomGenes(RULES, co, rng)));
     assertEquals(cos, game.scripts.map((s) => s.company), `game ${g}: companies`);
     const w = new World(cos.map((co, i) => [co, bots[i]]), RULES, new Mulberry32(game.seed));

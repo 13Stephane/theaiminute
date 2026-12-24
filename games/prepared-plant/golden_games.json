@@ -25,6 +25,8 @@
   "rent_cost": 2,
   "rent_slots_S": 3,
   "rent_slots_C": 2,
+  "rent_small_room": 4,
+  "rent_slots_small": 1,
   "test_cost_inc": 0,
   "test_cost_spin": 0,
   "scout_cost": 1,
@@ -25304,6 +25306,5498 @@
      },
      {
       "value": -3.135,
+      "ok": false
+     }
+    ]
+   }
+  },
+  {
+   "seed": 5030,
+   "scripts": [
+    {
+     "company": "Fjordmark",
+     "path": "P1",
+     "stance": "IP",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "P"
+       ],
+       [
+        "Ally",
+        "S"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Ready"
+       ]
+      ],
+      "3": [
+       [
+        "Market",
+        "food"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    },
+    {
+     "company": "Kaldvik",
+     "path": "P8",
+     "stance": "ARC",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Build",
+        "S"
+       ]
+      ],
+      "3": [
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Bid",
+        "aviation",
+        1
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Switchyard",
+     "path": "P9",
+     "stance": "DIS",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "S"
+       ],
+       [
+        "Rent",
+        "C"
+       ]
+      ],
+      "2": [],
+      "3": []
+     },
+     "plant_states": [
+      "idle"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Grundstof",
+     "path": "P2",
+     "stance": "VCH",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "found"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Rent",
+        "C"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "grant"
+       ],
+       [
+        "Build",
+        "S"
+       ],
+       [
+        "Rent",
+        "C"
+       ]
+      ],
+      "3": [
+       [
+        "Rent",
+        "C"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    }
+   ],
+   "expected": {
+    "landed": {
+     "nitrogen": 1,
+     "food": 3,
+     "aviation": 3,
+     "water": 3,
+     "pandemic": 4,
+     "medicines": 4
+    },
+    "events": [
+     "regdelay",
+     "export",
+     "gas"
+    ],
+    "teams": [
+     {
+      "company": "Fjordmark",
+      "tokens": 30.025,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "food": "surge"
+      },
+      "log": [
+       [
+        "Test",
+        "Build(P)",
+        "Ally(S)"
+       ],
+       [
+        "Position(retire)",
+        "Build(A)",
+        "Ready"
+       ],
+       [
+        "Market(food)",
+        "MarketMade"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:surge",
+        29.325
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "event:soy",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
+      ]
+     },
+     {
+      "company": "Kaldvik",
+      "tokens": 8.5,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "aviation": "late"
+      },
+      "log": [
+       [
+        "Test",
+        "Build(P)"
+       ],
+       [
+        "Build(S)"
+       ],
+       [
+        "Build(A)",
+        "Bid(aviation)",
+        "WonBid"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:late",
+        3.5
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
+      ]
+     },
+     {
+      "company": "Switchyard",
+      "tokens": -5,
+      "charge": 0.0,
+      "failed": false,
+      "served": {},
+      "log": [
+       [
+        "Test",
+        "Build(S)",
+        "Rent(C)"
+       ],
+       [],
+       []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ]
+      ]
+     },
+     {
+      "company": "Grundstof",
+      "tokens": 19.075,
+      "charge": 5.0,
+      "failed": false,
+      "served": {
+       "food": "late"
+      },
+      "log": [
+       [
+        "Position(found)",
+        "Build(A)",
+        "Rent(C)",
+        "RentFailed"
+       ],
+       [
+        "Position(grant)",
+        "Build(S)",
+        "Rent(C)",
+        "RentFailed"
+       ],
+       [
+        "Rent(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:late",
+        12.075
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -5.0
+       ]
+      ]
+     }
+    ],
+    "results": [
+     {
+      "value": 21.025,
+      "ok": true
+     },
+     {
+      "value": -0.5,
+      "ok": false
+     },
+     {
+      "value": -12.0,
+      "ok": false
+     },
+     {
+      "value": 7.075,
+      "ok": true
+     }
+    ]
+   }
+  },
+  {
+   "seed": 5031,
+   "scripts": [
+    {
+     "company": "Halvoy",
+     "path": "P2",
+     "stance": "ARC",
+     "accept_foreign": false,
+     "accept_us": true,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Build",
+        "S"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Ready"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Kaldvik",
+     "path": "P8",
+     "stance": "IP",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Rent",
+        "S"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Scout"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Rent",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    },
+    {
+     "company": "Methanor",
+     "path": "P1",
+     "stance": "IP",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Test"
+       ],
+       [
+        "Market",
+        "food"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "vc"
+       ],
+       [
+        "Market",
+        "food"
+       ],
+       [
+        "Rent",
+        "S"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "vc"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Ally",
+        "C"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    },
+    {
+     "company": "Grundstof",
+     "path": "P2",
+     "stance": "DIS",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "grant"
+       ],
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "A"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "vc"
+       ],
+       [
+        "Build",
+        "S"
+       ],
+       [
+        "Market",
+        "food"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "found"
+       ],
+       [
+        "Build",
+        "C"
+       ],
+       [
+        "Ready"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    }
+   ],
+   "expected": {
+    "landed": {
+     "medicines": 1,
+     "food": 3,
+     "nitrogen": 4,
+     "pandemic": 4,
+     "aviation": 4,
+     "water": 4
+    },
+    "events": [
+     "regdelay",
+     "carbon",
+     "window"
+    ],
+    "teams": [
+     {
+      "company": "Halvoy",
+      "tokens": 8.9,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "food": "surge"
+      },
+      "log": [
+       [
+        "Test",
+        "Build(P)"
+       ],
+       [
+        "Build(S)"
+       ],
+       [
+        "Position(retire)",
+        "Build(A)",
+        "Ready"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:surge",
+        6.9
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
+      ]
+     },
+     {
+      "company": "Kaldvik",
+      "tokens": 4,
+      "charge": 0.0,
+      "failed": false,
+      "served": {},
+      "log": [
+       [
+        "Position(retire)",
+        "Test",
+        "Build(P)"
+       ],
+       [
+        "Rent(S)",
+        "Build(A)",
+        "Scout",
+        "RentFailed"
+       ],
+       [
+        "Position(retire)",
+        "Rent(S)",
+        "RentFailed"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "event:carbon",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ]
+      ]
+     },
+     {
+      "company": "Methanor",
+      "tokens": 31.56,
+      "charge": 16.0,
+      "failed": false,
+      "served": {
+       "food": "surge"
+      },
+      "log": [
+       [
+        "Position(corp)",
+        "Test",
+        "Market(food)"
+       ],
+       [
+        "Position(vc)",
+        "Market(food)",
+        "Rent(S)",
+        "MarketMade"
+       ],
+       [
+        "Position(vc)",
+        "Build(A)",
+        "Ally(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:surge",
+        16.56
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -16.0
+       ]
+      ]
+     },
+     {
+      "company": "Grundstof",
+      "tokens": 16.9,
+      "charge": 11.5,
+      "failed": false,
+      "served": {
+       "food": "surge"
+      },
+      "log": [
+       [
+        "Position(grant)",
+        "Test",
+        "Build(A)"
+       ],
+       [
+        "Position(vc)",
+        "Build(S)",
+        "Market(food)"
+       ],
+       [
+        "Position(found)",
+        "Build(C)",
+        "Ready"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:surge",
+        6.9
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -11.5
+       ]
+      ]
+     }
+    ],
+    "results": [
+     {
+      "value": -0.1,
+      "ok": false
+     },
+     {
+      "value": -5.0,
+      "ok": false
+     },
+     {
+      "value": 8.56,
+      "ok": true
+     },
+     {
+      "value": -1.6,
+      "ok": false
+     }
+    ]
+   }
+  },
+  {
+   "seed": 5032,
+   "scripts": [
+    {
+     "company": "Aldersund",
+     "path": "P5",
+     "stance": "IP",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Rent",
+        "S"
+       ],
+       [
+        "Scout"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Bid",
+        "medicines",
+        2
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    },
+    {
+     "company": "Halvoy",
+     "path": "P2",
+     "stance": "VCH",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Ally",
+        "P"
+       ],
+       [
+        "Build",
+        "S"
+       ]
+      ],
+      "2": [
+       [
+        "Ally",
+        "A"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "retire"
+       ]
+      ]
+     },
+     "plant_states": [
+      "idle"
+     ],
+     "ally_answers": [
+      true
+     ]
+    },
+    {
+     "company": "Methanor",
+     "path": "P1",
+     "stance": "VCH",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "grant"
+       ],
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "S"
+       ]
+      ],
+      "2": [
+       [
+        "Ally",
+        "A"
+       ]
+      ],
+      "3": []
+     },
+     "plant_states": [
+      "idle"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Nodula",
+     "path": "P2",
+     "stance": "VCH",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Rent",
+        "C"
+       ]
+      ],
+      "2": [
+       [
+        "Market",
+        "food"
+       ],
+       [
+        "Ally",
+        1
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "vc"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    }
+   ],
+   "expected": {
+    "landed": {
+     "aviation": 1,
+     "food": 2,
+     "nitrogen": 4,
+     "pandemic": 4,
+     "medicines": 4,
+     "water": 4
+    },
+    "events": [
+     "carbon",
+     "regdelay",
+     "drought"
+    ],
+    "teams": [
+     {
+      "company": "Aldersund",
+      "tokens": 4,
+      "charge": 0.0,
+      "failed": false,
+      "served": {},
+      "log": [
+       [
+        "Position(retire)",
+        "Test",
+        "Build(P)"
+       ],
+       [
+        "Rent(S)",
+        "Scout"
+       ],
+       [
+        "Position(retire)",
+        "Bid(medicines)",
+        "WonBid"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ]
+      ]
+     },
+     {
+      "company": "Halvoy",
+      "tokens": 4.45,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "food": "surge"
+      },
+      "log": [
+       [
+        "Position(retire)",
+        "Ally(P)",
+        "Build(S)"
+       ],
+       [
+        "Ally(A)",
+        "AlliedWith"
+       ],
+       [
+        "Position(retire)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:P",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        8.05
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "event:drought",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.4
+       ]
+      ]
+     },
+     {
+      "company": "Methanor",
+      "tokens": -1,
+      "charge": 3.0,
+      "failed": false,
+      "served": {},
+      "log": [
+       [
+        "Position(grant)",
+        "Test",
+        "Build(S)"
+       ],
+       [
+        "Ally(A)"
+       ],
+       []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -3.0
+       ]
+      ]
+     },
+     {
+      "company": "Nodula",
+      "tokens": 20.5,
+      "charge": 6.5,
+      "failed": false,
+      "served": {
+       "food": "surge"
+      },
+      "log": [
+       [
+        "Test",
+        "Build(A)",
+        "Rent(C)"
+       ],
+       [
+        "Market(food)",
+        "Ally(1)",
+        "Allied"
+       ],
+       [
+        "Position(vc)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        11.5
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.5
+       ]
+      ]
+     }
+    ],
+    "results": [
+     {
+      "value": -5.0,
+      "ok": false
+     },
+     {
+      "value": -4.55,
+      "ok": false
+     },
+     {
+      "value": -11.0,
+      "ok": false
+     },
+     {
+      "value": 7.0,
+      "ok": true
+     }
+    ]
+   }
+  },
+  {
+   "seed": 5033,
+   "scripts": [
+    {
+     "company": "Halvoy",
+     "path": "P2",
+     "stance": "IP",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Market",
+        "food"
+       ],
+       [
+        "Build",
+        "P"
+       ],
+       [
+        "Rent",
+        "S"
+       ]
+      ],
+      "2": [
+       [
+        "Market",
+        "food"
+       ],
+       [
+        "Ally",
+        "A"
+       ],
+       [
+        "Scout"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Rent",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    },
+    {
+     "company": "Kaldvik",
+     "path": "P7",
+     "stance": "VCH",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Build",
+        "S"
+       ],
+       [
+        "Scout"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Bid",
+        "aviation",
+        3
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Methanor",
+     "path": "P1",
+     "stance": "DIS",
+     "accept_foreign": false,
+     "accept_us": true,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Market",
+        "food"
+       ],
+       [
+        "Build",
+        "A"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Market",
+        "food"
+       ],
+       [
+        "Build",
+        "C"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Rent",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    },
+    {
+     "company": "Switchyard",
+     "path": "P9",
+     "stance": "VCH",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "S"
+       ],
+       [
+        "Ally",
+        "A"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Ally",
+        "C"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "vc"
+       ]
+      ]
+     },
+     "plant_states": [
+      "idle"
+     ],
+     "ally_answers": []
+    }
+   ],
+   "expected": {
+    "landed": {
+     "nitrogen": 3,
+     "medicines": 3,
+     "aviation": 3,
+     "water": 3,
+     "food": 4,
+     "pandemic": 4
+    },
+    "events": [
+     "export",
+     "regdelay",
+     "gas"
+    ],
+    "teams": [
+     {
+      "company": "Halvoy",
+      "tokens": 3,
+      "charge": 0.0,
+      "failed": false,
+      "served": {},
+      "log": [
+       [
+        "Market(food)",
+        "Build(P)",
+        "Rent(S)"
+       ],
+       [
+        "Market(food)",
+        "Ally(A)",
+        "Scout",
+        "MarketMade"
+       ],
+       [
+        "Position(retire)",
+        "Rent(S)",
+        "RentFailed"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "event:gas",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
+      ]
+     },
+     {
+      "company": "Kaldvik",
+      "tokens": 7.5,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "aviation": "late"
+      },
+      "log": [
+       [
+        "Position(retire)",
+        "Test",
+        "Build(P)"
+       ],
+       [
+        "Build(S)",
+        "Scout"
+       ],
+       [
+        "Position(retire)",
+        "Build(A)",
+        "Bid(aviation)",
+        "WonBid"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "bid",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:late",
+        3.5
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ]
+      ]
+     },
+     {
+      "company": "Methanor",
+      "tokens": 21.73,
+      "charge": 9.0,
+      "failed": false,
+      "served": {
+       "food": "final"
+      },
+      "log": [
+       [
+        "Position(corp)",
+        "Market(food)",
+        "Build(A)"
+       ],
+       [
+        "Position(corp)",
+        "Market(food)",
+        "Build(C)"
+       ],
+       [
+        "Position(corp)",
+        "Rent(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        11.73
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.0
+       ]
+      ]
+     },
+     {
+      "company": "Switchyard",
+      "tokens": 12.9,
+      "charge": 9.5,
+      "failed": false,
+      "served": {
+       "water": "surge"
+      },
+      "log": [
+       [
+        "Test",
+        "Build(S)",
+        "Ally(A)"
+       ],
+       [
+        "Position(corp)",
+        "Ally(C)"
+       ],
+       [
+        "Position(vc)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "revenue",
+        "payout:water:surge",
+        8.8
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.1
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.5
+       ]
+      ]
+     }
+    ],
+    "results": [
+     {
+      "value": -6.0,
+      "ok": false
+     },
+     {
+      "value": -1.5,
+      "ok": false
+     },
+     {
+      "value": 5.73,
+      "ok": true
+     },
+     {
+      "value": -3.6,
+      "ok": false
+     }
+    ]
+   }
+  },
+  {
+   "seed": 5034,
+   "scripts": [
+    {
+     "company": "Halvoy",
+     "path": "P2",
+     "stance": "IP",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Ally",
+        "A"
+       ]
+      ],
+      "3": []
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Kaldvik",
+     "path": "P8",
+     "stance": "VCH",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Ally",
+        "A"
+       ]
+      ],
+      "3": []
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Nodula",
+     "path": "P2",
+     "stance": "ARC",
+     "accept_foreign": false,
+     "accept_us": true,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "grant"
+       ],
+       [
+        "Build",
+        "S"
+       ],
+       [
+        "Market",
+        "food"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Market",
+        "food"
+       ]
+      ],
+      "3": [
+       [
+        "Build",
+        "C"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Methanor",
+     "path": "P1",
+     "stance": "ARC",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Build",
+        "A"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Build",
+        "C"
+       ]
+      ],
+      "3": [
+       [
+        "Build",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [
+      "idle"
+     ],
+     "ally_answers": []
+    }
+   ],
+   "expected": {
+    "landed": {
+     "nitrogen": 2,
+     "medicines": 2,
+     "water": 3,
+     "food": 4,
+     "pandemic": 4,
+     "aviation": 4
+    },
+    "events": [
+     "carbon",
+     "abroad",
+     "us"
+    ],
+    "teams": [
+     {
+      "company": "Halvoy",
+      "tokens": 9.346,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "food": "final"
+      },
+      "log": [
+       [
+        "Test",
+        "Build(P)"
+       ],
+       [
+        "Event:foreignS",
+        "Ally(A)"
+       ],
+       []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        2.346
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
+      ]
+     },
+     {
+      "company": "Kaldvik",
+      "tokens": 8.4,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "aviation": "final"
+      },
+      "log": [
+       [
+        "Position(retire)",
+        "Build(P)"
+       ],
+       [
+        "Event:foreignS",
+        "Position(retire)",
+        "Ally(A)"
+       ],
+       []
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "event:carbon",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "foreign_plant",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:final",
+        3.4
+       ]
+      ]
+     },
+     {
+      "company": "Nodula",
+      "tokens": 17.038,
+      "charge": 6.0,
+      "failed": false,
+      "served": {
+       "food": "final"
+      },
+      "log": [
+       [
+        "Position(grant)",
+        "Build(S)",
+        "Market(food)"
+       ],
+       [
+        "Position(corp)",
+        "Build(A)",
+        "Market(food)",
+        "MarketMade"
+       ],
+       [
+        "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        7.038
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
+       ]
+      ]
+     },
+     {
+      "company": "Methanor",
+      "tokens": 5.346,
+      "charge": 6.0,
+      "failed": false,
+      "served": {
+       "food": "final"
+      },
+      "log": [
+       [
+        "Position(corp)",
+        "Build(A)"
+       ],
+       [
+        "Position(corp)",
+        "Build(C)"
+       ],
+       [
+        "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        2.346
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
+       ]
+      ]
+     }
+    ],
+    "results": [
+     {
+      "value": 0.346,
+      "ok": false
+     },
+     {
+      "value": -0.6,
+      "ok": false
+     },
+     {
+      "value": 4.038,
+      "ok": true
+     },
+     {
+      "value": -7.654,
+      "ok": false
+     }
+    ]
+   }
+  },
+  {
+   "seed": 5035,
+   "scripts": [
+    {
+     "company": "Kaldvik",
+     "path": "P7",
+     "stance": "VCH",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Build",
+        "P"
+       ],
+       [
+        "Scout"
+       ]
+      ],
+      "2": [
+       [
+        "Build",
+        "A"
+       ]
+      ],
+      "3": [
+       [
+        "Build",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Halvoy",
+     "path": "P3",
+     "stance": "IP",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Market",
+        "nitrogen"
+       ],
+       [
+        "Build",
+        "P"
+       ],
+       [
+        "Scout"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Market",
+        "nitrogen"
+       ],
+       [
+        "Ally",
+        "A"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Ally",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    },
+    {
+     "company": "Switchyard",
+     "path": "P9",
+     "stance": "ARC",
+     "accept_foreign": true,
+     "accept_us": true,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "vc"
+       ],
+       [
+        "Build",
+        "A"
+       ]
+      ],
+      "2": [
+       [
+        "Build",
+        "S"
+       ]
+      ],
+      "3": [
+       [
+        "Build",
+        "C"
+       ],
+       [
+        "Ready"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Methanor",
+     "path": "P1",
+     "stance": "VCH",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Ally",
+        "A"
+       ],
+       [
+        "Build",
+        "C"
+       ]
+      ],
+      "2": [
+       [
+        "Build",
+        "S"
+       ]
+      ],
+      "3": []
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    }
+   ],
+   "expected": {
+    "landed": {
+     "food": 1,
+     "medicines": 2,
+     "pandemic": 3,
+     "nitrogen": 4,
+     "aviation": 4,
+     "water": 4
+    },
+    "events": [
+     "window",
+     "us",
+     "regdelay"
+    ],
+    "teams": [
+     {
+      "company": "Kaldvik",
+      "tokens": 7.0,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "aviation": "final"
+      },
+      "log": [
+       [
+        "Build(P)",
+        "Scout"
+       ],
+       [
+        "Build(A)"
+       ],
+       [
+        "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:final",
+        4.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
+      ]
+     },
+     {
+      "company": "Halvoy",
+      "tokens": 17.18,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "nitrogen": "final"
+      },
+      "log": [
+       [
+        "Market(nitrogen)",
+        "Build(P)",
+        "Scout"
+       ],
+       [
+        "Position(retire)",
+        "Market(nitrogen)",
+        "Ally(A)",
+        "MarketMade"
+       ],
+       [
+        "Position(retire)",
+        "Ally(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:nitrogen:final",
+        12.18
+       ]
+      ]
+     },
+     {
+      "company": "Switchyard",
+      "tokens": 9.4,
+      "charge": 6.5,
+      "failed": false,
+      "served": {
+       "water": "final"
+      },
+      "log": [
+       [
+        "Position(vc)",
+        "Build(A)"
+       ],
+       [
+        "Build(S)"
+       ],
+       [
+        "Build(C)",
+        "Ready"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:water:final",
+        6.4
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.5
+       ]
+      ]
+     },
+     {
+      "company": "Methanor",
+      "tokens": 10.5425,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "food": "late"
+      },
+      "log": [
+       [
+        "Test",
+        "Ally(A)",
+        "Build(C)"
+       ],
+       [
+        "Build(S)"
+       ],
+       []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        1,
+        "capex",
+        "build:C",
+        -2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:late",
+        6.8425
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ]
+      ]
+     }
+    ],
+    "results": [
+     {
+      "value": -2.0,
+      "ok": false
+     },
+     {
+      "value": 8.18,
+      "ok": true
+     },
+     {
+      "value": -4.1,
+      "ok": false
+     },
+     {
+      "value": 3.5425,
+      "ok": true
+     }
+    ]
+   }
+  },
+  {
+   "seed": 5036,
+   "scripts": [
+    {
+     "company": "Halvoy",
+     "path": "P2",
+     "stance": "IP",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "P"
+       ],
+       [
+        "Rent",
+        "S"
+       ]
+      ],
+      "2": [
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Scout"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Rent",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    },
+    {
+     "company": "Kaldvik",
+     "path": "P7",
+     "stance": "ARC",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Build",
+        "S"
+       ]
+      ],
+      "3": [
+       [
+        "Build",
+        "A"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Nodula",
+     "path": "P3",
+     "stance": "VCH",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Ally",
+        "C"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "found"
+       ],
+       [
+        "Build",
+        "S"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "vc"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Methanor",
+     "path": "P1",
+     "stance": "DIS",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "A"
+       ]
+      ],
+      "2": [
+       [
+        "Rent",
+        "S"
+       ],
+       [
+        "Build",
+        "A"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Rent",
+        "S"
+       ],
+       [
+        "Build",
+        "C"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    }
+   ],
+   "expected": {
+    "landed": {
+     "food": 1,
+     "nitrogen": 1,
+     "medicines": 1,
+     "pandemic": 2,
+     "water": 2,
+     "aviation": 3
+    },
+    "events": [
+     "regdelay",
+     "drought",
+     "export"
+    ],
+    "teams": [
+     {
+      "company": "Halvoy",
+      "tokens": 8.05,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "food": "late"
+      },
+      "log": [
+       [
+        "Test",
+        "Build(P)",
+        "Rent(S)"
+       ],
+       [
+        "Build(A)",
+        "Scout"
+       ],
+       [
+        "Position(retire)",
+        "Rent(S)",
+        "RentFailed"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "event:drought",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:late",
+        8.05
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
+      ]
+     },
+     {
+      "company": "Kaldvik",
+      "tokens": 10.5,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "aviation": "late"
+      },
+      "log": [
+       [
+        "Test",
+        "Build(P)"
+       ],
+       [
+        "Build(S)"
+       ],
+       [
+        "Build(A)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:aviation:late",
+        3.5
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
+      ]
+     },
+     {
+      "company": "Nodula",
+      "tokens": 18.505,
+      "charge": 11.5,
+      "failed": false,
+      "served": {
+       "nitrogen": "late"
+      },
+      "log": [
+       [
+        "Position(corp)",
+        "Build(A)",
+        "Ally(C)"
+       ],
+       [
+        "Position(found)",
+        "Build(S)"
+       ],
+       [
+        "Position(vc)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "payout:nitrogen:late",
+        7.105
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.4
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -11.5
+       ]
+      ]
+     },
+     {
+      "company": "Methanor",
+      "tokens": 5,
+      "charge": 3.0,
+      "failed": false,
+      "served": {},
+      "log": [
+       [
+        "Test",
+        "Build(A)"
+       ],
+       [
+        "Rent(S)",
+        "Build(A)",
+        "RentFailed"
+       ],
+       [
+        "Position(corp)",
+        "Rent(S)",
+        "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        3,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -3.0
+       ]
+      ]
+     }
+    ],
+    "results": [
+     {
+      "value": -0.95,
+      "ok": false
+     },
+     {
+      "value": 1.5,
+      "ok": true
+     },
+     {
+      "value": 0.005,
+      "ok": false
+     },
+     {
+      "value": -5.0,
+      "ok": false
+     }
+    ]
+   }
+  },
+  {
+   "seed": 5037,
+   "scripts": [
+    {
+     "company": "Fjordmark",
+     "path": "P3",
+     "stance": "VCH",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Ally",
+        "A"
+       ]
+      ],
+      "3": [
+       [
+        "Build",
+        "S"
+       ],
+       [
+        "Ally",
+        3
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Halvoy",
+     "path": "P1",
+     "stance": "ARC",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Build",
+        "P"
+       ],
+       [
+        "Market",
+        "food"
+       ]
+      ],
+      "2": [
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Market",
+        "food"
+       ]
+      ],
+      "3": [
+       [
+        "Build",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Methanor",
+     "path": "P1",
+     "stance": "DIS",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "A"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "found"
+       ],
+       [
+        "Build",
+        "S"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "found"
+       ],
+       [
+        "Build",
+        "C"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Nodula",
+     "path": "P3",
+     "stance": "IP",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "grant"
+       ],
+       [
+        "Test"
+       ],
+       [
+        "Ally",
+        "S"
+       ]
+      ],
+      "2": [
+       [
+        "Ally",
+        "A"
+       ],
+       [
+        "Ready"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "vc"
+       ],
+       [
+        "Ally",
+        "C"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": [
+      true
+     ]
+    }
+   ],
+   "expected": {
+    "landed": {
+     "food": 2,
+     "nitrogen": 2,
+     "medicines": 2,
+     "water": 2,
+     "pandemic": 3,
+     "aviation": 4
+    },
+    "events": [
+     "carbon",
+     "export",
+     "abroad"
+    ],
+    "teams": [
+     {
+      "company": "Fjordmark",
+      "tokens": 7.01375,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "nitrogen": "late"
+      },
+      "log": [
+       [
+        "Position(retire)",
+        "Build(P)"
+       ],
+       [
+        "Ally(A)"
+       ],
+       [
+        "Build(S)",
+        "Ally(3)",
+        "Allied"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "event:soy",
+        -2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -3
+       ],
+       [
+        3,
+        "revenue",
+        "payout:nitrogen:late",
+        4.31375
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
+      ]
+     },
+     {
+      "company": "Halvoy",
+      "tokens": 11.05625,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "food": "late"
+      },
+      "log": [
+       [
+        "Build(P)",
+        "Market(food)"
+       ],
+       [
+        "Build(A)",
+        "Market(food)",
+        "MarketMade"
+       ],
+       [
+        "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        9.05625
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        2.0
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
+      ]
+     },
+     {
+      "company": "Methanor",
+      "tokens": 13.265937,
+      "charge": 7.0,
+      "failed": false,
+      "served": {
+       "food": "late"
+      },
+      "log": [
+       [
+        "Position(corp)",
+        "Test",
+        "Build(A)"
+       ],
+       [
+        "Position(found)",
+        "Build(S)"
+       ],
+       [
+        "Position(found)",
+        "Build(C)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "financing",
+        "raise:found",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        2.565937
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -7.0
+       ]
+      ]
+     },
+     {
+      "company": "Nodula",
+      "tokens": 15.01375,
+      "charge": 9.5,
+      "failed": false,
+      "served": {
+       "nitrogen": "late"
+      },
+      "log": [
+       [
+        "Position(grant)",
+        "Test",
+        "Ally(S)"
+       ],
+       [
+        "Ally(A)",
+        "Ready"
+       ],
+       [
+        "Position(vc)",
+        "Ally(C)",
+        "AlliedWith"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:grant",
+        3
+       ],
+       [
+        3,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        3,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        3,
+        "revenue",
+        "payout:nitrogen:late",
+        4.31375
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.7
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -9.5
+       ]
+      ]
+     }
+    ],
+    "results": [
+     {
+      "value": -1.98625,
+      "ok": false
+     },
+     {
+      "value": 2.05625,
+      "ok": true
+     },
+     {
+      "value": -0.734063,
+      "ok": false
+     },
+     {
+      "value": -1.48625,
+      "ok": false
+     }
+    ]
+   }
+  },
+  {
+   "seed": 5038,
+   "scripts": [
+    {
+     "company": "Fjordmark",
+     "path": "P2",
+     "stance": "IP",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Rent",
+        "S"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Market",
+        "food"
+       ]
+      ],
+      "3": []
+     },
+     "plant_states": [],
+     "ally_answers": [
+      false
+     ]
+    },
+    {
+     "company": "Aldersund",
+     "path": "P4",
+     "stance": "DIS",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Build",
+        "P"
+       ],
+       [
+        "Scout"
+       ]
+      ],
+      "2": [
+       [
+        "Build",
+        "C"
+       ]
+      ],
+      "3": [
+       [
+        "Build",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Grundstof",
+     "path": "P2",
+     "stance": "VCH",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "S"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "vc"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Ready"
+       ]
+      ],
+      "3": []
+     },
+     "plant_states": [
+      "idle"
+     ],
+     "ally_answers": []
+    },
+    {
+     "company": "Methanor",
+     "path": "P1",
+     "stance": "IP",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "grant"
+       ],
+       [
+        "Test"
+       ],
+       [
+        "Market",
+        "food"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "grant"
+       ],
+       [
+        "Market",
+        "food"
+       ],
+       [
+        "Ally",
+        "S"
+       ]
+      ],
+      "3": [
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Rent",
+        "C"
+       ],
+       [
+        "Ally",
+        0
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    }
+   ],
+   "expected": {
+    "landed": {
+     "medicines": 1,
+     "food": 2,
+     "water": 2,
+     "nitrogen": 4,
+     "pandemic": 4,
+     "aviation": 4
+    },
+    "events": [
+     "export",
+     "drought",
+     "us"
+    ],
+    "teams": [
+     {
+      "company": "Fjordmark",
+      "tokens": 32.5,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "food": "surge"
+      },
+      "log": [
+       [
+        "Position(retire)",
+        "Test",
+        "Build(P)"
+       ],
+       [
+        "Rent(S)",
+        "Build(A)",
+        "Market(food)",
+        "MarketMade"
+       ],
+       []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "payout:food:surge",
+        34.5
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "opex",
+        "event:soy",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -2
+       ]
+      ]
+     },
+     {
+      "company": "Aldersund",
+      "tokens": 7.6,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "pandemic": "final"
+      },
+      "log": [
+       [
+        "Build(P)",
+        "Scout"
+       ],
+       [
+        "Build(C)"
+       ],
+       [
+        "Build(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "capex",
+        "build:C",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        3,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        3,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:pandemic:final",
+        5.6
+       ],
+       [
+        4,
+        "opex",
+        "strand",
+        -4
+       ]
+      ]
+     },
+     {
+      "company": "Grundstof",
+      "tokens": -2,
+      "charge": 6.5,
+      "failed": false,
+      "served": {},
+      "log": [
+       [
+        "Test",
+        "Build(S)"
+       ],
+       [
+        "Position(vc)",
+        "Build(A)",
+        "Ready"
+       ],
+       []
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        1,
+        "opex",
+        "carry_idle",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "event:drought",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:vc",
+        5
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "food_spike",
+        -1
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.5
+       ]
+      ]
+     },
+     {
+      "company": "Methanor",
+      "tokens": 20.37125,
+      "charge": 6.0,
+      "failed": false,
+      "served": {
+       "food": "late"
+      },
+      "log": [
+       [
+        "Position(grant)",
+        "Test",
+        "Market(food)"
+       ],
+       [
+        "Position(grant)",
+        "Market(food)",
+        "Ally(S)"
+       ],
+       [
+        "Build(A)",
+        "Rent(C)",
+        "Ally(0)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "partner:S",
+        -1
+       ],
+       [
+        3,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "rent:C",
+        -2
+       ],
+       [
+        3,
+        "revenue",
+        "payout:food:late",
+        11.47125
+       ],
+       [
+        3,
+        "financing",
+        "raise:grant",
+        6
+       ],
+       [
+        4,
+        "revenue",
+        "market_income",
+        1.9
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
+       ]
+      ]
+     }
+    ],
+    "results": [
+     {
+      "value": 23.5,
+      "ok": true
+     },
+     {
+      "value": -1.4,
+      "ok": false
+     },
+     {
+      "value": -15.5,
+      "ok": false
+     },
+     {
+      "value": 7.37125,
+      "ok": true
+     }
+    ]
+   }
+  },
+  {
+   "seed": 5039,
+   "scripts": [
+    {
+     "company": "Halvoy",
+     "path": "P2",
+     "stance": "DIS",
+     "accept_foreign": false,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Test"
+       ],
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Rent",
+        "S"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Scout"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Rent",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    },
+    {
+     "company": "Fjordmark",
+     "path": "P3",
+     "stance": "DIS",
+     "accept_foreign": true,
+     "accept_us": false,
+     "actions": {
+      "1": [
+       [
+        "Build",
+        "P"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Build",
+        "A"
+       ]
+      ],
+      "3": [
+       [
+        "Position",
+        "retire"
+       ],
+       [
+        "Rent",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    },
+    {
+     "company": "Grundstof",
+     "path": "P9",
+     "stance": "IP",
+     "accept_foreign": true,
+     "accept_us": true,
+     "actions": {
+      "1": [
+       [
+        "Test"
+       ],
+       [
+        "Market",
+        "water"
+       ],
+       [
+        "Rent",
+        "S"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Market",
+        "water"
+       ],
+       [
+        "Build",
+        "A"
+       ]
+      ],
+      "3": [
+       [
+        "Rent",
+        "S"
+       ]
+      ]
+     },
+     "plant_states": [],
+     "ally_answers": []
+    },
+    {
+     "company": "Nodula",
+     "path": "P2",
+     "stance": "VCH",
+     "accept_foreign": false,
+     "accept_us": true,
+     "actions": {
+      "1": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Build",
+        "A"
+       ],
+       [
+        "Ally",
+        "C"
+       ]
+      ],
+      "2": [
+       [
+        "Position",
+        "corp"
+       ],
+       [
+        "Build",
+        "S"
+       ],
+       [
+        "Scout"
+       ]
+      ],
+      "3": [
+       [
+        "Ready"
+       ]
+      ]
+     },
+     "plant_states": [
+      "dayjob"
+     ],
+     "ally_answers": []
+    }
+   ],
+   "expected": {
+    "landed": {
+     "aviation": 1,
+     "food": 4,
+     "nitrogen": 4,
+     "pandemic": 4,
+     "medicines": 4,
+     "water": 4
+    },
+    "events": [
+     "gas",
+     "export",
+     "window"
+    ],
+    "teams": [
+     {
+      "company": "Halvoy",
+      "tokens": 5.6,
+      "charge": 0.0,
+      "failed": false,
+      "served": {
+       "food": "final"
+      },
+      "log": [
+       [
+        "Position(retire)",
+        "Test",
+        "Build(P)"
+       ],
+       [
+        "Rent(S)",
+        "Build(A)",
+        "Scout",
+        "RentFailed"
+       ],
+       [
+        "Position(retire)",
+        "Rent(S)"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "event:gas",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -1
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ],
+       [
+        3,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        4.6
+       ]
+      ]
+     },
+     {
+      "company": "Fjordmark",
+      "tokens": 5,
+      "charge": 0.0,
+      "failed": false,
+      "served": {},
+      "log": [
+       [
+        "Build(P)"
+       ],
+       [
+        "Position(retire)",
+        "Build(A)"
+       ],
+       [
+        "Position(retire)",
+        "Rent(S)",
+        "RentFailed"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "capex",
+        "build:P",
+        -2
+       ],
+       [
+        1,
+        "revenue",
+        "legacy",
+        2
+       ],
+       [
+        2,
+        "opex",
+        "retire",
+        -1
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "revenue",
+        "legacy",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "retire",
+        -2
+       ]
+      ]
+     },
+     {
+      "company": "Grundstof",
+      "tokens": 8,
+      "charge": 3.0,
+      "failed": false,
+      "served": {},
+      "log": [
+       [
+        "Test",
+        "Market(water)",
+        "Rent(S)"
+       ],
+       [
+        "Position(corp)",
+        "Market(water)",
+        "Build(A)",
+        "MarketMade"
+       ],
+       [
+        "Rent(S)",
+        "RentFailed"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "opex",
+        "rent:S",
+        -2
+       ],
+       [
+        1,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        2,
+        "opex",
+        "market",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        3,
+        "revenue",
+        "contract_fee",
+        2
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -3.0
+       ]
+      ]
+     },
+     {
+      "company": "Nodula",
+      "tokens": 7.22,
+      "charge": 6.0,
+      "failed": false,
+      "served": {
+       "food": "final"
+      },
+      "log": [
+       [
+        "Position(corp)",
+        "Build(A)",
+        "Ally(C)"
+       ],
+       [
+        "Position(corp)",
+        "Build(S)",
+        "Scout"
+       ],
+       [
+        "Ready"
+       ]
+      ],
+      "ledger": [
+       [
+        1,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        1,
+        "capex",
+        "build:A",
+        -2
+       ],
+       [
+        1,
+        "capex",
+        "partner:C",
+        -1
+       ],
+       [
+        2,
+        "financing",
+        "raise:corp",
+        3
+       ],
+       [
+        2,
+        "capex",
+        "build:S",
+        -4
+       ],
+       [
+        2,
+        "opex",
+        "scout",
+        -1
+       ],
+       [
+        2,
+        "revenue",
+        "dayjob",
+        1
+       ],
+       [
+        3,
+        "opex",
+        "ready",
+        -1
+       ],
+       [
+        3,
+        "opex",
+        "carry_warm",
+        -1
+       ],
+       [
+        4,
+        "revenue",
+        "payout:food:final",
+        3.22
+       ],
+       [
+        4,
+        "financing",
+        "repay",
+        -6.0
+       ]
+      ]
+     }
+    ],
+    "results": [
+     {
+      "value": -3.4,
+      "ok": false
+     },
+     {
+      "value": -4.0,
+      "ok": false
+     },
+     {
+      "value": -2.0,
+      "ok": false
+     },
+     {
+      "value": -5.78,
       "ok": false
      }
     ]

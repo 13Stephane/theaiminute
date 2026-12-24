@@ -1,5 +1,5 @@
 // The Prepared Plant game server (supabase/functions/prepared-plant/handler.ts)
-// on in-memory tables. The strongest check: the 30 golden games, played
+// on in-memory tables. The strongest check: the 40 golden games, played
 // through the HTTP endpoints as a facilitator and six teams would play them,
 // end exactly as engine.py played them. Along the way, every view any team or
 // the wall receives is checked for what it must never carry.

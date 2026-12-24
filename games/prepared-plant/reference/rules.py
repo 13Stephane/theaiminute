@@ -47,6 +47,7 @@ DEFAULT = dict(
     legacy_units=2, legacy_income=[1, 1, 0], strand=2, retire_cost=[0, 1, 2], legacy_event_hit=1, soy_hit=2,
     cost_build=dict(P=2, S=4, A=2, C=2),
     rent_cost=2, rent_slots_S=3, rent_slots_C=2,
+    rent_small_room=4, rent_slots_small=1,  # up to this many tables, one plant line and one channel line
     test_cost_inc=0, test_cost_spin=0, scout_cost=1, ready_cost=1, pivot_cost=2,
     mm_cost=1, mm_pool_growth=0.5, contract_fee=2, contract_weight=3, band=2,
     carry_idle=2, carry_warm=1, crowd_threshold=4, crowd_cost=1, food_spike=1, drought_hit=1,
@@ -59,6 +60,14 @@ DEFAULT = dict(
     success_T=1, vc_control_cut=0.3, hard_fail=False, one_contract=True,
     eur_per_token=25, discount_rate=0.08,  # the ledger in euros (millions per token) and its NPV; no effect on play
 )
+
+
+def rent_slots(P, tables):
+    """Plant and channel lines to rent in a room of this many tables."""
+    if tables <= P['rent_small_room']:
+        return P['rent_slots_small'], P['rent_slots_small']
+    return P['rent_slots_S'], P['rent_slots_C']
+
 
 STANCES = ['IP', 'VCH', 'DIS', 'ARC']  # intellectual property, value chain, disruption, architectural
 EVENTS = ['abroad', 'export', 'gas', 'carbon', 'drought', 'regdelay', 'us', 'window']

@@ -1,6 +1,6 @@
 """The Prepared Plant: game engine v0.1 (multi-team world, three rounds plus the 2040 reckoning)."""
 import random
-from rules import NEEDS, PATHWAYS, COMPANIES, EVENTS
+from rules import NEEDS, PATHWAYS, COMPANIES, EVENTS, rent_slots
 from prng import Mulberry32
 
 REQ = ('P', 'S', 'A', 'C')
@@ -98,8 +98,7 @@ class World:
         self.deck = EVENTS[:]
         rng.shuffle(self.deck)
         self.events = []
-        self.slots_S = P['rent_slots_S']
-        self.slots_C = P['rent_slots_C']
+        self.slots_S, self.slots_C = rent_slots(P, len(specs))
         self.standard = {}  # pathway -> team index that set the standard (architectural)
         self.public_path = {}
         self.round = 0

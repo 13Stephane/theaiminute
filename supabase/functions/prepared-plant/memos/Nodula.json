@@ -150,7 +150,16 @@
    "variant": "one",
    "title": "Re: where we brew it.",
    "text": [
-    "We have a strain and a 200-litre tank. Three ways to get a real plant. Build one: four tokens of our seven, and it is ours. Rent a line: two tokens, ready at once, covers this round and the next. There are three lines in the region and others want them. Or use a partner's plant: one token and 15% of what we earn, and it still has to be made ready. If we build, the plant can earn a token a round making other people's products. It cannot do that and stand ready for ours.",
+    "We have a strain and a 200-litre tank. Three ways to get a real plant. Build one: four tokens of our seven, and it is ours. Rent a line: two tokens, ready at once, covers this round and the next.",
+    {
+     "if": "many_lines",
+     "text": "There are three lines in the region and others want them."
+    },
+    {
+     "if": "one_line",
+     "text": "There is one line in the region and others want it."
+    },
+    "Or use a partner's plant: one token and 15% of what we earn, and it still has to be made ready. If we build, the plant can earn a token a round making other people's products. It cannot do that and stand ready for ours.",
     {
      "if": "event_line",
      "text": "[EVENT LINE]"
@@ -163,8 +172,14 @@
      "key": true
     },
     {
+     "if": "many_lines",
      "id": "ops.slots",
      "text": "There are three rental lines in the region, and others want them"
+    },
+    {
+     "if": "one_line",
+     "id": "ops.slots",
+     "text": "There is one rental line in the region, and others want it"
     },
     {
      "id": "ops.job",
