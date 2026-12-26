@@ -7,7 +7,9 @@
 // GET    /api/state
 // PUT    /api/doc/(settings|debrief|team/<id>)   {data, base}
 // DELETE /api/doc/(settings|debrief|team/<id>)
-// POST   /api/reset
+// GET    /api/download                            facilitators: the whole game as one file, and its stamp
+// POST   /api/reset                               {stamp}: only for the game as last downloaded
+// POST   /api/undo                                {team, round}: facilitators take back a team's last round
 // POST   /api/draw                                {case, fav?}   facilitators: draw or set a hidden answer
 // POST   /api/ai                                  {task, data}
 //
@@ -24,7 +26,7 @@
 import { deriveCode, normalizeCode, sameCode } from "../_shared/classcode.ts";
 import { liveState, type Store } from "../ai/gate.ts";
 import { costUsd, MODEL } from "../ai/templates.ts";
-import { CASES, checkTeamWrite, draw, type Draws, legacyDraws, newCodeSalt, settingsToStore, teamCode, teamReplay, teamSettings } from "./rules.ts";
+import { CASES, checkTeamWrite, draw, type Draws, legacyDraws, newCodeSalt, settingsToStore, teamCode, teamReplay, teamSettings, undoRound } from "./rules.ts";
 
 // How every answer is written. Word and sentence limits in TASKS stay under the
 // lengths the page keeps (artifacts/six-moves.html trims each field), so a longer
@@ -90,7 +92,7 @@ type Task = {
 };
 
 // Shown by /api/health and on the console, to tell what is live. Raise it with BUILD in artifacts/six-moves.html on every deploy.
-export const BUILD = "v7.2.1";
+export const BUILD = "v7.3.0";
 
 export const TASKS: Record<string, Task> = {
   feedback: {
@@ -222,6 +224,29 @@ async function loadDraws(docs: DocStore, settings: unknown): Promise<{ draws: Dr
 }
 async function saveDraws(docs: DocStore, draws: Draws, version: number, now: string): Promise<boolean> {
   return version === 0 ? await docs.insertIfAbsent("draws", draws, now) : await docs.updateIfVersion("draws", draws, version, now);
+}
+// A fingerprint of everything stored: the same only if nothing was written since.
+// Version numbers would not do, because a team that is reset starts again at 1.
+async function stampOf(all: Doc[]): Promise<string> {
+  const rows = [...all].sort((a, b) => (a.id < b.id ? -1 : 1)).map((d) => [d.id, d.version, d.data]);
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(rows)));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// The whole game as one file. Codes and the salt behind them stay out: they open a live game.
+function gameFile(all: Doc[], draws: Draws, now: string) {
+  const byId = new Map(all.map((d) => [d.id, d.data]));
+  const settings = byId.get("settings") as Settings | undefined;
+  const teams = Object.fromEntries(all.filter((d) => d.id.startsWith("team:")).map((d) => [d.id.slice(5), d.data]));
+  const results: Record<string, unknown> = {};
+  for (const t of settings?.teams || []) {
+    // A game a facilitator corrected by hand may not replay: it is still saved, without results.
+    try { results[t.id] = teams[t.id] ? teamReplay(t.case || "", teams[t.id], draws) : null; } catch { results[t.id] = null; }
+  }
+  return {
+    format: "six-moves-game/1", build: BUILD, downloaded_at: now,
+    settings: settings ? settingsToStore(settings) : null, hidden_answers: draws, teams, results, debrief: byId.get("debrief") ?? null,
+  };
 }
 export function resetRoomCache() { roomCache = null; }
 
@@ -355,8 +380,34 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
     if (req.method === "POST" && path === "/api/reset") {
       if (role !== "facilitator") return reply({ error: "Only facilitators can start a new game." }, 403);
+      let body: any = null;
+      try { body = await req.json(); } catch { /* no stamp: refused below */ }
+      if (!body || typeof body.stamp !== "string") return reply({ error: "Download this game first." }, 428);
+      if (body.stamp !== await stampOf(await docs.all())) return reply({ error: "The game has changed since you downloaded it. Download it again." }, 412);
       await docs.clear();
       return reply({ ok: true });
+    }
+
+    if (req.method === "GET" && path === "/api/download") {
+      if (role !== "facilitator") return reply({ error: "Only facilitators can download the game." }, 403);
+      const all = await docs.all();
+      const kept = all.find((d) => d.id === "draws");
+      const file = gameFile(all, kept ? kept.data as Draws : legacyDraws(settings), now);
+      return reply({ stamp: await stampOf(all), file });
+    }
+
+    if (req.method === "POST" && path === "/api/undo") {
+      if (role !== "facilitator") return reply({ error: "Only facilitators can undo a round." }, 403);
+      let body: any;
+      try { body = await req.json(); } catch { return reply({ error: "Bad request." }, 400); }
+      if (!body || typeof body.team !== "string" || !Number.isInteger(body.round)) return reply({ error: "Bad request." }, 400);
+      const key = "team:" + body.team;
+      const cur = await docs.get(key);
+      // The round is named, so pressing twice, or on an old screen, never takes back a second one.
+      const data = cur ? undoRound(cur.data, body.round, now) : null;
+      if (!cur || !data) return reply({ error: "That is no longer this team's last round." }, 409);
+      if (!(await docs.updateIfVersion(key, data, cur.version, now))) return reply({ error: "Someone else saved this just now." }, 409);
+      return reply({ ok: true, version: cur.version + 1, data });
     }
 
     if (req.method === "POST" && path === "/api/draw") {

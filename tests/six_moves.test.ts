@@ -101,7 +101,7 @@ Deno.test("roles: a team reads and writes only its own team, never settings, not
   assertEquals(fst.json.codes, { north: N, south: S });
   assertEquals(Object.keys(fst.json.settings.draws), ["ptx", "mistral", "quantum"]); // drawn when the game was set up
   assertEquals((await send("DELETE", "/api/doc/team/north")).json, { ok: true });
-  assertEquals((await send("POST", "/api/reset")).json, { ok: true });
+  assertEquals((await send("POST", "/api/reset", { stamp: (await send("GET", "/api/download")).json.stamp })).json, { ok: true });
   assertEquals((await send("GET", "/api/state")).json, { role: "facilitator", ai: true, settings: null, debrief: null, teams: {}, versions: {}, codes: {} });
 });
 

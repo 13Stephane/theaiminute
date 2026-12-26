@@ -88,6 +88,20 @@ function withoutLater(t: Any) {
   return c;
 }
 
+// Takes back a team's last round, which must be `round`. The charter and the earlier
+// rounds stay. The round itself is kept under `undone`, because the team has seen its
+// results. The end-of-game debrief goes: it described a game that is no longer over.
+// Returns null when `round` is not the last round.
+export function undoRound(doc: Any, round: number, now: string): Any {
+  const turns: Any[] = (doc && doc.turns) || [];
+  if (!turns.length || turns.length !== round) return null;
+  const next = structuredClone(doc);
+  next.undone = (next.undone || []).concat([{ round, at: now, turn: next.turns.pop() }]);
+  delete next.debrief;
+  next.updatedAt = now;
+  return next;
+}
+
 // Returns null when a team may write `next` over `prev`, or the reason it may not.
 // `submittedAt` on a new round is set by the server.
 export function checkTeamWrite(o: {
@@ -107,6 +121,7 @@ export function checkTeamWrite(o: {
   if (locked && !same(prev.charter, next.charter)) return "The charter is locked.";
   if (locked && !same(prev.players, next.players)) return "The team's names are fixed once the charter is locked.";
   if (!Array.isArray(after)) return "Bad request.";
+  if (!same(prev.undone, next.undone)) return "Only facilitators can undo a round.";
   if (after.length < before.length) return "A submitted round cannot be removed.";
   for (let i = 0; i < before.length; i++) {
     if (!same(withoutLater(before[i]), withoutLater(after[i]))) return "A submitted round cannot be changed.";

@@ -502,7 +502,7 @@ const RELEASE_REASONS=["The team chose other moves","Not enough tokens","Trust i
 // Put your Worker's address between the quotes, for example "https://six-moves.yourname.workers.dev".
 // Left empty, the page runs in preview mode on this computer only, and nothing is saved.
 const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/six-moves";
-const BUILD = "v7.2.1"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
+const BUILD = "v7.3.0"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
 const POLL_MS = 4000;
 let aiOn=false, canEdit=false, mode="connecting", dbError=null, role=null, polling=null;
 let myTeam=null, serverReplays={}, teamCodes={};
@@ -649,6 +649,7 @@ function teamView(id){
   else phase="round";
   if(phase==="end" && ui.tab==="round") ui.tab=settings.bridgeOpen?"bridge":"debrief";
   if(ui.tab==="bridge" && !settings.bridgeOpen) ui.tab="round";
+  if(ui.tab==="debrief" && phase!=="end") ui.tab="round"; // the last round was undone
   const tabs=[["round",phase==="end"?"Last round":"This round"],["past","Past rounds"],["debrief","Debrief"]];
   if(settings.bridgeOpen) tabs.push(["bridge","Day 3 bridge"]);
   tabs.push(["words","Glossary"]);
@@ -866,13 +867,13 @@ function consoleView(){
   // teams
   s+='<div class="panel"><div class="ph"><h3>Teams</h3><span><button class="ghost small" data-action="codes-toggle">'+(ui.codes?"Hide codes":"Show codes")+'</button> <button class="ghost small" data-action="copy-codes">Copy all codes</button> <button class="ghost small" data-action="add-team"'+(settings.teams.length>=MAX_TEAMS?" disabled":"")+'>Add a team</button></span></div><table class="teamtab"><thead><tr><th>Team</th><th>Case</th><th>Code</th><th>Status</th><th>Link</th><th></th></tr></thead><tbody>';
   settings.teams.forEach((t,i)=>{ const doc=teamDoc(t.id); const rep=replay(CASES[t.case],doc,settings);
-    s+='<tr><td><input data-team-name="'+i+'" value="'+esc(t.name)+'" maxlength="40"></td><td><select data-team-case="'+i+'"'+((doc.turns||[]).length?" disabled":"")+'>'+Object.values(CASES).map(c=>'<option value="'+c.key+'"'+(c.key===t.case?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select></td><td><code class="tcode">'+esc(mode==="preview"?"(live only)":!teamCodes[t.id]?"…":ui.codes?teamCodes[t.id]:"••••••")+'</code></td><td>'+esc(statusOf(t,doc,rep))+'</td><td><a href="#/team/'+encodeURIComponent(t.id)+'">Open</a> · <button class="link" data-action="copy-link" data-id="'+esc(t.id)+'">Copy link</button></td><td><button class="link danger" data-action="reset-team" data-id="'+esc(t.id)+'">Reset</button>'+(!(doc.charter&&doc.charter.locked)&&!(doc.turns||[]).length?' · <button class="link danger" data-action="remove-team" data-id="'+esc(t.id)+'">Remove</button>':'')+'</td></tr>' });
+    s+='<tr><td><input data-team-name="'+i+'" value="'+esc(t.name)+'" maxlength="40"></td><td><select data-team-case="'+i+'"'+((doc.turns||[]).length?" disabled":"")+'>'+Object.values(CASES).map(c=>'<option value="'+c.key+'"'+(c.key===t.case?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select></td><td><code class="tcode">'+esc(mode==="preview"?"(live only)":!teamCodes[t.id]?"…":ui.codes?teamCodes[t.id]:"••••••")+'</code></td><td>'+esc(statusOf(t,doc,rep))+'</td><td><a href="#/team/'+encodeURIComponent(t.id)+'">Open</a> · <button class="link" data-action="copy-link" data-id="'+esc(t.id)+'">Copy link</button></td><td>'+((doc.turns||[]).length?'<button class="link" data-action="undo-round" data-id="'+esc(t.id)+'">Undo round '+doc.turns.length+'</button> · ':'')+'<button class="link danger" data-action="reset-team" data-id="'+esc(t.id)+'">Reset</button>'+(!(doc.charter&&doc.charter.locked)&&!(doc.turns||[]).length?' · <button class="link danger" data-action="remove-team" data-id="'+esc(t.id)+'">Remove</button>':'')+'</td></tr>' });
   s+='</tbody></table></div>';
   // overview
   s+='<h2>Tables</h2><div class="overview">';
   const reps={};
   for(const t of settings.teams){ const cs=CASES[t.case]; const doc=teamDoc(t.id); const rep=replay(cs,doc,settings); reps[t.id]=rep; const st=rep.final;
-    const flags=[]; if(st.blind) flags.push(["bad","Committed blind"]); if(st.broken) flags.push(["bad","Broke a promise"]); if(st.noPromise) flags.push(["warn","No promise ×"+st.noPromise]); if(st.R<3) flags.push(["warn","Trust below 3"]); if(st.capped) flags.push(["bad","Two routes: capped at 3"]); if(st.tok<=0) flags.push(["warn","Out of tokens"]); if(st.ceoDecided) flags.push(["warn","CEO decided ×"+st.ceoDecided]);
+    const flags=[]; if(st.blind) flags.push(["bad","Committed blind"]); if(st.broken) flags.push(["bad","Broke a promise"]); if(st.noPromise) flags.push(["warn","No promise ×"+st.noPromise]); if(st.R<3) flags.push(["warn","Trust below 3"]); if(st.capped) flags.push(["bad","Two routes: capped at 3"]); if(st.tok<=0) flags.push(["warn","Out of tokens"]); if(st.ceoDecided) flags.push(["warn","CEO decided ×"+st.ceoDecided]); if((doc.undone||[]).length) flags.push(["warn","Round undone ×"+doc.undone.length]);
     const lastRf=(doc.turns||[]).slice(-1)[0]; const rf=lastRf&&lastRf.reflection;
     s+='<div class="ov"><div class="ovh"><span class="case">'+esc(cs.name)+'</span><strong>'+esc(t.name)+'</strong><span class="muted small">'+esc(statusOf(t,doc,rep))+'</span></div>';
     s+='<div class="ovg"><div><span>Position</span>'+gaugeBar(st.P,true)+'<b>'+st.P+'</b></div><div><span>Technology</span>'+gaugeBar(st.T)+'<b>'+st.T+'</b></div><div><span>Trust</span>'+gaugeBar(st.R)+'<b>'+st.R+'</b></div><div><span>Tokens</span>'+coins(st.tok,5)+'</div></div>';
@@ -899,7 +900,8 @@ function consoleView(){
   if(debrief&&debrief.text) s+='<div class="notes">'+esc(debrief.text).replace(/\n/g,"<br>")+'</div><p class="muted small">Drafted '+new Date(debrief.at).toLocaleString()+'</p>';
   s+=(aiOn?'<button class="ai" data-action="gen-console"'+(ui.genBusy.console?" disabled":"")+'>'+(ui.genBusy.console?"Drafting…":(debrief?"Redraft the notes":"Draft debrief notes"))+'</button>':'<button class="ai" disabled>'+(debrief?"Redraft the notes":"Draft debrief notes")+'</button><p class="muted">The game master is not available in this view.</p>');
   s+='<p class="muted small">Notes pick the moments worth discussing: promises, people moments, blind commitments, and same-case comparisons when two teams share a case. No ranking.</p></div>';
-  s+='<h2>New game</h2><div class="panel"><p class="muted small">After the rehearsal, clear everything: teams, rounds, bridges, notes and hidden answers. Every team gets a new code at setup; the console code stays the same.</p><button class="ghost danger" data-action="new-game">Start a new game</button></div></section>';
+  s+='<h2>Keep this game</h2><div class="panel"><p class="muted small">Saves everything on this computer in one file: teams, players’ names, charters, rounds, promises, bridges, notes, hidden answers and results. It contains names and what people wrote, so keep it private. Codes are left out.</p><button class="ghost" data-action="download-game">Download this game</button>'+(savedGame?' <span class="muted small">Downloaded '+esc(savedGame.name)+'</span>':'')+'</div>';
+  s+='<h2>New game</h2><div class="panel"><p class="muted small">Clears everything: teams, rounds, bridges, notes and hidden answers. Every team gets a new code at setup; the console code stays the same.'+(savedGame?'':' <b>Download this game first.</b>')+'</p><button class="ghost danger" data-action="new-game"'+(savedGame?'':' disabled')+'>Start a new game</button></div></section>';
   return s;
 }
 // ---------- Day 3 bridge ----------
@@ -1231,12 +1233,24 @@ function currentBrief(id){ const doc=teamDoc(id); const d=getBridgeDraft(doc); r
 function slugify(s){ return String(s||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"opportunity" }
 const FILE_MODE="blob"; let dlCap=null;
 function canSaveFile(){ return FILE_MODE==="blob"||!!dlCap }
-async function saveFile(name,text){
-  if(FILE_MODE==="blob"){ const u=URL.createObjectURL(new Blob([text],{type:"text/markdown"})); const a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),3000); return }
+async function saveFile(name,text,type){
+  if(FILE_MODE==="blob"){ const u=URL.createObjectURL(new Blob([text],{type:type||"text/markdown"})); const a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),3000); return }
   if(!dlCap) return;
   try{ const r=await dlCap.save({filename:name,data:text}); if(r&&r.status==="saved") toast("Saved.") }
   catch(e){ const c=e&&e.code; if(c==="declined") return; if(c==="rate_limited"){ toast("A save is already waiting for your answer.",true); return }
     if(["unavailable","not_granted","capability_disabled","capability_removed"].includes(c)){ dlCap=null; render() } toast("Could not save the file here. Use Copy instead.",true) } }
+// The game as last downloaded: the server deletes it only while nothing has changed since.
+let savedGame=null;
+async function downloadGame(){
+  const r=mode==="live"?await api("GET","/api/download"):{stamp:"preview",file:{format:"six-moves-game/1",build:BUILD,preview:true,settings,teams,debrief}};
+  const d=new Date(), local=new Date(d-d.getTimezoneOffset()*60000); // the time on the facilitator's clock
+  const name="six-moves-"+slugify(settings.cohort)+"-"+local.toISOString().slice(0,16).replace(/[T:]/g,"-")+".json";
+  await saveFile(name,JSON.stringify(r.file,null,1),"application/json"); savedGame={stamp:r.stamp,name};
+}
+async function undoRound(id,n){
+  if(mode==="live"){ try{ const r=await api("POST","/api/undo",{team:id,round:n}); teams[id]=r.data; versions["team:"+id]=r.version; lastJSON=""; render() }catch(e){ await onWriteError(e) } return }
+  const d=clone(teamDoc(id)); if((d.turns||[]).length!==n) throw {code:"conflict"}; d.undone=(d.undone||[]).concat([{round:n,at:new Date().toISOString(),turn:d.turns.pop()}]); delete d.debrief; await saveTeam(id,d);
+}
 async function saveBrief(id){ const d=ui.bridgeDraft||{}; await saveFile("bridge-"+slugify(d.name)+"-"+(ui.bxtask||"critique")+".md",currentBrief(id)) }
 function exportHtml(d,doc,id){
   const task=ui.bxtask||"critique", step=ui.bxstep||"margin";
@@ -1496,7 +1510,12 @@ document.addEventListener("click",async e=>{
   const meta=id&&settings?teamMeta(id):null; const cs=meta?CASES[meta.case]:null;
   switch(a){
     case "sign-out": signOut(""); break;
-    case "new-game": openDialog('<h2>Start a new game?</h2><p>Every team, round, bridge and note will be deleted, and new hidden answers will be drawn at setup. This cannot be undone.</p>',async()=>{ if(mode==="live") await api("POST","/api/reset"); settings=null; teams={}; debrief=null; versions={}; lastJSON=""; ui=freshUI(); location.hash="#/"; render() },"Delete and start again"); break;
+    case "download-game": { b.disabled=true; try{ await downloadGame() }catch(x){ writeFailed(x) } render(); break; }
+    case "new-game": openDialog('<h2>Start a new game?</h2><p>Every team, round, bridge and note will be deleted, and new hidden answers will be drawn at setup. This cannot be undone.</p><p>Check first that <b>'+esc(savedGame&&savedGame.name)+'</b> is in your downloads. The file is a record: it cannot be loaded back into the game.</p>',async()=>{
+      if(mode==="live"){ try{ await api("POST","/api/reset",{stamp:savedGame&&savedGame.stamp}) }catch(x){ if(x.status===412||x.status===428){ savedGame=null; $("#dlg").close(); render(); x.code="refused" } throw x } }
+      savedGame=null; settings=null; teams={}; debrief=null; versions={}; lastJSON=""; ui=freshUI(); location.hash="#/"; render() },"Delete and start again"); break;
+    case "undo-round": { const tid=b.dataset.id, n=(teamDoc(tid).turns||[]).length; if(!n) break; const again=(teamDoc(tid).undone||[]).length;
+      openDialog('<h2>Undo round '+n+' for '+esc(teamLabel(tid))+'?</h2><p>The team plays round '+n+' again. Its charter'+(n>1?' and earlier rounds stay':' stays')+' as they are, and no other team is affected.</p><p>The team has already seen what round '+n+' led to, which can include its hidden answer. Undo a mistake, not a bad result.</p>'+(again?'<p class="muted">Rounds already undone for this team: '+again+'.</p>':''),async()=>{ await undoRound(tid,n); toast("Round "+n+" undone. The team can play it again.") },"Undo round "+n); break; }
     case "create-game": { const rows=(ui.setupDraft||[]).map(t=>({name:String(t.name||"").trim(),case:t.case})).filter(t=>t.name); if(!rows.length){toast("Name at least one team.",true); break} const list=rows.map((t,i)=>({id:"team-"+(i+1),name:t.name,case:t.case})); const salt=newSalt(), draws={}; for(const k of Object.keys(CASES)) draws[k]={code:encodeDraw({fav:Math.random()<CASES[k].p,bindBad:Math.random()<0.5},salt)}; try{await saveSettings({cohort:"ELPIS · Leading Industrial Science",openRound:2,bridgeOpen:false,teams:list,draws,salt}); ui.setupDraft=null}catch(x){writeFailed(x)} break; }
     case "setup-add": { const r=ui.setupDraft||[]; if(r.length<MAX_TEAMS) r.push({name:"Team "+(r.length+1),case:leastUsedCase(r)}); render(); break; }
     case "setup-remove": { const r=ui.setupDraft||[]; if(r.length>1) r.splice(+b.dataset.i,1); render(); break; }
