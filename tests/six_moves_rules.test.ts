@@ -224,7 +224,7 @@ Deno.test("team codes last the whole course: rotating the class code or editing 
   assert(!(await send("GET", "/api/state", undefined, first.codes.north)).text.includes(seed));
   assert(!(await send("PUT", "/api/doc/settings", { data: SETTINGS, base: 0 })).text.includes(seed), "not in a conflict either");
 
-  await send("POST", "/api/reset");
+  await send("POST", "/api/reset", { stamp: (await send("GET", "/api/download")).json.stamp });
   await send("PUT", "/api/doc/settings", { data: SETTINGS, base: 0 });
   assert((await send("GET", "/api/state")).json.codes.north !== first.codes.north, "the last cohort's codes stop working");
   assertEquals((await send("GET", "/api/state", undefined, first.codes.north)).status, 401);
@@ -238,4 +238,80 @@ Deno.test("a game set up before this version keeps the codes it shows now, once 
   db.ctl.class_code_salt = "rotated-overnight";
   resetRoomCache();
   assertEquals((await send("GET", "/api/state")).json.codes, before.codes);
+});
+
+const file = async (t: { send: (m: string, p: string) => Promise<{ json: any }> }) => (await t.send("GET", "/api/download")).json;
+
+Deno.test("download: the whole game with its results, without the codes or their seed; facilitators only", async () => {
+  const t = await started();
+  await t.send("PUT", "/api/doc/settings", { data: { ...SETTINGS, openRound: 3 }, base: 1 });
+  for (const turn of TRACED) assertEquals((await t.play(N, "north", turn)).status, 200);
+  await t.send("PUT", "/api/doc/debrief", { data: { text: "notes" }, base: 0 });
+  const r = await t.send("GET", "/api/download"), f = r.json.file;
+  assertEquals([f.format, f.debrief.text, Object.keys(f.teams).sort()], ["six-moves-game/1", "notes", ["north", "south"]]);
+  assertEquals(f.teams.north, (t.docs.rows.get("team:north") as any).data);
+  assertEquals([f.results.north.score.total, f.results.north.score.verdict], [82, "Won the market, lost the room"]);
+  assertEquals(f.hidden_answers.ptx.fav, false);
+  const codes = (await t.send("GET", "/api/state")).json.codes;
+  for (const secret of [codes.north, codes.south, "codeSalt", F]) assert(!r.text.includes(secret), secret);
+  assertEquals((await t.send("GET", "/api/download", undefined, N)).status, 403);
+  // a game corrected by hand that no longer replays can still be saved
+  await t.send("PUT", "/api/doc/team/south", { data: { charter: 1, turns: [{ round: 9 }] }, base: t.docs.rows.get("team:south")!.version });
+  assertEquals((await file(t)).file.teams.south, { charter: 1, turns: [{ round: 9 }] });
+});
+
+Deno.test("new game: refused without a download, or when anything changed since it", async () => {
+  const t = await started();
+  const kept = () => t.docs.rows.has("team:north") && t.docs.rows.has("settings");
+  assertEquals((await t.send("POST", "/api/reset")).status, 428);
+  assertEquals((await t.send("POST", "/api/reset", { stamp: "x" })).status, 412);
+  const changes: (() => Promise<unknown>)[] = [
+    () => t.play(N, "north", QUIET),
+    () => t.send("POST", "/api/draw", { case: "ptx", fav: true }),
+    () => t.send("PUT", "/api/doc/debrief", { data: { text: "late" }, base: 0 }),
+  ];
+  for (const change of changes) {
+    const { stamp } = await file(t);
+    await change();
+    assertEquals([(await t.send("POST", "/api/reset", { stamp })).status, kept()], [412, true]);
+  }
+  // a team reset and set up again has the version it had before: still a change
+  await t.send("DELETE", "/api/doc/team/south");
+  await t.lock(S, "south");
+  const { stamp } = await file(t);
+  await t.send("DELETE", "/api/doc/team/south");
+  await t.write(S, "south", (d) => { d.players = ["Other", "People", "Here"]; });
+  assertEquals((await t.send("POST", "/api/reset", { stamp })).status, 412);
+  assertEquals((await t.send("POST", "/api/reset", { stamp }, N)).status, 403);
+  assertEquals((await t.send("POST", "/api/reset", { stamp: (await file(t)).stamp })).json, { ok: true });
+  assertEquals(t.docs.rows.size, 0);
+});
+
+Deno.test("undo: takes back one team's last round only, once, and the team can play it again", async () => {
+  const t = await started();
+  await t.send("PUT", "/api/doc/settings", { data: { ...SETTINGS, openRound: 3 }, base: 1 });
+  for (const turn of TRACED) await t.play(N, "north", turn);
+  await t.play(S, "south", QUIET);
+  await t.write(N, "north", (d) => { d.debrief = { hypothesis: "h" }; });
+  const doc = () => t.docs.rows.get("team:north")!.data as any, before = structuredClone(doc()), south = JSON.stringify(t.docs.rows.get("team:south"));
+
+  assertEquals((await t.send("POST", "/api/undo", { team: "north", round: 3 }, N)).status, 403);
+  assertEquals((await t.send("POST", "/api/undo", { team: "north", round: 2 })).status, 409); // not the last round
+  assertEquals((await t.send("POST", "/api/undo", { team: "west", round: 1 })).status, 409);
+  assertEquals((await t.send("POST", "/api/undo", { team: "north" })).status, 400);
+  const u = await t.send("POST", "/api/undo", { team: "north", round: 3 });
+  assertEquals([u.status, u.json.data], [200, doc()]);
+  assertEquals((await t.send("POST", "/api/undo", { team: "north", round: 3 })).status, 409); // pressed twice
+
+  assertEquals(doc().turns, before.turns.slice(0, 2));
+  assertEquals([doc().charter, doc().players], [before.charter, before.players]);
+  assertEquals([doc().undone.length, doc().undone[0].round, doc().undone[0].turn], [1, 3, before.turns[2]]);
+  assert(!("debrief" in doc()), "the debrief of an unfinished game goes");
+  assertEquals(JSON.stringify(t.docs.rows.get("team:south")), south);
+
+  assertEquals((await t.write(N, "north", (d) => { delete d.undone; })).json.error, "Only facilitators can undo a round.");
+  const again = await t.play(N, "north", TRACED[2]);
+  assertEquals([again.status, again.json.replay.score.total], [200, 82]);
+  assertEquals((await t.send("POST", "/api/undo", { team: "south", round: 1 })).status, 200); // round 1 leaves the charter locked
+  assertEquals([(t.docs.rows.get("team:south")!.data as any).turns.length, (t.docs.rows.get("team:south")!.data as any).charter.locked], [0, true]);
 });
