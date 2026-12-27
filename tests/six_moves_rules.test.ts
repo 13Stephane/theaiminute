@@ -315,3 +315,23 @@ Deno.test("undo: takes back one team's last round only, once, and the team can p
   assertEquals((await t.send("POST", "/api/undo", { team: "south", round: 1 })).status, 200); // round 1 leaves the charter locked
   assertEquals([(t.docs.rows.get("team:south")!.data as any).turns.length, (t.docs.rows.get("team:south")!.data as any).charter.locked], [0, true]);
 });
+
+Deno.test("a reload keeps what was chosen but not sent: for that round, that code and that build only", () => {
+  const page = Deno.readTextFileSync(new URL("../artifacts/six-moves.html", import.meta.url));
+  const src = ["keepDraft", "keptDraft", "dropDraft"].map((f) => page.match(new RegExp("^function " + f + "\\(.*$", "m"))![0]).join("\n") + "\n" + page.match(/^function takeBack\([\s\S]*?\n  .*\}$/m)![0];
+  const kept = new Map<string, string>(), said: string[] = [];
+  const store = { setItem: (k: string, v: string) => kept.set(k, v), getItem: (k: string) => kept.get(k) ?? null, removeItem: (k: string) => kept.delete(k) };
+  const on = (CODE: string, BUILD = "v1", role = "team") => new Function("localStorage", "CODE", "BUILD", "role", "toast", "setTimeout", src + "; return { keepDraft, keptDraft, dropDraft, takeBack };")(store, CODE, BUILD, role, (t: string) => said.push(t), (f: () => void) => f());
+  const chosen = { sel: [{ id: "secure", opt: "build" }], pm: 1, agreed: "ceo", promise: { owner: 3, kind: "decision", target: 0 }, due: null };
+  on("AAA").keepDraft("team-1/2", chosen);
+  const after = (p: ReturnType<typeof on>, key: string) => { const u: Record<string, unknown> = { sel: [] }; p.takeBack(u, key); return u; };
+  assertEquals(after(on("AAA"), "team-1/2"), { ...chosen, keptKey: "team-1/2" });
+  assertEquals(said, ["Your choices are back. They are not sent yet."]);
+  for (const [p, key] of [[on("AAA"), "team-1/3"], [on("BBB"), "team-1/2"], [on("AAA", "v2"), "team-1/2"], [on("AAA", "v1", "facilitator"), "team-1/2"]] as const) assertEquals(after(p, key).sel, []);
+  const u: Record<string, unknown> = { sel: [{ id: "monkey" }], keptKey: "team-1/2" };
+  on("AAA").takeBack(u, "team-1/2"); // taken back once: a card unticked afterwards stays unticked
+  assertEquals(u.sel, [{ id: "monkey" }]);
+  on("AAA").dropDraft(); assertEquals(kept.size, 0);
+  on("F", "v1", "facilitator").keepDraft("team-1/2", chosen); assertEquals(kept.size, 0); // a facilitator looking at a team keeps nothing
+  store.setItem("sixmoves.draft", "{broken"); assertEquals(after(on("AAA"), "team-1/2").sel, []);
+});

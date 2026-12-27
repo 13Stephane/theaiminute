@@ -3,7 +3,7 @@
 // live room's spend control in front of the game master.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { BUILD, handle, type ModelCall, resetRoomCache, TASKS } from "../supabase/functions/six-moves/handler.ts";
+import { BUILD, handle, type ModelCall, resetRoomCache, TASKS, TRIES } from "../supabase/functions/six-moves/handler.ts";
 import { deriveCode } from "../supabase/functions/_shared/classcode.ts";
 import { costUsd, MODEL } from "../supabase/functions/ai/templates.ts";
 import { MemDb, MemDocs } from "./memstore.ts";
@@ -44,7 +44,7 @@ Deno.test("health, CORS and the prefix: the Worker's answers under /functions/v1
   assertEquals(h.status, 200);
   assertEquals(h.json, { ok: true, build: BUILD, model: MODEL, key: true, database: true, codes: true, originAllowed: true, aiLive: true });
   assertEquals(h.headers.get("access-control-allow-origin"), ORIGIN);
-  assertEquals(h.headers.get("access-control-allow-headers"), "content-type, x-code");
+  assertEquals(h.headers.get("access-control-allow-headers"), "content-type, x-code, x-pass");
   const pre = await send("OPTIONS", "/api/state", undefined, { origin: "https://www.theaiminute.blog" });
   assertEquals(pre.status, 204);
   assertEquals(pre.headers.get("access-control-allow-origin"), "https://www.theaiminute.blog");
@@ -102,7 +102,9 @@ Deno.test("roles: a team reads and writes only its own team, never settings, not
   assertEquals(Object.keys(fst.json.settings.draws), ["ptx", "mistral", "quantum"]); // drawn when the game was set up
   assertEquals((await send("DELETE", "/api/doc/team/north")).json, { ok: true });
   assertEquals((await send("POST", "/api/reset", { stamp: (await send("GET", "/api/download")).json.stamp })).json, { ok: true });
-  assertEquals((await send("GET", "/api/state")).json, { role: "facilitator", ai: true, settings: null, debrief: null, teams: {}, versions: {}, codes: {} });
+  const { pass, ...empty } = (await send("GET", "/api/state")).json;
+  assert(/^[0-9a-f]{64}$/.test(pass));
+  assertEquals(empty, { role: "facilitator", ai: true, settings: null, debrief: null, teams: {}, versions: {}, codes: {} });
 });
 
 Deno.test("AI: the server's prompt and model, the reply's JSON, the call logged with its cost", async () => {
@@ -308,4 +310,44 @@ Deno.test("a card with options shows what each option costs and gives", () => {
   for (const c of withOptions) for (const o of c.options) assert(optsHtml(c).includes(o.text), c.name + ": " + o.label);
   assertEquals(optsHtml({ id: "monkey" }), "", "a card without options is as before");
   assert(page.includes("+optsHtml(c)+"), "the card uses it");
+});
+
+// One request as a device on a network would send it.
+function device(o: ReturnType<typeof setup>, net: string, clock = () => new Date("2027-01-06T09:00:00Z")) {
+  return async (code: string, pass?: string) => {
+    const r = await handle(new Request("https://x/functions/v1/six-moves/api/state", { headers: { "x-code": code, Origin: ORIGIN, "x-forwarded-for": net, ...(pass ? { "x-pass": pass } : {}) } }),
+      { docs: o.docs, spend: o.db, callModel: () => Promise.reject(new Error("no")), hasKey: true, facilitatorCode: F, pepper: PEPPER, allowedOrigins: ORIGIN, now: clock });
+    return { status: r.status, json: await r.json() };
+  };
+}
+
+Deno.test("wrong codes: a network that sends too many learns nothing more, not even from a right code", async () => {
+  const o = setup(); let now = new Date("2027-01-06T09:00:00Z"); o.db.clock = () => now;
+  const bad = device(o, "203.0.113.7", () => now), other = device(o, "203.0.113.8", () => now);
+  const signedIn = (await bad(N)).json.pass, boss = (await bad(F)).json.pass;
+  assert(signedIn && boss && signedIn !== boss);
+  for (let i = 0; i < TRIES; i++) assertEquals((await bad("guess" + i)).status, 401);
+  assertEquals((await bad("one more")).status, 429);
+  assertEquals((await bad(S)).status, 429); // a right code gets the same answer as a wrong one
+  assertEquals((await bad(F)).status, 429);
+  assertEquals((await bad(S, signedIn)).status, 429); // a pass goes with one code
+  assertEquals((await bad(N, signedIn)).status, 200); // a team that signed in before plays on
+  assertEquals((await bad(F, boss)).status, 200);
+  assertEquals((await other(S)).status, 200); // another network is not held up
+  resetRoomCache(); // another copy of the server: the count is shared
+  assertEquals((await bad("again")).status, 429);
+  now = new Date(now.getTime() + 11 * 60_000);
+  assertEquals((await bad(S)).status, 200);
+  const rows = JSON.stringify(o.db.rows);
+  assert(!rows.includes("203.0.113") && !rows.includes("guess"), "neither the address nor the code tried is stored");
+  assertEquals(o.db.rows.reduce((a, r) => a + r.cost_usd, 0), 0);
+});
+
+Deno.test("wrong codes: right codes and empty ones are never counted, and a class making mistakes is not held up", async () => {
+  const o = setup(), room = device(o, "198.51.100.1");
+  for (let i = 0; i < 100; i++) { assertEquals((await room("typo" + i)).status, 401); assertEquals((await room(i % 2 ? N : S)).status, 200); }
+  assertEquals((await room("")).status, 401);
+  assertEquals(o.db.rows.length, 100);
+  (o.db as { reserve: unknown }).reserve = () => Promise.reject(new Error("the count is down"));
+  assertEquals((await room("nope")).status, 401); // a wrong code is refused even when it can't be counted
 });

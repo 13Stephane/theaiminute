@@ -21,7 +21,8 @@
 // page's own engine): the hidden answers never reach a team's device, a team's
 // rounds come back resolved, and a round the page would refuse is refused. AI calls go through the live room's spend control
 // (ai_control: switch, window, budget; ai_usage: one row per call), and the
-// per-team hourly limit is ai_reserve over a one-hour window.
+// per-team hourly limit is ai_reserve over a one-hour window. Wrong codes are
+// counted per network with the same function (see TRIES).
 
 import { deriveCode, normalizeCode, sameCode } from "../_shared/classcode.ts";
 import { liveState, type Store } from "../ai/gate.ts";
@@ -92,7 +93,7 @@ type Task = {
 };
 
 // Shown by /api/health and on the console, to tell what is live. Raise it with BUILD in artifacts/six-moves.html on every deploy.
-export const BUILD = "v7.3.0";
+export const BUILD = "v7.4.0";
 
 export const TASKS: Record<string, Task> = {
   feedback: {
@@ -248,7 +249,23 @@ function gameFile(all: Doc[], draws: Draws, now: string) {
     settings: settings ? settingsToStore(settings) : null, hidden_answers: draws, teams, results, debrief: byId.get("debrief") ?? null,
   };
 }
-export function resetRoomCache() { roomCache = null; }
+export function resetRoomCache() { roomCache = null; blocked.clear(); }
+
+// Wrong codes: how many one network may send in ten minutes. A class shares one
+// network, so the limit leaves room for a hundred people's typing mistakes. Over
+// it, that network gets no answer about any code, right or wrong. Devices that
+// signed in before carry a pass and are never held up, so nobody can shut a class
+// out by sending wrong codes from its own network.
+export const TRIES = 200, TRIES_SECONDS = 600;
+const blocked = new Map<string, number>(); // network -> until when, on this instance; the count itself is shared, in ai_usage
+async function hmac(pepper: string, text: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pepper), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)));
+  return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+// The address itself is never stored.
+const networkOf = async (req: Request, pepper: string) =>
+  "net-" + (await hmac(pepper, "six-moves|net|" + (req.headers.get("cf-connecting-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim()))).slice(0, 20);
 
 export async function handle(req: Request, deps: Deps): Promise<Response> {
   const clock = deps.now ?? (() => new Date());
@@ -261,7 +278,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const cors: Record<string, string> = {
     "Access-Control-Allow-Origin": okOrigin ? origin : (allowed[0] || ""),
     "Access-Control-Allow-Methods": "GET, PUT, POST, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "content-type, x-code",
+    "Access-Control-Allow-Headers": "content-type, x-code, x-pass",
     "Access-Control-Max-Age": "600",
     "Vary": "Origin",
   };
@@ -287,24 +304,39 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     const settingsDoc = await docs.get("settings");
     const settings = (settingsDoc?.data ?? null) as Settings | null;
     const codeSalt = settings?.codeSalt || r.salt; // a game set up before games had their own
-    let role: "facilitator" | "team" | null = code === deps.facilitatorCode ? "facilitator" : null;
-    let me: { id: string; case?: string } | null = null;
+    let role: "facilitator" | "team" | null = sameCode(code, deps.facilitatorCode) ? "facilitator" : null;
+    let me: { id: string; case?: string } | null = null, wrong = "Wrong code.";
     if (!role) {
       const typed = normalizeCode(code);
       for (const t of settings?.teams || []) {
         if (sameCode(typed, await teamCode(deps.pepper, codeSalt, t.id))) { role = "team"; me = t; break; }
       }
-      if (!role && typed && sameCode(typed, r.classCode)) return reply({ error: "Each team now has its own code. Ask the facilitators for yours." }, 401);
+      if (!role && typed && sameCode(typed, r.classCode)) wrong = "Each team now has its own code. Ask the facilitators for yours.";
     }
-    if (!role) return reply({ error: "Wrong code." }, 401);
-    const now = clock().toISOString();
+    const at = clock(), now = at.toISOString();
+    // The pass goes with one code in one game, and only the server can make it.
+    const pass = role ? await hmac(deps.pepper, "six-moves|pass|" + codeSalt + "|" + (me ? me.id : "facilitator|" + code)) : "";
+    if (!role || !sameCode(req.headers.get("x-pass") || "", pass)) {
+      const net = await networkOf(req, deps.pepper), tooMany = () => reply({ error: "Too many wrong codes from this network. Wait ten minutes, or use a device that is already signed in." }, 429);
+      if ((blocked.get(net) ?? 0) > at.getTime()) return tooMany();
+      if (!role) {
+        if (!code) return reply({ error: wrong }, 401);
+        const row = { artifact: "six-moves-codes", kind: "six-moves.wrong-code", bucket: "six-moves-codes", device: net, status: 0, reason: null, input_tokens: 0, output_tokens: 0, cost_usd: 0, latency_ms: 0, inputs: null, model: null };
+        // If the count can't be kept, the game goes on: a wrong code is still refused.
+        const counted = await deps.spend.reserve(net, "six-moves-codes", TRIES, TRIES_SECONDS, row).catch((e) => { console.error("six-moves: wrong codes not counted", e); return 0; });
+        if (counted !== null) return reply({ error: wrong }, 401);
+        if (blocked.size > 1000) blocked.clear();
+        blocked.set(net, at.getTime() + 60_000);
+        return tooMany();
+      }
+    }
 
     if (req.method === "GET" && path === "/api/state") {
       const { draws } = await loadDraws(docs, settings);
       if (role === "team") {
         const own = await docs.get("team:" + me!.id);
         return reply({
-          role, team: me!.id, ai: deps.hasKey && r.live,
+          role, team: me!.id, pass, ai: deps.hasKey && r.live,
           settings: teamSettings(settings, draws), debrief: null,
           teams: own ? { [me!.id]: own.data } : {},
           versions: { ...(settingsDoc ? { settings: settingsDoc.version } : {}), ...(own ? { ["team:" + me!.id]: own.version } : {}) },
@@ -312,7 +344,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         });
       }
       const out = {
-        role, ai: deps.hasKey && r.live,
+        role, pass, ai: deps.hasKey && r.live,
         settings: null as unknown, debrief: null as unknown, teams: {} as Record<string, unknown>, versions: {} as Record<string, number>,
         codes: {} as Record<string, string>,
       };
