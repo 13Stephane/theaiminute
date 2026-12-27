@@ -502,12 +502,18 @@ const RELEASE_REASONS=["The team chose other moves","Not enough tokens","Trust i
 // Put your Worker's address between the quotes, for example "https://six-moves.yourname.workers.dev".
 // Left empty, the page runs in preview mode on this computer only, and nothing is saved.
 const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/six-moves";
-const BUILD = "v7.3.0"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
+const BUILD = "v7.4.0"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
 const POLL_MS = 4000;
 let aiOn=false, canEdit=false, mode="connecting", dbError=null, role=null, polling=null;
 let myTeam=null, serverReplays={}, teamCodes={};
 let settings=null, teams={}, debrief=null, loadedSettings=false, loadedTeams=false, versions={}, lastJSON="";
 let CODE=""; try{CODE=localStorage.getItem("sixmoves.code")||""}catch(e){}
+let PASS=""; try{PASS=localStorage.getItem("sixmoves.pass")||""}catch(e){} // shows that this device signed in before: the server's limit on wrong codes then leaves it alone
+// What this device has chosen or typed but not sent, so that a reload loses nothing. One slot: the round, or the charter, being
+// worked on. It belongs to one code, so a new game never sees it. It goes when the work is sent or the device signs out.
+function keepDraft(at,data){ if(role!=="team") return; try{localStorage.setItem("sixmoves.draft",JSON.stringify({code:CODE,build:BUILD,at,data}))}catch(e){} }
+function keptDraft(at){ if(role!=="team") return null; try{const d=JSON.parse(localStorage.getItem("sixmoves.draft")); return d&&d.code===CODE&&d.build===BUILD&&d.at===at?d.data:null}catch(e){return null} }
+function dropDraft(){ try{localStorage.removeItem("sixmoves.draft")}catch(e){} }
 let ui=freshUI();
 function freshUI(){return {sel:[],pm:null,agreed:"all",promise:null,due:null,tab:"round",charterDraft:null,bridgeDraft:null,setupDraft:null,reveal:false,codes:false,busy:false,genBusy:{}}}
 const $=s=>document.querySelector(s);
@@ -519,7 +525,7 @@ window.addEventListener("hashchange",()=>{route=hashRoute(); ui=freshUI(); rende
 function clone(o){return JSON.parse(JSON.stringify(o))}
 async function api(method,path,body){
   let r;
-  try{ r=await fetch(API_URL.replace(/\/+$/,"")+path,{method,headers:{"content-type":"application/json","x-code":CODE},body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"}) }
+  try{ r=await fetch(API_URL.replace(/\/+$/,"")+path,{method,headers:Object.assign({"content-type":"application/json","x-code":CODE},PASS?{"x-pass":PASS}:{}),body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"}) }
   catch(e){ const err=new Error("offline"); err.code="network"; throw err }
   let j=null; try{ j=await r.json() }catch(e){}
   if(!r.ok){ const err=new Error((j&&j.error)||("HTTP "+r.status)); err.status=r.status; err.body=j; err.code=r.status===409?"conflict":r.status===422?"refused":r.status===401?"unauthorized":r.status===403?"forbidden":r.status===429?"rate_limited":"server"; throw err }
@@ -527,6 +533,7 @@ async function api(method,path,body){
 }
 function applyState(s){
   role=s.role; canEdit=role==="facilitator"; aiOn=!!s.ai; versions=s.versions||{}; myTeam=s.team||null; serverReplays=s.replays||{}; teamCodes=s.codes||{};
+  if(s.pass&&s.pass!==PASS){ PASS=s.pass; try{localStorage.setItem("sixmoves.pass",PASS)}catch(e){} }
   const js=JSON.stringify([s.settings,s.teams,s.debrief,s.ai,s.replays,s.codes]);
   settings=s.settings||null; teams=s.teams||{}; debrief=s.debrief||null; loadedSettings=true; loadedTeams=true;
   const changed=js!==lastJSON||mode!=="live"||dbError; mode="live"; dbError=null; lastJSON=js;
@@ -534,14 +541,14 @@ function applyState(s){
 }
 async function pull(){
   try{ applyState(await api("GET","/api/state")) }
-  catch(e){ if(e.code==="unauthorized") signOut("That code was not recognised."); else if(e.code==="forbidden"){ dbError="origin"; mode="live"; loadedSettings=true; render() } else if(dbError!=="offline"){ dbError="offline"; render() } }
+  catch(e){ if(e.code==="unauthorized") signOut("That code was not recognised."); else if(e.code==="rate_limited"&&mode==="connecting"){ mode="code"; ui.codeMsg=e.message; render() } else if(e.code==="forbidden"){ dbError="origin"; mode="live"; loadedSettings=true; render() } else if(dbError!=="offline"){ dbError="offline"; render() } }
 }
 function startPolling(){
   if(polling) return;
   polling=setInterval(()=>{ if(document.visibilityState==="visible"&&mode==="live") pull() },POLL_MS);
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&mode==="live") pull() });
 }
-function signOut(msg){ CODE=""; try{localStorage.removeItem("sixmoves.code")}catch(e){} mode="code"; ui.codeMsg=msg||""; settings=null; teams={}; debrief=null; lastJSON=""; render() }
+function signOut(msg){ CODE=""; PASS=""; dropDraft(); try{localStorage.removeItem("sixmoves.code"); localStorage.removeItem("sixmoves.pass")}catch(e){} mode="code"; ui.codeMsg=msg||""; settings=null; teams={}; debrief=null; lastJSON=""; render() }
 async function boot(){
   render();
   if(!API_URL){ mode="preview"; canEdit=true; loadedSettings=true; loadedTeams=true; render(); return }
@@ -687,7 +694,7 @@ function railView(meta,cs,doc,rep){
   return s;
 }
 function charterView(id,meta,cs,doc){
-  const d=ui.charterDraft||(ui.charterDraft={players:(doc.players||["","",""]).slice(),l1:(doc.charter&&doc.charter.l1)||"",l2:(doc.charter&&doc.charter.l2)||"",l3:(doc.charter&&doc.charter.l3)||"",route:(doc.charter&&doc.charter.route)||""});
+  const d=ui.charterDraft||(ui.charterDraft=keptDraft(id+"/charter")||{players:(doc.players||["","",""]).slice(),l1:(doc.charter&&doc.charter.l1)||"",l2:(doc.charter&&doc.charter.l2)||"",l3:(doc.charter&&doc.charter.l3)||"",route:(doc.charter&&doc.charter.route)||""});
   const seats=seatsOf(doc), five=seats.length===5; d.players=seats.map((x,i)=>d.players[i]||"");
   let s='<div class="casebrief"><h1>'+esc(cs.name)+'</h1><p>'+esc(cs.seatText)+'</p>'+(cs.pet?'<p class="pet"><b>Your pet project.</b> '+esc(cs.pet)+'</p>':'')+'<p class="hq"><b>The question nobody can answer yet.</b> '+esc(cs.hq)+'</p></div>';
   s+='<h2>Your executive team</h2><p class="muted">Nobody plays their own job title. '+(five?'The CEO stays CEO for all three rounds.':'Each of you is CEO for one round, in this order, and keeps your own seat.')+'</p><div class="players">';
@@ -703,8 +710,12 @@ function charterView(id,meta,cs,doc){
 }
 // Choices belong to one round of one team. When another laptop at the table submits, this one starts the next round clean.
 function startRound(u,key){ if(u.roundKey&&u.roundKey!==key) Object.assign(u,{sel:[],pm:null,agreed:"all",promise:null,due:null}); u.roundKey=key }
+// The first time a round is shown after a reload, its unsent choices come back.
+function takeBack(u,key){ if(u.keptKey===key) return; u.keptKey=key; const d=keptDraft(key); if(!d) return;
+  Object.assign(u,d); if(d.sel.length||d.promise||d.due||d.pm!=null) setTimeout(()=>toast("Your choices are back. They are not sent yet."),0) }
 function roundForm(id,cs,doc,rep,r){
   startRound(ui,id+"/"+r);
+  takeBack(ui,id+"/"+r);
   const prev=(doc.turns||[])[r-2]; const st=preDue(cs,rep.final,prev,ui.due);
   const five=fiveSeats(doc), ceo=ceoOf(doc,r), kb=five?playerName(doc,r-1):ceoOf(doc,r<3?r+1:1);
   let s='<div class="roundhead"><h1>Round '+r+' <span>decisions for '+YEARS[r]+'</span></h1><p><b>'+(five?'CEO':'CEO this round')+':</b> '+esc(ceo)+' · <b>keyboard:</b> '+esc(kb)+'</p></div>';
@@ -766,6 +777,7 @@ function roundForm(id,cs,doc,rep,r){
     s+='</div>';
   }
   if(ui.promise&&ui.promise.kind==="decision"&&ui.promise.target!=null&&!decisionOpen(cs,st,r,ui.sel,cs.decisions[ui.promise.target])) ui.promise.target=null;
+  keepDraft(id+"/"+r,{sel:ui.sel,pm:ui.pm,agreed:ui.agreed,promise:ui.promise,due:ui.due});
   const ready=turnReady(cs,st,r,prev);
   s+='<div class="actions sticky"><button class="primary" data-action="review-turn"'+(ready.ok?"":" disabled")+'>Review round '+r+'</button><span class="muted small">'+esc(ready.msg)+'</span></div>';
   return '<div class="form">'+s+'</div>';
@@ -1493,6 +1505,7 @@ document.addEventListener("input",e=>{
     const cks=$("#b-checks"); if(cks){ const st=BSTEPS[(+ui.bstep||1)-1]; const ck=checksFor(d,st.id); cks.innerHTML=ck.length?'<ul class="checks">'+ck.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul>':'' }
     const btn=$('[data-action="b-redteam"]'); if(btn&&!ui.genBusy.redteam) btn.disabled=!bridgeReady(d); const pr=$("#b-prompt"); if(pr) pr.value=rtPromptAnyAI(d); return }
   if(el.dataset.draft){ const d=ui.charterDraft; if(!d) return; if(el.dataset.draft==="player") d.players[+el.dataset.i]=el.value; else if(el.dataset.draft==="route") d.route=el.value; else d[el.dataset.draft]=el.value;
+    keepDraft(route.id+"/charter",d);
     if(el.tagName==="TEXTAREA"){el.style.height="auto"; el.style.height=(el.scrollHeight+2)+"px"}
     const btn=$('[data-action="review-charter"]'); const ok=d.l1.trim()&&d.l2.trim()&&d.l3.trim()&&d.route&&d.players.every(p=>p.trim()); if(btn){btn.disabled=!ok} if(el.dataset.draft==="route") render(); }
 });
@@ -1544,7 +1557,7 @@ document.addEventListener("click",async e=>{
     case "tab": ui.tab=b.dataset.tab; render(); break;
     case "review-charter": {
       const d=ui.charterDraft; const html='<h2>Lock the charter?</h2><p class="muted">Once locked, the charter can only change through an open pivot during play.</p><dl><dt>Team</dt><dd>'+d.players.map((p,i)=>esc(p)+" ("+seatsOf(teamDoc(id))[i]+")").join(", ")+'</dd><dt>2032</dt><dd>'+esc(d.l1)+'</dd><dt>Margin</dt><dd>'+esc(d.l2)+' · '+esc(cs.routes[d.route].label)+'</dd><dt>By 2030, or we stop</dt><dd>'+esc(d.l3)+'</dd></dl>'+'<div class="lockcheck"><p><b>The game checks, for your route:</b> '+esc(routeTest(cs,d.route)||"")+'</p><p class="muted small">Tick each line that is true of your line 3. If one is not, go back and rewrite it.</p>'+L3CHECK.map((t,i)=>'<label class="tick"><input type="checkbox" data-l3check="'+i+'"><span>'+esc(t)+'</span></label>').join("")+'</div>';
-      openDialog(html,async()=>{const doc=JSON.parse(JSON.stringify(teamDoc(id))); doc.players=d.players.map(p=>p.trim()); doc.charter={l1:d.l1.trim(),l2:d.l2.trim(),l3:d.l3.trim(),route:d.route,locked:true,lockedAt:new Date().toISOString()}; doc.turns=doc.turns||[]; await saveTeam(id,doc); ui.charterDraft=null; render(); window.scrollTo(0,0)},"Lock the charter");
+      openDialog(html,async()=>{const doc=JSON.parse(JSON.stringify(teamDoc(id))); doc.players=d.players.map(p=>p.trim()); doc.charter={l1:d.l1.trim(),l2:d.l2.trim(),l3:d.l3.trim(),route:d.route,locked:true,lockedAt:new Date().toISOString()}; doc.turns=doc.turns||[]; await saveTeam(id,doc); dropDraft(); ui.charterDraft=null; render(); window.scrollTo(0,0)},"Lock the charter");
       { const ok=$("#dlg-ok"); const upd=()=>{ ok.disabled=[...document.querySelectorAll("#dlg-body [data-l3check]")].some(x=>!x.checked) }; upd(); $("#dlg-body").onchange=upd; }
       break; }
     case "toggle-card": { const i=ui.sel.findIndex(x=>x.id===b.dataset.id); if(i>=0) ui.sel.splice(i,1); else if(ui.sel.length<2){const c=findCard(cs,b.dataset.id); ui.sel.push({id:c.id,opt:c.options?null:undefined})} render(); break; }
@@ -1566,7 +1579,7 @@ document.addEventListener("click",async e=>{
       if(turn.promise&&turn.promise.none) warn.push("No promise this round: Trust −1.");
       if(turn.cards.some(c=>["allin","book","open","bind"].includes(c.opt||c.id)) && r<=2) warn.push("You are committing before the hidden answer is known to everyone.");
       const html='<h2>Submit round '+r+'?</h2><p class="muted">Check it with the whole team. Once submitted, the round cannot be changed.</p><dl><dt>Moves</dt><dd>'+turn.cards.map(c=>esc(effName(cs,c))+(c.route?" → "+esc(cs.routes[c.route].label):"")).join("<br>")+'</dd><dt>Cost</dt><dd>'+chk.cost+' of '+st.tok+' tokens</dd><dt>How you decided</dt><dd>'+(turn.agreed==="ceo"?"The CEO decided":"All agreed")+'</dd>'+(r>=2?'<dt>People moment'+(fiveSeats(doc)?', decided by HR':'')+'</dt><dd>'+esc(cs.pm[String(r)].options[turn.pm].text)+'</dd>':'')+(r<3?'<dt>Promise</dt><dd>'+(turn.promise.none?"No promise":esc(playerName(doc,turn.promise.owner))+(turn.promise.kind==="card"?" will get "+esc(nameOf(cs,turn.promise.target))+" played":" will announce: "+esc(cs.decisions[turn.promise.target].q)))+'</dd>':'')+'</dl>'+(warn.length?'<ul class="problems">'+warn.map(w=>'<li>'+esc(w)+'</li>').join("")+'</ul>':'');
-      openDialog(html,async()=>{ const fresh=JSON.parse(JSON.stringify(teamDoc(id))); fresh.turns=fresh.turns||[]; if(fresh.turns.length!==r-1) throw {code:"conflict"}; fresh.turns.push(turn); await saveTeam(id,fresh); ui=freshUI(); ui.tab=(r===3||turn.cards.some(c=>c.opt==="stop"))?"debrief":"round"; render(); window.scrollTo(0,0); if(aiOn) setTimeout(()=>genFeedback(id,r-1),50) },"Confirm and submit"); break; }
+      openDialog(html,async()=>{ const fresh=JSON.parse(JSON.stringify(teamDoc(id))); fresh.turns=fresh.turns||[]; if(fresh.turns.length!==r-1) throw {code:"conflict"}; fresh.turns.push(turn); await saveTeam(id,fresh); dropDraft(); ui=freshUI(); ui.tab=(r===3||turn.cards.some(c=>c.opt==="stop"))?"debrief":"round"; render(); window.scrollTo(0,0); if(aiOn) setTimeout(()=>genFeedback(id,r-1),50) },"Confirm and submit"); break; }
     case "gen-feedback": genFeedback(id,+b.dataset.idx); break;
     case "rf-last": ui.reflect=Object.assign({},ui.reflect,{last:b.dataset.v}); render(); break;
     case "rf-least": ui.reflect=Object.assign({},ui.reflect,{least:+b.dataset.i}); render(); break;
