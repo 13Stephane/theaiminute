@@ -5,7 +5,10 @@
 
 import { type Db, KEYS, type Row, type Table } from "../supabase/functions/prepared-plant/handler.ts";
 
-const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+// Postgres keeps the fields of a jsonb value in its own order: shorter names first, then alphabetical.
+const inPgOrder = (_: string, v: unknown) =>
+  v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1))) : v;
+const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x, inPgOrder));
 
 export class MemPlantDb implements Db {
   tables: Record<string, Row[]> = {};

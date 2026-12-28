@@ -140,19 +140,26 @@ function floodReply(prompt: string): string {
 
 // six_moves_docs, with the same optimistic-write rule as the function's SQL.
 import type { Doc, DocStore } from "../supabase/functions/six-moves/handler.ts";
+// Postgres keeps the fields of a jsonb value in its own order: shorter names first, then alphabetical.
+// The store does the same, so a check that depends on the order fails here and not in a class.
+function jsonb(v: any): any {
+  if (Array.isArray(v)) return v.map(jsonb);
+  if (!v || typeof v !== "object") return v;
+  return Object.fromEntries(Object.keys(v).filter((k) => v[k] !== undefined).sort((a, b) => a.length - b.length || (a < b ? -1 : 1)).map((k) => [k, jsonb(v[k])]));
+}
 export class MemDocs implements DocStore {
   rows = new Map<string, Doc>();
   all() { return Promise.resolve([...this.rows.values()].map((d) => structuredClone(d))); }
   get(id: string) { const d = this.rows.get(id); return Promise.resolve(d ? structuredClone(d) : null); }
   insertIfAbsent(id: string, data: unknown) {
     if (this.rows.has(id)) return Promise.resolve(false);
-    this.rows.set(id, { id, data: structuredClone(data), version: 1 });
+    this.rows.set(id, { id, data: jsonb(structuredClone(data)), version: 1 });
     return Promise.resolve(true);
   }
   updateIfVersion(id: string, data: unknown, base: number) {
     const d = this.rows.get(id);
     if (!d || d.version !== base) return Promise.resolve(false);
-    this.rows.set(id, { id, data: structuredClone(data), version: base + 1 });
+    this.rows.set(id, { id, data: jsonb(structuredClone(data)), version: base + 1 });
     return Promise.resolve(true);
   }
   remove(id: string) { this.rows.delete(id); return Promise.resolve(); }

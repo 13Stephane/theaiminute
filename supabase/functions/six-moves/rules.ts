@@ -78,7 +78,10 @@ export function teamReplay(caseKey: string, doc: Any, draws: Draws): Any {
   return { rounds: rep.rounds, states: rep.states, final: rep.final, score: rep.score };
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// The database keeps a document's fields in its own order, so a different order is not a change.
+const inOrder = (_: string, v: unknown) =>
+  v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v;
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null, inOrder) === JSON.stringify(b ?? null, inOrder);
 const isInt = (v: unknown, lo: number, hi: number) => Number.isInteger(v) && (v as number) >= lo && (v as number) < hi;
 const ADDED_LATER = ["feedback", "reflection"];
 

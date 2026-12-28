@@ -335,3 +335,21 @@ Deno.test("a reload keeps what was chosen but not sent: for that round, that cod
   on("F", "v1", "facilitator").keepDraft("team-1/2", chosen); assertEquals(kept.size, 0); // a facilitator looking at a team keeps nothing
   store.setItem("sixmoves.draft", "{broken"); assertEquals(after(on("AAA"), "team-1/2").sel, []);
 });
+
+// On 28 December 2026 a class test on the live server lost 22 of 24 teams this way: the answer to a
+// save has the fields as the device sent them, and the database keeps them in its own order.
+Deno.test("a team can save again straight away, from the server's answer, and still cannot change a round", async () => {
+  const t = await started(), put = (data: unknown, base: number) => t.send("PUT", "/api/doc/team/north", { data, base }, N);
+  await t.lock(N, "north");
+  const locked = t.docs.rows.get("team:north")!;
+  const sent = await put({ ...(locked.data as any), turns: [TRACED[0]] }, locked.version);
+  assertEquals(sent.status, 200);
+  const noted = structuredClone(sent.json.data);
+  noted.turns[0].reflection = { note: "The CEO spoke last." };
+  const again = await put(noted, sent.json.version);
+  assertEquals([again.status, again.json.error], [200, undefined]);
+  const changed = structuredClone(again.json.data);
+  changed.turns[0].promise.owner = 2;
+  const refused = await put(changed, again.json.version);
+  assertEquals([refused.status, refused.json.error], [422, "A submitted round cannot be changed."]);
+});

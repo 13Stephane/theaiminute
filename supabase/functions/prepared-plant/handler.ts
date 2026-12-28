@@ -510,7 +510,9 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       const n = r < pr.round ? STEPS.length : pr.applied;
       const { snapshots } = replay(RULES, b, { round: r, applied: n, reckoned: false });
       const stored = b.rounds.find((x) => x.round === r)?.steps ?? [];
-      const same = snapshots.map((s, k) => JSON.stringify(s) === JSON.stringify(stored[k]));
+      // The database keeps a snapshot's fields in its own order, so a different order is not a difference.
+      const inOrder = (_: string, v: unknown) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => (x < y ? -1 : 1))) : v;
+      const same = snapshots.map((s, k) => JSON.stringify(s, inOrder) === JSON.stringify(stored[k], inOrder));
       if (body.rewind === true) {
         if (r !== room.round || room.phase === "plan" || room.phase === "done") fail(409, "Only the round being resolved can be rewound.");
         await bump(db, room, { phase: "locked", applied: 0 });
