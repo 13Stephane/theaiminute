@@ -57,7 +57,7 @@ Deno.serve((req) =>
         method: "POST",
         headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(90_000),
       });
       if (!api.ok) return { ok: false, status: api.status, detail: await api.text() };
       const out = await api.json();

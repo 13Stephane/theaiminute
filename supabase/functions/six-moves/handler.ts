@@ -11,12 +11,15 @@
 // POST   /api/reset                               {stamp}: only for the game as last downloaded
 // POST   /api/undo                                {team, round}: facilitators take back a team's last round
 // POST   /api/draw                                {case, fav?}   facilitators: draw or set a hidden answer
+// POST   /api/claim                               {team, by}     with the room code: this device takes a team, and gets its code
+// POST   /api/release                             {team}         facilitators: the team can be picked again
 // POST   /api/ai                                  {task, data}
 //
 // Same status codes, JSON shapes and CORS as the Worker. The codes in x-code
 // are the authentication: the facilitator code is a secret of its own, and each
 // team has a code of its own, derived from the game's salt and the team's id
-// (rules.ts), so codes last until a new game, whatever the class code does. A team
+// (rules.ts), so codes last until a new game, whatever the class code does. The
+// room code, one per game, only lists the teams and picks one (see claims). A team
 // reads and writes only its own team. The rules run here (rules.ts, on the
 // page's own engine): the hidden answers never reach a team's device, a team's
 // rounds come back resolved, and a round the page would refuse is refused. AI calls go through the live room's spend control
@@ -93,18 +96,21 @@ type Task = {
 };
 
 // Shown by /api/health and on the console, to tell what is live. Raise it with BUILD in artifacts/six-moves.html on every deploy.
-export const BUILD = "v7.4.0";
+export const BUILD = "v7.5.0";
 
+// maxTokens covers the model's own thinking as well as the answer. On 29 December
+// 2026, with 21 teams asking at once, 7 debriefs of 21 stopped at 3000 and one
+// feedback at 2000, so these limits were doubled, and the console's notes with them.
 export const TASKS: Record<string, Task> = {
   feedback: {
-    role: "team", maxTokens: 2000, json: true,
+    role: "team", maxTokens: 4000, json: true,
     system: () => GM_RULES,
     user: (d) => "Round data (JSON):\n" + JSON.stringify(d) +
       "\n\nReply with only a JSON object: {\"story\": \"at most 100 words: what these two years looked like for this team, told in order from the headlines and results\", \"lens\": \"one or two short sentences linking this team's moves to what the case is about; you may adapt the hint\", \"question\": \"one short coaching question for the team, not advice; you may adapt the hint\"}",
     check: (o) => o && o.lens && o.question,
   },
   debrief: {
-    role: "team", maxTokens: 3000, json: true,
+    role: "team", maxTokens: 6000, json: true,
     system: () => GM_RULES,
     user: (d) => "The whole game for one team (JSON):\n" + JSON.stringify(d) +
       "\n\nReply with only a JSON object: {\"moments\": [{\"round\": 1, \"text\": \"at most three short sentences\"}, three items, the three moments that mattered most], \"hypothesis\": \"at most four short sentences about this team's leadership pattern, ending with: Does that fit?\", \"line3\": \"at most four short sentences comparing charter line 3 as written with what happened: could an outsider have checked it in 2030, did it say what would make the team stop or pivot, and did the team act on it\"}",
@@ -112,7 +118,7 @@ export const TASKS: Record<string, Task> = {
   },
   console: {
     // Every table in one call: 21 teams of about 2,000 characters each need room.
-    role: "facilitator", maxTokens: 3000, json: false, maxInput: 160000,
+    role: "facilitator", maxTokens: 6000, json: false, maxInput: 160000,
     system: () => GM_RULES + " You are now writing for the two facilitators, not the teams.",
     user: (d) => "All tables (JSON):\n" + JSON.stringify(d) +
       "\n\nWrite debrief notes in plain text, no markdown headings: first, only if two or more teams played the same case, a few short sentences per such case on where their routes differed and whether it was a choice or a draw (otherwise skip this part); then three moments across all tables worth raising with the whole room (a promise, a people moment, a commitment), each with the team name; then one question for the room. At most 450 words. No ranking of teams.",
@@ -228,8 +234,9 @@ async function saveDraws(docs: DocStore, draws: Draws, version: number, now: str
 }
 // A fingerprint of everything stored: the same only if nothing was written since.
 // Version numbers would not do, because a team that is reset starts again at 1.
+// Which device picked which team is not part of the game.
 async function stampOf(all: Doc[]): Promise<string> {
-  const rows = [...all].sort((a, b) => (a.id < b.id ? -1 : 1)).map((d) => [d.id, d.version, d.data]);
+  const rows = all.filter((d) => d.id !== "claims").sort((a, b) => (a.id < b.id ? -1 : 1)).map((d) => [d.id, d.version, d.data]);
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(rows)));
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -249,6 +256,27 @@ function gameFile(all: Doc[], draws: Draws, now: string) {
     settings: settings ? settingsToStore(settings) : null, hidden_answers: draws, teams, results, debrief: byId.get("debrief") ?? null,
   };
 }
+// ---------- one code for the room ----------
+// Everyone types the room code and picks a team. The first device to pick a team
+// gets that team's own code and keeps it, so the room code never opens a team that
+// somebody already has. A second device at the table types the team's code, which
+// the first one shows. Who has which team is one document: {team: {by, at}}, where
+// `by` is a random name the device made up, or {free: true} once a facilitator
+// frees the team.
+type Claims = Record<string, { by?: string; at?: string; free?: boolean }>;
+const ROOM = "room!"; // not a possible team id
+const isTaken = (c: Claims, id: string) => !!c[id] && !c[id].free;
+async function changeClaims(docs: DocStore, now: string, change: (c: Claims) => Claims | null): Promise<Claims | null> {
+  // A whole class picks within seconds: whoever loses a race reads again and retries.
+  for (let k = 0; k < 40; k++) {
+    const d = await docs.get("claims"), next = change(structuredClone((d?.data ?? {}) as Claims));
+    if (!next) return null;
+    if (d ? await docs.updateIfVersion("claims", next, d.version, now) : await docs.insertIfAbsent("claims", next, now)) return next;
+    await new Promise((ok) => setTimeout(ok, Math.random() * 80));
+  }
+  throw new Error("claims: too many at once");
+}
+
 export function resetRoomCache() { roomCache = null; blocked.clear(); }
 
 // Wrong codes: how many one network may send in ten minutes. A class shares one
@@ -304,18 +332,19 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     const settingsDoc = await docs.get("settings");
     const settings = (settingsDoc?.data ?? null) as Settings | null;
     const codeSalt = settings?.codeSalt || r.salt; // a game set up before games had their own
-    let role: "facilitator" | "team" | null = sameCode(code, deps.facilitatorCode) ? "facilitator" : null;
+    let role: "facilitator" | "team" | "room" | null = sameCode(code, deps.facilitatorCode) ? "facilitator" : null;
     let me: { id: string; case?: string } | null = null, wrong = "Wrong code.";
     if (!role) {
       const typed = normalizeCode(code);
       for (const t of settings?.teams || []) {
         if (sameCode(typed, await teamCode(deps.pepper, codeSalt, t.id))) { role = "team"; me = t; break; }
       }
-      if (!role && typed && sameCode(typed, r.classCode)) wrong = "Each team now has its own code. Ask the facilitators for yours.";
+      if (!role && settings && sameCode(typed, await teamCode(deps.pepper, codeSalt, ROOM))) role = "room";
+      if (!role && typed && sameCode(typed, r.classCode)) wrong = "This game has its own code. Ask the facilitators for it.";
     }
     const at = clock(), now = at.toISOString();
     // The pass goes with one code in one game, and only the server can make it.
-    const pass = role ? await hmac(deps.pepper, "six-moves|pass|" + codeSalt + "|" + (me ? me.id : "facilitator|" + code)) : "";
+    const pass = role ? await hmac(deps.pepper, "six-moves|pass|" + codeSalt + "|" + (me ? me.id : role === "room" ? ROOM : "facilitator|" + code)) : "";
     if (!role || !sameCode(req.headers.get("x-pass") || "", pass)) {
       const net = await networkOf(req, deps.pepper), tooMany = () => reply({ error: "Too many wrong codes from this network. Wait ten minutes, or use a device that is already signed in." }, 429);
       if ((blocked.get(net) ?? 0) > at.getTime()) return tooMany();
@@ -331,12 +360,48 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       }
     }
 
+    // The room code does two things only: it lists the teams, and picks one.
+    if (role === "room") {
+      const teams = settings!.teams || [];
+      if (req.method === "GET" && path === "/api/state") {
+        const claims = ((await docs.get("claims"))?.data ?? {}) as Claims;
+        return reply({
+          role, pass, ai: false, debrief: null, teams: {}, versions: {},
+          settings: { cohort: settings!.cohort, teams: teams.map((t) => ({ id: t.id, name: t.name, case: t.case })) },
+          taken: teams.filter((t) => isTaken(claims, t.id)).map((t) => t.id),
+        });
+      }
+      if (req.method === "POST" && path === "/api/claim") {
+        let body: any;
+        try { body = await req.json(); } catch { return reply({ error: "Bad request." }, 400); }
+        const team = teams.find((t) => t.id === body?.team), by = body?.by;
+        if (!team || typeof by !== "string" || !/^[a-z0-9]{16,40}$/.test(by)) return reply({ error: "Bad request." }, 400);
+        // Started with its own code, before anyone picked it here: somebody has it.
+        const started = !!(await docs.get("team:" + team.id));
+        // A wrong tap: the team this device picked before goes back, unless it has started.
+        const before = Object.entries(((await docs.get("claims"))?.data ?? {}) as Claims).filter(([id, c]) => c.by === by && id !== team.id).map(([id]) => id);
+        const idle: string[] = [];
+        for (const id of before) if (!(await docs.get("team:" + id))) idle.push(id);
+        let mine = false;
+        await changeClaims(docs, now, (c) => {
+          mine = c[team.id] ? !!c[team.id].free || c[team.id].by === by : !started;
+          if (!mine && c[team.id]) return null;
+          if (mine) for (const id of idle) if (c[id]?.by === by) delete c[id];
+          c[team.id] = mine ? { by, at: now } : { at: now };
+          return c;
+        });
+        if (!mine) return reply({ error: "Another device already has " + (team.name || "this team") + "." }, 409);
+        return reply({ ok: true, team: team.id, code: await teamCode(deps.pepper, codeSalt, team.id) });
+      }
+      return reply({ error: "Pick your team first." }, 403);
+    }
+
     if (req.method === "GET" && path === "/api/state") {
       const { draws } = await loadDraws(docs, settings);
       if (role === "team") {
         const own = await docs.get("team:" + me!.id);
         return reply({
-          role, team: me!.id, pass, ai: deps.hasKey && r.live,
+          role, team: me!.id, ownCode: await teamCode(deps.pepper, codeSalt, me!.id), pass, ai: deps.hasKey && r.live,
           settings: teamSettings(settings, draws), debrief: null,
           teams: own ? { [me!.id]: own.data } : {},
           versions: { ...(settingsDoc ? { settings: settingsDoc.version } : {}), ...(own ? { ["team:" + me!.id]: own.version } : {}) },
@@ -346,10 +411,11 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       const out = {
         role, pass, ai: deps.hasKey && r.live,
         settings: null as unknown, debrief: null as unknown, teams: {} as Record<string, unknown>, versions: {} as Record<string, number>,
-        codes: {} as Record<string, string>,
+        codes: {} as Record<string, string>, room: settings ? await teamCode(deps.pepper, codeSalt, ROOM) : "", taken: [] as string[],
       };
       for (const d of await docs.all()) {
         if (d.id === "draws") continue;
+        if (d.id === "claims") { out.taken = (settings?.teams || []).filter((t) => isTaken(d.data as Claims, t.id)).map((t) => t.id); continue; }
         out.versions[d.id] = d.version;
         if (d.id === "settings") out.settings = settings ? { ...settingsToStore(settings), draws } : null;
         else if (d.id === "debrief") out.debrief = d.data;
@@ -406,6 +472,11 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         const cur = await docs.get(key);
         return reply({ error: "Someone else saved this just now.", current: cur ? { data: key === "settings" ? settingsToStore(cur.data) : cur.data, version: cur.version } : null }, 409);
       }
+      // A removed team leaves no trace, so a new team with its number can be picked.
+      if (key === "settings" && await docs.get("claims")) {
+        const ids = new Set(((data as Settings).teams || []).map((t) => t.id));
+        await changeClaims(docs, now, (c) => Object.keys(c).every((id) => ids.has(id)) ? null : Object.fromEntries(Object.entries(c).filter(([id]) => ids.has(id))));
+      }
       if (checked) return reply({ ok: true, version: base + 1, data, replay: teamReplay(checked.case, data, checked.draws) });
       return reply({ ok: true, version: base + 1 });
     }
@@ -440,6 +511,16 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       if (!cur || !data) return reply({ error: "That is no longer this team's last round." }, 409);
       if (!(await docs.updateIfVersion(key, data, cur.version, now))) return reply({ error: "Someone else saved this just now." }, 409);
       return reply({ ok: true, version: cur.version + 1, data });
+    }
+
+    // A device broke, or somebody picked the wrong team: it can be picked again. The team's game stays.
+    if (req.method === "POST" && path === "/api/release") {
+      if (role !== "facilitator") return reply({ error: "Only facilitators can free a team." }, 403);
+      let body: any;
+      try { body = await req.json(); } catch { return reply({ error: "Bad request." }, 400); }
+      if (!(settings?.teams || []).some((t) => t.id === body?.team)) return reply({ error: "Bad request." }, 400);
+      await changeClaims(docs, now, (c) => ({ ...c, [body.team]: { free: true } }));
+      return reply({ ok: true });
     }
 
     if (req.method === "POST" && path === "/api/draw") {

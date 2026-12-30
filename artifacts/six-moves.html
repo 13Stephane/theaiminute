@@ -7,7 +7,8 @@
 <title>Six Moves</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<!-- The game never waits for these: "print" keeps them from holding the page up, and they apply once they arrive. -->
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#EDF1EF; --surface:#FFFFFF; --surface-2:#F4F7F6; --ink:#1B2725; --muted:#566360; --line:#D2DAD7;
@@ -57,6 +58,7 @@ a{color:var(--brand-2)} button{font:inherit}
 .teamgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:18px}
 .teamcard{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);text-decoration:none;color:var(--ink)}
 .teamcard strong{font-family:var(--serif);font-size:1.2rem}
+.teamgrid.pick{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))} button.teamcard{font:inherit;text-align:left;cursor:pointer} button.teamcard:disabled{cursor:default;opacity:.55}
 .case{font-size:.82rem;color:var(--muted)}
 /* team */
 .team{display:grid;grid-template-columns:290px minmax(0,1fr);gap:22px;align-items:start}
@@ -154,7 +156,7 @@ details summary{cursor:pointer;color:var(--brand-2);font-weight:600;margin-top:6
 .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
 .drawrow{display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)} .drawrow .seg{margin:0} .drawrow .seg button{min-height:34px;padding:4px 10px;font-size:.84rem}
 @media (max-width:640px){.drawrow{grid-template-columns:1fr}}
-.tcode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.12em;font-weight:600}
+.tcode{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.12em;font-weight:600} .roomcode{font-size:2rem}
 .teamtab{width:100%;border-collapse:collapse} .teamtab th,.teamtab td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.9rem} .panel{overflow-x:auto}
 .overview{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:20px}
 .ov{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px}
@@ -168,7 +170,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface)
 dialog::backdrop{background:rgba(10,20,19,.5)}
 dialog dl{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;margin:12px 0} dialog dt{color:var(--muted);font-size:.86rem} dialog dd{margin:0}
 .dlg-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--brand);color:var(--brand-ink);padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s} .toast.show{opacity:1} .toast.bad{background:var(--bad)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--brand);color:var(--brand-ink);padding:10px 16px;border-radius:20px;width:max-content;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;opacity:0;pointer-events:none;transition:opacity .2s} .toast.show{opacity:1} .toast.bad{background:var(--bad)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .bhead h2{margin:0 0 4px} .bsteps{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:12px 0 0}
@@ -502,10 +504,10 @@ const RELEASE_REASONS=["The team chose other moves","Not enough tokens","Trust i
 // Put your Worker's address between the quotes, for example "https://six-moves.yourname.workers.dev".
 // Left empty, the page runs in preview mode on this computer only, and nothing is saved.
 const API_URL = "https://kcobpakjfluuyfzswtoq.supabase.co/functions/v1/six-moves";
-const BUILD = "v7.4.0"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
+const BUILD = "v7.5.0"; // shown on the console; raise it with BUILD in supabase/functions/six-moves/handler.ts
 const POLL_MS = 4000;
 let aiOn=false, canEdit=false, mode="connecting", dbError=null, role=null, polling=null;
-let myTeam=null, serverReplays={}, teamCodes={};
+let myTeam=null, serverReplays={}, teamCodes={}, roomCode="", myCode="", taken=[];
 let settings=null, teams={}, debrief=null, loadedSettings=false, loadedTeams=false, versions={}, lastJSON="";
 let CODE=""; try{CODE=localStorage.getItem("sixmoves.code")||""}catch(e){}
 let PASS=""; try{PASS=localStorage.getItem("sixmoves.pass")||""}catch(e){} // shows that this device signed in before: the server's limit on wrong codes then leaves it alone
@@ -514,6 +516,9 @@ let PASS=""; try{PASS=localStorage.getItem("sixmoves.pass")||""}catch(e){} // sh
 function keepDraft(at,data){ if(role!=="team") return; try{localStorage.setItem("sixmoves.draft",JSON.stringify({code:CODE,build:BUILD,at,data}))}catch(e){} }
 function keptDraft(at){ if(role!=="team") return null; try{const d=JSON.parse(localStorage.getItem("sixmoves.draft")); return d&&d.code===CODE&&d.build===BUILD&&d.at===at?d.data:null}catch(e){return null} }
 function dropDraft(){ try{localStorage.removeItem("sixmoves.draft")}catch(e){} }
+// With the room code, the first device to pick a team keeps it. This made-up name lets the server give the same device its team again.
+let DEVICE=""; try{DEVICE=localStorage.getItem("sixmoves.device")||""}catch(e){}
+if(!/^[a-z0-9]{16,40}$/.test(DEVICE)){ const a=new Uint8Array(16); crypto.getRandomValues(a); DEVICE=Array.from(a,b=>b.toString(16).padStart(2,"0")).join(""); try{localStorage.setItem("sixmoves.device",DEVICE)}catch(e){} }
 let ui=freshUI();
 function freshUI(){return {sel:[],pm:null,agreed:"all",promise:null,due:null,tab:"round",charterDraft:null,bridgeDraft:null,setupDraft:null,reveal:false,codes:false,busy:false,genBusy:{}}}
 const $=s=>document.querySelector(s);
@@ -523,49 +528,56 @@ let route=hashRoute();
 window.addEventListener("hashchange",()=>{route=hashRoute(); ui=freshUI(); render(); window.scrollTo(0,0)});
 // ---------- storage: the game server ----------
 function clone(o){return JSON.parse(JSON.stringify(o))}
+// A weak network can swallow a request without an error. Each one gives up after a while, so that the page can say so and try
+// again: the regular refresh soonest, the game master last (the server itself waits 90 seconds for it).
+const waitFor=(method,path)=>path==="/api/ai"?100000:path==="/api/download"?30000:method==="GET"?8000:12000;
 async function api(method,path,body){
-  let r;
-  try{ r=await fetch(API_URL.replace(/\/+$/,"")+path,{method,headers:Object.assign({"content-type":"application/json","x-code":CODE},PASS?{"x-pass":PASS}:{}),body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"}) }
+  let r,j=null; const stop=new AbortController(), timer=setTimeout(()=>stop.abort(),waitFor(method,path));
+  try{ r=await fetch(API_URL.replace(/\/+$/,"")+path,{method,headers:Object.assign({"content-type":"application/json","x-code":CODE},PASS?{"x-pass":PASS}:{}),body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",signal:stop.signal}); try{ j=await r.json() }catch(e){ if(stop.signal.aborted) throw e } }
   catch(e){ const err=new Error("offline"); err.code="network"; throw err }
-  let j=null; try{ j=await r.json() }catch(e){}
+  finally{ clearTimeout(timer) }
   if(!r.ok){ const err=new Error((j&&j.error)||("HTTP "+r.status)); err.status=r.status; err.body=j; err.code=r.status===409?"conflict":r.status===422?"refused":r.status===401?"unauthorized":r.status===403?"forbidden":r.status===429?"rate_limited":"server"; throw err }
   return j;
 }
 function applyState(s){
-  role=s.role; canEdit=role==="facilitator"; aiOn=!!s.ai; versions=s.versions||{}; myTeam=s.team||null; serverReplays=s.replays||{}; teamCodes=s.codes||{};
+  role=s.role; canEdit=role==="facilitator"; aiOn=!!s.ai; versions=s.versions||{}; myTeam=s.team||null; serverReplays=s.replays||{}; teamCodes=s.codes||{}; roomCode=s.room||""; myCode=s.ownCode||""; taken=s.taken||[];
   if(s.pass&&s.pass!==PASS){ PASS=s.pass; try{localStorage.setItem("sixmoves.pass",PASS)}catch(e){} }
-  const js=JSON.stringify([s.settings,s.teams,s.debrief,s.ai,s.replays,s.codes]);
+  const js=JSON.stringify([s.role,s.settings,s.teams,s.debrief,s.ai,s.replays,s.codes,s.room,s.taken]);
   settings=s.settings||null; teams=s.teams||{}; debrief=s.debrief||null; loadedSettings=true; loadedTeams=true;
   const changed=js!==lastJSON||mode!=="live"||dbError; mode="live"; dbError=null; lastJSON=js;
   if(changed) render();
 }
+let saves=0, refreshing=false;
+async function refresh(){ if(refreshing||!CODE||document.visibilityState!=="visible"||(mode!=="live"&&mode!=="connecting")) return; refreshing=true; try{ await pull() }finally{ refreshing=false } }
 async function pull(){
-  try{ applyState(await api("GET","/api/state")) }
-  catch(e){ if(e.code==="unauthorized") signOut("That code was not recognised."); else if(e.code==="rate_limited"&&mode==="connecting"){ mode="code"; ui.codeMsg=e.message; render() } else if(e.code==="forbidden"){ dbError="origin"; mode="live"; loadedSettings=true; render() } else if(dbError!=="offline"){ dbError="offline"; render() } }
+  const asked=CODE, before=saves; // picking a team changes the code: an answer for the old one comes too late. So does one asked for before a save.
+  try{ const s=await api("GET","/api/state"); if(CODE===asked&&saves===before) applyState(s) }
+  catch(e){ if(CODE!==asked) return; if(e.code==="unauthorized") signOut("That code was not recognised."); else if(e.code==="rate_limited"&&mode==="connecting"){ mode="code"; ui.codeMsg=e.message; render() } else if(e.code==="forbidden"){ dbError="origin"; mode="live"; loadedSettings=true; render() } else if(dbError!=="offline"){ dbError="offline"; render() } }
 }
 function startPolling(){
   if(polling) return;
-  polling=setInterval(()=>{ if(document.visibilityState==="visible"&&mode==="live") pull() },POLL_MS);
-  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&mode==="live") pull() });
+  polling=setInterval(refresh,POLL_MS); // also while connecting: a device that joins during a failure gets in once it is over
+  document.addEventListener("visibilitychange",refresh);
 }
 function signOut(msg){ CODE=""; PASS=""; dropDraft(); try{localStorage.removeItem("sixmoves.code"); localStorage.removeItem("sixmoves.pass")}catch(e){} mode="code"; ui.codeMsg=msg||""; settings=null; teams={}; debrief=null; lastJSON=""; render() }
 async function boot(){
   render();
   if(!API_URL){ mode="preview"; canEdit=true; loadedSettings=true; loadedTeams=true; render(); return }
   if(!CODE){ mode="code"; render(); return }
-  await pull(); startPolling();
+  startPolling(); await refresh();
 }
-async function putDoc(key,path,obj){ const r=await api("PUT",path,{data:obj,base:versions[key]||0}); versions[key]=r.version; return r }
-async function onWriteError(e){ if(e&&e.code==="conflict") await pull(); throw e }
-async function saveSettings(obj){obj.updatedAt=new Date().toISOString(); if(mode==="preview"){settings=clone(obj); render(); return} try{ await putDoc("settings","/api/doc/settings",obj); settings=clone(obj); lastJSON=""; render() }catch(e){ await onWriteError(e) }}
-async function saveTeam(id,obj){obj.updatedAt=new Date().toISOString(); if(mode==="preview"){teams[id]=clone(obj); render(); return} try{ const r=await putDoc("team:"+id,"/api/doc/team/"+encodeURIComponent(id),obj); teams[id]=clone(r&&r.data||obj); if(r&&r.replay) serverReplays[id]=r.replay; lastJSON=""; render() }catch(e){ await onWriteError(e) }}
+async function putDoc(key,path,obj){ const r=await api("PUT",path,{data:obj,base:versions[key]||0}); versions[key]=r.version; saves++; return r }
+// Without an answer the server may still have it. The page looks, and "mine" tells whether what is there now is what this device sent.
+async function onWriteError(e,mine){ const lost=e&&e.code==="network"; if(lost||e&&e.code==="conflict") await pull(); if(lost&&!dbError&&mine&&mine()) return; throw e }
+async function saveSettings(obj){obj.updatedAt=new Date().toISOString(); if(mode==="preview"){settings=clone(obj); render(); return} try{ await putDoc("settings","/api/doc/settings",obj); settings=clone(obj); lastJSON=""; render() }catch(e){ await onWriteError(e,()=>settings&&settings.updatedAt===obj.updatedAt) }}
+async function saveTeam(id,obj){obj.updatedAt=new Date().toISOString(); if(mode==="preview"){teams[id]=clone(obj); render(); return} try{ const r=await putDoc("team:"+id,"/api/doc/team/"+encodeURIComponent(id),obj); teams[id]=clone(r&&r.data||obj); if(r&&r.replay) serverReplays[id]=r.replay; lastJSON=""; render() }catch(e){ await onWriteError(e,()=>teams[id]&&teams[id].updatedAt===obj.updatedAt) }}
 async function deleteTeam(id){ if(mode==="preview"){delete teams[id]; render(); return} await api("DELETE","/api/doc/team/"+encodeURIComponent(id)); delete teams[id]; delete versions["team:"+id]; lastJSON=""; render() }
 async function saveDebrief(obj){ if(mode==="preview"){debrief=obj; render(); return} try{ await putDoc("debrief","/api/doc/debrief",obj); debrief=clone(obj); lastJSON=""; render() }catch(e){ await onWriteError(e) }}
 async function aiCall(task,data,team){ if(mode!=="live"||!aiOn){ const e=new Error("unavailable"); e.code="unavailable"; throw e } return api("POST","/api/ai",{task,data,team:team||null}) }
 function toast(msg,bad){const t=$("#toast"); t.textContent=msg; t.className="toast show"+(bad?" bad":""); clearTimeout(toast._t); toast._t=setTimeout(()=>t.className="toast",3200)}
-function writeFailed(e){ const c=e&&e.code; toast(c==="refused"?"The server refused this: "+e.message:c==="conflict"?"Someone else saved this just now. The page has refreshed: check it and try again.":c==="forbidden"?"You don’t have permission to change this.":c==="unauthorized"?"Your code is no longer valid. Enter it again.":"Could not save. Check your connection and try again.",true) }
-function codeView(){ return '<div class="empty"><h1>Six Moves</h1><p>Enter your team’s code. Each team has its own; your facilitators give it to you. Facilitators use the console code.</p><form id="code-form" class="codeform"><label class="field"><span>Code</span><input id="code-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"></label><div class="actions"><button class="primary" type="submit">Enter</button></div>'+(ui.codeMsg?'<p class="problems">'+esc(ui.codeMsg)+'</p>':'')+'</form></div>' }
-document.addEventListener("submit",e=>{ if(e.target&&e.target.id==="code-form"){ e.preventDefault(); const v=($("#code-input").value||"").trim(); if(!v) return; CODE=v; try{localStorage.setItem("sixmoves.code",v)}catch(x){} ui.codeMsg=""; mode="connecting"; render(); pull().then(()=>{ if(mode==="live") startPolling() }) } });
+function writeFailed(e){ const c=e&&e.code; toast(c==="taken"?e.message+" Pick yours, or enter the code that device shows.":c==="refused"?"The server refused this: "+e.message:c==="conflict"?"This was already saved, from here or from another device. The page has refreshed: check it before you send again.":c==="forbidden"?"You don’t have permission to change this.":c==="unauthorized"?"Your code is no longer valid. Enter it again.":c==="network"?"No answer from the server. Nothing you chose is lost: try again in a moment.":"Could not save. Check your connection and try again.",true) }
+function codeView(){ return '<div class="empty"><h1>Six Moves</h1><p>Enter the code for the room, then pick your team. A second device at your table enters the code shown on the first one.</p><form id="code-form" class="codeform"><label class="field"><span>Code</span><input id="code-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"></label><div class="actions"><button class="primary" type="submit">Enter</button></div>'+(ui.codeMsg?'<p class="problems">'+esc(ui.codeMsg)+'</p>':'')+'</form></div>' }
+document.addEventListener("submit",e=>{ if(e.target&&e.target.id==="code-form"){ e.preventDefault(); const v=($("#code-input").value||"").trim(); if(!v) return; CODE=v; try{localStorage.setItem("sixmoves.code",v)}catch(x){} ui.codeMsg=""; mode="connecting"; dbError=null; render(); startPolling(); pull() } });
 // ---------- helpers ----------
 function teamMeta(id){return settings&&settings.teams.find(t=>t.id===id)}
 // A team's device never holds the hidden answer: the server resolves its rounds (rules.ts) and sends them back.
@@ -601,10 +613,11 @@ function _render(app){
   if(mode==="live"&&dbError==="offline") head+='<span class="pill warn">Connection lost: retrying</span>';
   head+='<nav>'+(canEdit||mode==="preview"?'<a href="#/console" class="'+(route.view==="console"?"on":"")+'">Console</a>':'')+(mode==="live"?'<button class="link signout" data-action="sign-out">Sign out</button>':'')+'</nav>';
   top.innerHTML=head;
-  if(mode==="connecting"||!loadedSettings){app.innerHTML='<div class="empty"><p>Connecting to the game…</p></div>'; return}
+  if(mode==="connecting"||!loadedSettings){app.innerHTML='<div class="empty"><p>'+(dbError==="offline"?"Can’t reach the game just now. Keep this page open: it keeps trying.":"Connecting to the game…")+'</p></div>'; return}
   if(dbError==="origin"){app.innerHTML='<div class="empty"><p>The game server does not accept this page’s address. Ask the facilitators to add it to ALLOWED_ORIGINS.</p></div>'; return}
   if(!settings){app.innerHTML=setupView(); return}
-  if(role==="team") app.innerHTML=teamView(myTeam);
+  if(role==="room") app.innerHTML=pickView();
+  else if(role==="team") app.innerHTML=teamView(myTeam);
   else if(route.view==="console") app.innerHTML=consoleView();
   else if(route.view==="team") app.innerHTML=teamView(route.id);
   else app.innerHTML=homeView();
@@ -624,6 +637,19 @@ function setupView(){
   s+=rows.map((t,i)=>'<div class="setuprow"><input id="setup-name-'+i+'" data-setup-name="'+i+'" value="'+esc(t.name)+'" maxlength="40" aria-label="Team '+(i+1)+' name"><select id="setup-case-'+i+'" data-setup-case="'+i+'" aria-label="Team '+(i+1)+' case">'+Object.values(CASES).map(c=>'<option value="'+c.key+'"'+(c.key===t.case?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select><button class="link danger" data-action="setup-remove" data-i="'+i+'"'+(rows.length<=1?" disabled":"")+'>Remove</button></div>').join("");
   s+='</div><div class="actions"><button class="ghost" data-action="setup-add"'+(rows.length>=MAX_TEAMS?" disabled":"")+'>Add a team</button><button class="primary" data-action="create-game">Create the game</button></div></div>';
   return s;
+}
+// What the room code opens: every team, and whether another device already has it.
+function pickView(){
+  let s='<section class="home"><h1>Pick your team</h1><p class="lead">One device per table picks. Is your team already taken by a device at your table? <button class="link" data-action="sign-out">Enter the code</button> it shows under the team’s name.</p><div class="teamgrid pick">';
+  let mine=""; try{mine=localStorage.getItem("sixmoves.picked")||""}catch(e){} // signed out by mistake: this device can go back to its own team
+  for(const t of settings.teams){ const held=taken.includes(t.id), gone=held&&t.id!==mine;
+    s+='<button class="teamcard" data-action="pick-team" data-id="'+esc(t.id)+'"'+(gone||ui.busy?" disabled":"")+'><span class="case">'+esc(CASES[t.case].name)+'</span><strong>'+esc(t.name)+'</strong><span class="muted">'+(gone?"Taken":held?"Yours: open it again":"Free")+'</span></button>' }
+  return s+'</div></section>';
+}
+async function pickTeam(id){
+  const r=await api("POST","/api/claim",{team:id,by:DEVICE});
+  CODE=r.code; PASS=""; try{localStorage.setItem("sixmoves.code",CODE); localStorage.setItem("sixmoves.picked",id); localStorage.removeItem("sixmoves.pass")}catch(e){}
+  ui=freshUI(); location.hash="#/"; await pull();
 }
 function homeView(){
   let s='<section class="home"><h1>Choose your team</h1><p class="lead">Choose your team’s card, on the laptop at your table. The next day, come back the same way: your work is saved. The facilitators can see every table from the console.</p><div class="teamgrid">';
@@ -680,7 +706,7 @@ function teamView(id){
 function railView(meta,cs,doc,rep){
   const st=rep.final; const hist=rep.states;
   const spark=k=>hist.map(s=>s[k]).join(" · ");
-  let s='<div class="railhead"><span class="case">'+esc(cs.name)+'</span><h2>'+esc(meta.name)+'</h2></div>';
+  let s='<div class="railhead"><span class="case">'+esc(cs.name)+'</span><h2>'+esc(meta.name)+'</h2>'+(role==="team"&&myCode?'<p class="muted small">Second device? Enter <code class="tcode">'+esc(myCode)+'</code></p>':'')+'</div>';
   s+='<div class="gauge big"><div class="gl"><span>Position</span><b>'+st.P+'</b></div>'+gaugeBar(st.P,true)+'<div class="gs">Can we earn a margin, and keep it? Strong is 4, breakthrough 5.</div><div class="hist">'+spark("P")+'</div></div>';
   s+='<div class="gauge"><div class="gl"><span>Technology</span><b>'+st.T+'</b></div>'+gaugeBar(st.T)+'<div class="gs">The ceiling: Position ≤ '+Math.min(5,st.T+1)+'</div><div class="hist">'+spark("T")+'</div></div>';
   s+='<div class="gauge"><div class="gl"><span>Trust</span><b>'+st.R+'</b></div>'+gaugeBar(st.R)+'<div class="gs">'+(st.R>=3?"Commitments open":"Commitments locked: Trust 3 needed")+'</div><div class="hist">'+spark("R")+'</div></div>';
@@ -876,10 +902,12 @@ function consoleView(){
   for(const k of used){ const cs=CASES[k]; const d=getDraw(settings,k);
     s+='<div class="drawrow"><span><b>'+esc(cs.name)+'</b> <small class="muted">favourable '+Math.round(cs.p*100)+'%</small></span><span>'+(d?(ui.reveal?(d.fav?"Favourable":"Unfavourable")+(k==="quantum"?(d.bindBad?" · rival wins":" · rival fails"):""):"Drawn"):"Not drawn")+'</span><span class="seg">'+'<button data-action="draw" data-case="'+k+'">Draw</button><button data-action="set-draw" data-case="'+k+'" data-v="1">Favourable</button><button data-action="set-draw" data-case="'+k+'" data-v="0">Unfavourable</button></span></div>' }
   s+='</div></div>';
+  // one code for the room
+  s+='<div class="panel"><div class="ph"><h3>Room code</h3><button class="ghost small" data-action="copy-room"'+(roomCode?"":" disabled")+'>Copy</button></div><p><code class="tcode roomcode">'+esc(roomCode||(mode==="preview"?"(live only)":"…"))+'</code></p><p class="muted small">Put it on your slide. Each table enters it and picks its team, and the first device to pick a team keeps it. '+settings.teams.filter(t=>taken.includes(t.id)).length+' of '+settings.teams.length+' picked. If a device breaks or picks the wrong team, press Free next to that team: its game stays, and it can be picked again. A new game gets a new code.</p></div>';
   // teams
   s+='<div class="panel"><div class="ph"><h3>Teams</h3><span><button class="ghost small" data-action="codes-toggle">'+(ui.codes?"Hide codes":"Show codes")+'</button> <button class="ghost small" data-action="copy-codes">Copy all codes</button> <button class="ghost small" data-action="add-team"'+(settings.teams.length>=MAX_TEAMS?" disabled":"")+'>Add a team</button></span></div><table class="teamtab"><thead><tr><th>Team</th><th>Case</th><th>Code</th><th>Status</th><th>Link</th><th></th></tr></thead><tbody>';
   settings.teams.forEach((t,i)=>{ const doc=teamDoc(t.id); const rep=replay(CASES[t.case],doc,settings);
-    s+='<tr><td><input data-team-name="'+i+'" value="'+esc(t.name)+'" maxlength="40"></td><td><select data-team-case="'+i+'"'+((doc.turns||[]).length?" disabled":"")+'>'+Object.values(CASES).map(c=>'<option value="'+c.key+'"'+(c.key===t.case?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select></td><td><code class="tcode">'+esc(mode==="preview"?"(live only)":!teamCodes[t.id]?"…":ui.codes?teamCodes[t.id]:"••••••")+'</code></td><td>'+esc(statusOf(t,doc,rep))+'</td><td><a href="#/team/'+encodeURIComponent(t.id)+'">Open</a> · <button class="link" data-action="copy-link" data-id="'+esc(t.id)+'">Copy link</button></td><td>'+((doc.turns||[]).length?'<button class="link" data-action="undo-round" data-id="'+esc(t.id)+'">Undo round '+doc.turns.length+'</button> · ':'')+'<button class="link danger" data-action="reset-team" data-id="'+esc(t.id)+'">Reset</button>'+(!(doc.charter&&doc.charter.locked)&&!(doc.turns||[]).length?' · <button class="link danger" data-action="remove-team" data-id="'+esc(t.id)+'">Remove</button>':'')+'</td></tr>' });
+    s+='<tr><td><input data-team-name="'+i+'" value="'+esc(t.name)+'" maxlength="40"></td><td><select data-team-case="'+i+'"'+((doc.turns||[]).length?" disabled":"")+'>'+Object.values(CASES).map(c=>'<option value="'+c.key+'"'+(c.key===t.case?" selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select></td><td><code class="tcode">'+esc(mode==="preview"?"(live only)":!teamCodes[t.id]?"…":ui.codes?teamCodes[t.id]:"••••••")+'</code></td><td>'+esc(statusOf(t,doc,rep))+'</td><td><a href="#/team/'+encodeURIComponent(t.id)+'">Open</a> · <button class="link" data-action="copy-link" data-id="'+esc(t.id)+'">Copy link</button></td><td>'+((doc.turns||[]).length?'<button class="link" data-action="undo-round" data-id="'+esc(t.id)+'">Undo round '+doc.turns.length+'</button> · ':'')+(taken.includes(t.id)?'<button class="link" data-action="free-team" data-id="'+esc(t.id)+'">Free</button> · ':'')+'<button class="link danger" data-action="reset-team" data-id="'+esc(t.id)+'">Reset</button>'+(!(doc.charter&&doc.charter.locked)&&!(doc.turns||[]).length?' · <button class="link danger" data-action="remove-team" data-id="'+esc(t.id)+'">Remove</button>':'')+'</td></tr>' });
   s+='</tbody></table></div>';
   // overview
   s+='<h2>Tables</h2><div class="overview">';
@@ -1445,7 +1473,10 @@ async function genRedTeam(id){
 const L3CHECK=["Someone outside our team has to say yes: a buyer, a regulator, a paying customer.","An outsider could check it at the end of 2030.","It names what the game checks for our route, in our words.","It says what we will do if it fails: stop, or pivot to what."];
 function openDialog(html,onConfirm,confirmLabel){
   const d=$("#dlg"); $("#dlg-body").onchange=null; $("#dlg-ok").disabled=false; $("#dlg-body").innerHTML=html; $("#dlg-ok").textContent=confirmLabel||"Confirm";
-  $("#dlg-ok").onclick=async()=>{ $("#dlg-ok").disabled=true; try{await onConfirm(); d.close()}catch(e){ if(e&&e.code==="conflict") d.close(); writeFailed(e)} finally{$("#dlg-ok").disabled=false; const ch=$("#dlg-body").onchange; if(ch) ch()} };
+  // A late answer must not touch a window opened since: "still" is false once another one has taken over the button.
+  const ok=$("#dlg-ok"), label=ok.textContent, still=()=>ok.onclick===run;
+  const run=async()=>{ const slow=setTimeout(()=>{ if(still()) ok.textContent="Slow connection, still trying…" },3000); ok.disabled=true; try{await onConfirm(); if(still()) d.close()}catch(e){ if(e&&e.code==="conflict"&&still()) d.close(); writeFailed(e)} finally{clearTimeout(slow); if(still()){ ok.textContent=label; ok.disabled=false; const ch=$("#dlg-body").onchange; if(ch) ch()} } };
+  ok.onclick=run;
   if(d.showModal) d.showModal(); else d.setAttribute("open","");
 }
 // ---------- AI ----------
@@ -1589,6 +1620,11 @@ document.addEventListener("click",async e=>{
     case "seats": { const s=JSON.parse(JSON.stringify(settings)); s.seats=+b.dataset.v===5?5:3; try{await saveSettings(s)}catch(x){writeFailed(x)} break; }
     case "open-round": { const s=JSON.parse(JSON.stringify(settings)); s.openRound=+b.dataset.v; try{await saveSettings(s)}catch(x){writeFailed(x)} break; }
     case "codes-toggle": ui.codes=!ui.codes; render(); break;
+    case "copy-room": { try{await navigator.clipboard.writeText(roomCode); toast("Room code copied.")}catch(x){ toast("Could not copy. The code is "+roomCode+".",true) } break; }
+    case "pick-team": { const tid=b.dataset.id;
+      openDialog('<h2>Is your table '+esc(teamLabel(tid))+'?</h2><p>This device keeps the team from now on.</p>',async()=>{ try{ await pickTeam(tid) }catch(x){ if(x.status===409){ x.code="taken"; $("#dlg").close(); await pull() } throw x } },"Yes, open "+teamLabel(tid)); break; }
+    case "free-team": { const tid=b.dataset.id;
+      openDialog('<h2>Free '+esc(teamLabel(tid))+'?</h2><p>Any table can then pick it with the room code. Its charter and rounds stay. A device that has it now keeps working until it signs out.</p>',async()=>{ await api("POST","/api/release",{team:tid}); await pull(); toast(teamLabel(tid)+" can be picked again.") },"Free the team"); break; }
     case "copy-codes": { const txt=settings.teams.map(t=>t.name+" ("+CASES[t.case].name+"): "+(teamCodes[t.id]||"no code yet")).join("\n"); try{await navigator.clipboard.writeText(txt); toast("Codes copied, one line per team.")}catch(x){ openDialog('<h2>Team codes</h2><p class="muted">Give each team its own line only.</p><textarea class="urlbox" readonly rows="12">'+esc(txt)+'</textarea>',async()=>{},"Done") } break; }
     case "reveal-toggle": ui.reveal=!ui.reveal; render(); break;
     case "draw": { const k=b.dataset.case; const cs2=CASES[k]; const doDraw=mode==="live"?async()=>{await api("POST","/api/draw",{case:k}); await pull(); toast(cs2.name+": hidden answer drawn.")}:async()=>{const s=JSON.parse(JSON.stringify(settings)); s.draws=s.draws||{}; s.salt=s.salt||newSalt(); s.draws[k]={code:encodeDraw({fav:Math.random()<cs2.p,bindBad:Math.random()<0.5},s.salt)}; await saveSettings(s); toast(cs2.name+": hidden answer drawn.")};
