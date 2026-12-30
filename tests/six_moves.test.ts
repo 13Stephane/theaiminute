@@ -104,7 +104,7 @@ Deno.test("roles: a team reads and writes only its own team, never settings, not
   assertEquals((await send("POST", "/api/reset", { stamp: (await send("GET", "/api/download")).json.stamp })).json, { ok: true });
   const { pass, ...empty } = (await send("GET", "/api/state")).json;
   assert(/^[0-9a-f]{64}$/.test(pass));
-  assertEquals(empty, { role: "facilitator", ai: true, settings: null, debrief: null, teams: {}, versions: {}, codes: {} });
+  assertEquals(empty, { role: "facilitator", ai: true, settings: null, debrief: null, teams: {}, versions: {}, codes: {}, room: "", taken: [] });
 });
 
 Deno.test("AI: the server's prompt and model, the reply's JSON, the call logged with its cost", async () => {
@@ -113,7 +113,7 @@ Deno.test("AI: the server's prompt and model, the reply's JSON, the call logged 
   assertEquals(r.status, 200);
   assertEquals(r.json, { json: { story: "s", lens: "l", question: "q?" } });
   assertEquals(asked[0].model, "claude-sonnet-5-5");
-  assertEquals(asked[0].maxTokens, 2000);
+  assertEquals(asked[0].maxTokens, 4000);
   assert(asked[0].system.startsWith("You are the game master of Six Moves"));
   assert(asked[0].system.includes("Keep sentences short") && asked[0].system.includes("The pedestal:"));
   assert(asked[0].system.includes("Tokens:") && !TASKS.redteam.system().includes("Tokens:")); // the red team reads a real opportunity
@@ -168,7 +168,7 @@ Deno.test("team codes: one per team, typed loosely; the class code alone is refu
   assertEquals((await send("GET", "/api/state", undefined, { code: N.slice(0, 5) })).status, 401);
   const cls = await send("GET", "/api/state", undefined, { code: T });
   assertEquals(cls.status, 401);
-  assertEquals(cls.json.error, "Each team now has its own code. Ask the facilitators for yours.");
+  assertEquals(cls.json.error, "This game has its own code. Ask the facilitators for it.");
 
   db.ctl.class_code_salt = "rotated-salt";
   resetRoomCache(); // the fifteen seconds have passed
@@ -350,4 +350,98 @@ Deno.test("wrong codes: right codes and empty ones are never counted, and a clas
   assertEquals(o.db.rows.length, 100);
   (o.db as { reserve: unknown }).reserve = () => Promise.reject(new Error("the count is down"));
   assertEquals((await room("nope")).status, 401); // a wrong code is refused even when it can't be counted
+});
+
+// ---------- one code for the room ----------
+const ROOM = await teamCode(PEPPER, "test-salt", "room!");
+const D1 = "a".repeat(32), D2 = "b".repeat(32);
+
+Deno.test("room code: lists the teams and who is taken, and opens nothing else", async () => {
+  const { send, docs } = setup();
+  docs.rows.set("team:north", { id: "team:north", data: { id: "north", players: ["secret"] }, version: 1 });
+  const st = await send("GET", "/api/state", undefined, { code: ROOM.toLowerCase() });
+  const { pass, ...seen } = st.json;
+  assert(/^[0-9a-f]{64}$/.test(pass));
+  assertEquals(seen, { role: "room", ai: false, debrief: null, teams: {}, versions: {}, settings: { teams: SETTINGS.teams }, taken: [] });
+  assert(!JSON.stringify(st.json).includes("secret"));
+  const room = { code: ROOM };
+  for (const [m, p, b] of [["PUT", "/api/doc/settings", { data: {}, base: 1 }], ["PUT", "/api/doc/debrief", { data: {}, base: 0 }], ["PUT", "/api/doc/team/south", { data: {}, base: 0 }], ["DELETE", "/api/doc/team/north"], ["POST", "/api/reset"], ["GET", "/api/download"], ["POST", "/api/undo", { team: "north", round: 1 }], ["POST", "/api/draw", { case: "ptx" }], ["POST", "/api/release", { team: "north" }], ["POST", "/api/ai", { task: "feedback", data: {} }]] as [string, string, unknown?][]) {
+    assertEquals([p, (await send(m, p, b, room)).status], [p, 403]);
+  }
+  assertEquals(docs.rows.has("team:south"), false);
+  assertEquals((await setup({ empty: true }).send("GET", "/api/state", undefined, room)).status, 401); // no game yet: no room
+});
+
+Deno.test("room code: the first device keeps the team; the same device gets it again; a wrong tap gives the first team back", async () => {
+  const { send, docs } = setup(), room = { code: ROOM }, claim = (team: string, by: string) => send("POST", "/api/claim", { team, by }, room);
+  assertEquals((await claim("north", D1)).json, { ok: true, team: "north", code: N });
+  assertEquals((await claim("north", D1)).json.code, N); // the answer was lost on the way
+  const no = await claim("north", D2);
+  assertEquals([no.status, no.json], [409, { error: "Another device already has North." }]);
+  assertEquals((await send("GET", "/api/state", undefined, room)).json.taken, ["north"]);
+  assertEquals((await send("GET", "/api/state")).json.taken, ["north"]);
+  assertEquals((await send("GET", "/api/state", undefined, { code: N })).json.ownCode, N); // shown for a second device
+  assertEquals((await claim("south", D1)).json.code, S); // wrong tap: north goes back
+  assertEquals((await send("GET", "/api/state", undefined, room)).json.taken, ["south"]);
+  await send("PUT", "/api/doc/team/south", { data: { players: ["A"] }, base: 0 }, { code: S });
+  assertEquals((await claim("north", D1)).status, 200); // south has started, so it stays taken
+  assertEquals((await send("GET", "/api/state", undefined, room)).json.taken, ["north", "south"]);
+  for (const bad of [{ team: "west", by: D1 }, { team: "north" }, { team: "north", by: "x" }, { by: D1 }, null]) assertEquals((await send("POST", "/api/claim", bad, room)).status, 400);
+  assertEquals((await send("POST", "/api/claim", { team: "south", by: D2 }, { code: N })).status, 404); // a team's own code picks nothing
+  assert(!JSON.stringify((await send("GET", "/api/state")).json).includes(D1)); // device names stay on the server
+  assert(docs.rows.has("claims"));
+});
+
+Deno.test("room code: a team started with its own code is not given away; a facilitator frees it and its game stays", async () => {
+  const { send, docs } = setup(), room = { code: ROOM };
+  await send("PUT", "/api/doc/team/north", { data: { players: ["A"] }, base: 0 }, { code: N });
+  assertEquals((await send("POST", "/api/claim", { team: "north", by: D1 }, room)).status, 409);
+  assertEquals((await send("GET", "/api/state", undefined, room)).json.taken, ["north"]);
+  assertEquals((await send("POST", "/api/release", { team: "west" })).status, 400);
+  assertEquals((await send("POST", "/api/release", { team: "north" }, { code: N })).status, 403);
+  assertEquals((await send("POST", "/api/release", { team: "north" })).json, { ok: true });
+  assertEquals((await send("GET", "/api/state", undefined, room)).json.taken, []);
+  assertEquals((await send("POST", "/api/claim", { team: "north", by: D1 }, room)).json.code, N);
+  assertEquals((docs.rows.get("team:north")!.data as { players: string[] }).players, ["A"]);
+});
+
+Deno.test("room code: 21 tables pick at once, and two devices never get the same team", async () => {
+  const { send, docs } = setup(), teams = Array.from({ length: 21 }, (_, i) => ({ id: `team-${i + 1}`, name: `Team ${i + 1}`, case: "ptx" }));
+  docs.rows.set("settings", { id: "settings", data: { teams }, version: 1 });
+  const got = await Promise.all(teams.flatMap((t, i) => ["c", "d"].map((x) => send("POST", "/api/claim", { team: t.id, by: (x + i.toString(36)).padEnd(20, "0") }, { code: ROOM }))));
+  assertEquals(got.filter((g) => g.status === 200).length, 21);
+  assertEquals(got.filter((g) => g.status === 409).length, 21);
+  assertEquals(new Set(got.filter((g) => g.status === 200).map((g) => g.json.team)).size, 21);
+  assertEquals((await send("GET", "/api/state", undefined, { code: ROOM })).json.taken.length, 21);
+});
+
+Deno.test("room code: picking a team is not part of the game, a removed team is forgotten, and a new game has a new code", async () => {
+  const { send, docs } = setup();
+  const before = (await send("GET", "/api/download")).json;
+  await send("POST", "/api/claim", { team: "north", by: D1 }, { code: ROOM });
+  const after = (await send("GET", "/api/download")).json;
+  assertEquals(after.stamp, before.stamp); // picking after the download does not ask for a second one
+  assert(!JSON.stringify(after.file).includes(D1) && !JSON.stringify(after.file).includes(ROOM));
+  const cur = (await send("GET", "/api/state")).json;
+  assertEquals("claims" in cur.versions, false);
+  assertEquals((await send("PUT", "/api/doc/settings", { data: { ...cur.settings, teams: [SETTINGS.teams[1]] }, base: cur.versions.settings })).status, 200);
+  assertEquals(docs.rows.get("claims")!.data, {});
+  assertEquals((await send("POST", "/api/reset", { stamp: (await send("GET", "/api/download")).json.stamp })).status, 200);
+  assertEquals(docs.rows.size, 0);
+  await send("PUT", "/api/doc/settings", { data: SETTINGS, base: 0 });
+  const next = (await send("GET", "/api/state")).json;
+  assert(next.room && next.room !== cur.room && !Object.values(next.codes).includes(next.room));
+  assertEquals((await send("GET", "/api/state", undefined, { code: cur.room })).status, 401);
+});
+
+Deno.test("AI answers: debriefs, feedback and the console's notes have room to finish", () => {
+  assertEquals([TASKS.feedback.maxTokens, TASKS.debrief.maxTokens, TASKS.console.maxTokens], [4000, 6000, 6000]);
+});
+
+Deno.test("a weak network: the page never waits for outside fonts, and no request waits for ever", async () => {
+  const page = await Deno.readTextFile(new URL("../artifacts/six-moves.html", import.meta.url));
+  for (const [tag] of page.matchAll(/<link[^>]*rel="stylesheet"[^>]*>/g)) assert(tag.includes('media="print"'), "holds the page up: " + tag);
+  assert(!/<script[^>]+src=/.test(page), "the game's code is in the page itself");
+  assertEquals([...page.matchAll(/[^.\w]fetch\(/g)].length, 1);
+  assert(page.includes("signal:stop.signal"));
 });
