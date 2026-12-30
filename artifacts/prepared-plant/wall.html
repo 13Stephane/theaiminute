@@ -24,6 +24,9 @@ html,body{height:100%;overflow:hidden}
 .need{background:#fff;border-radius:16px;padding:22px 26px;display:flex;flex-direction:column;gap:8px}
 .need.landed{background:var(--ink);color:var(--cream)}
 .need .n{font-size:28px;font-weight:700} .need .l{font-size:24px} .need .p{font-size:24px;color:var(--muted)} .need.landed .p{color:var(--cream)}
+.needs.big .n{font-size:36px} .needs.big .l,.needs.big .p{font-size:28px}
+.needs.low2{flex:none} .need.quiet{background:transparent;border:2px solid var(--dash);padding:12px 20px;gap:2px}
+.need.quiet .n{font-size:24px} .need.quiet .l,.need.quiet .p{font-size:20px}
 .side{flex:1;display:flex;flex-direction:column;gap:28px}
 .side .h{font-size:24px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .side .m{font-size:26px;line-height:1.35}
@@ -94,8 +97,16 @@ function needCard(n) {
     return `<div class="need landed"><span class="n">${esc(n.name)}</span><span class="l">Landed ${n.landed}</span>
       <span class="p">${n.ready ? WORDS[n.ready] + (n.ready === 1 ? " team was" : " teams were") + " ready" : "Nobody was ready"}</span></div>`;
   }
-  return `<div class="need"><span class="n">${esc(n.name)}</span><span class="l">Not yet · ${n.odds} in 6</span>
+  return `<div class="need${n.quiet ? " quiet" : ""}"><span class="n">${esc(n.name)}</span><span class="l">Not yet · ${n.odds} in 6${n.quiet ? " · no table starts here" : ""}</span>
     <span class="p">Pool ${n.pool}${n.grown ? " (grown)" : ""} · ${esc(n.holder || "no holder")}</span></div>`;
+}
+
+// The needs a table can serve, large; the others in a smaller row below them.
+function needRows() {
+  const on = S.needs.filter((n) => !n.quiet), off = S.needs.filter((n) => n.quiet);
+  if (!off.length || !on.length) return `<div class="needs">${S.needs.map(needCard).join("")}</div>`;
+  return `<div class="needs big" style="grid-template-columns:repeat(${on.length > 4 ? 3 : Math.min(2, on.length)},minmax(0,1fr))">${on.map(needCard).join("")}</div>
+    <div class="needs low2" style="grid-template-columns:repeat(${Math.min(3, off.length)},minmax(0,1fr))">${off.map(needCard).join("")}</div>`;
 }
 
 const teamsPaid = (n) => n === 0 ? "No team" : n === 1 ? "One team" : (WORDS[n] || n) + " teams";
@@ -132,7 +143,7 @@ function stageView() {
         <span class="year">${r.phase === "setup" ? "2029" : S.year}</span></div>
       ${lockLeft ? `<div style="text-align:right"><div class="kicker">Plan · locks in</div><div class="clock" id="clock">${lockLeft}</div></div>` : ""}
       ${S.event && r.phase !== "done" ? `<div class="ev"><b>${esc(S.event.title)}.</b> ${esc(S.event.text)}</div>` : ""}</div>
-    ${S.final ? finalView() : S.recap ? recapView() : `<div class="body"><div style="flex:1.6;display:flex;flex-direction:column;gap:14px;min-width:0"><div class="needs">${S.needs.map(needCard).join("")}</div><div class="odds">${esc(S.lean)}</div></div>
+    ${S.final ? finalView() : S.recap ? recapView() : `<div class="body"><div style="flex:1.6;display:flex;flex-direction:column;gap:14px;min-width:0">${needRows()}<div class="odds">${esc(S.lean)}</div></div>
       <div class="side">
         <div style="display:flex;flex-direction:column;gap:12px"><span class="h">On the wall ${S.movesYear && S.movesYear !== S.year ? "in " + S.movesYear : "this round"}</span>
           ${S.moves.length ? S.moves.slice(0, 7).map((m) => `<span class="m">${esc(m)}</span>`).join("") : `<span class="m" style="color:var(--muted)">${r.phase === "plan" ? "Teams are planning." : "Nothing public yet."}</span>`}</div>

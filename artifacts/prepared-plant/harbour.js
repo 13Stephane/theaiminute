@@ -81,18 +81,18 @@ const HB_FAR = (() => {
 const hbLit = (n) => !n.landed ? "dark" : n.ready ? "gold" : "pale";
 
 // was: how each building was lit before, so a building that has just landed lights up in view.
-function harbourScene(needs, { was = {}, odds = true, height = 1080, from = 0, label = "" } = {}) {
+function harbourScene(needs, { was = {}, odds = true, faint = false, height = 1080, from = 0, label = "" } = {}) {
   const at = (i) => HB_LEFT + i * HB_SLOT + HB_SLOT / 2;
   return `<svg class="scene" viewBox="0 ${from} ${HB_W} ${height}" role="img" aria-label="${esc(label)}">
     <defs><radialGradient id="hbGlow"><stop offset="0" stop-color="#F3BF66" stop-opacity=".42"/><stop offset="1" stop-color="#F3BF66" stop-opacity="0"/></radialGradient></defs>
     <rect width="${HB_W}" height="1080" fill="${HB.sky}"/>${HB_FAR.stars}${HB_FAR.town}
     ${needs.map((n, i) => {
       const k = HB_SIZE * Math.sqrt(Math.min(n.pool, HB_POOL) / HB_POOL), lit = hbLit(n), draw = HB_BUILDINGS[n.id];
-      return `<g class="b ${was[n.id] || lit}" data-need="${esc(n.id)}" data-lit="${lit}"><ellipse class="glow" cx="${at(i)}" cy="${HB_QUAY - 150 * k}" rx="${240 * k}" ry="${230 * k}" fill="url(#hbGlow)"/>
-        <g transform="translate(${at(i) - 140 * k} ${HB_QUAY - 350 * k}) scale(${k})">${draw ? draw() : hbR(40, 60, 200, 290) + hbGrid(60, 90, 5, 6, 34, 42, 20, 26)}</g></g>`;
+      return `<g${faint && n.quiet ? ' opacity=".45"' : ""}><g class="b ${was[n.id] || lit}" data-need="${esc(n.id)}" data-lit="${lit}"><ellipse class="glow" cx="${at(i)}" cy="${HB_QUAY - 150 * k}" rx="${240 * k}" ry="${230 * k}" fill="url(#hbGlow)"/>
+        <g transform="translate(${at(i) - 140 * k} ${HB_QUAY - 350 * k}) scale(${k})">${draw ? draw() : hbR(40, 60, 200, 290) + hbGrid(60, 90, 5, 6, 34, 42, 20, 26)}</g></g></g>`;
     }).join("")}
     <rect y="${HB_QUAY}" width="${HB_W}" height="${HB_WATER - HB_QUAY}" fill="${HB.quay}"/><path d="M0 ${HB_QUAY}H${HB_W}M0 ${HB_WATER}H${HB_W}" stroke="${HB.line}" stroke-width="3"/>
-    ${odds ? needs.map((n, i) => n.landed ? "" : `<g class="lamps">${[0, 1, 2, 3, 4, 5].map((j) => { const x = at(i) - 75 + j * 30, on = j < n.odds; return `<path d="M${x} ${HB_QUAY}V${HB_QUAY - 22}" stroke="${HB.lamp}" stroke-width="3"/><circle cx="${x}" cy="${HB_QUAY - 28}" r="8" fill="${on ? HB.lamp : HB.sky}" stroke="${HB.lamp}" stroke-width="2.5"/>`; }).join("")}</g>`).join("") : ""}
+    ${odds ? needs.map((n, i) => n.landed ? "" : `<g class="lamps"${faint && n.quiet ? ' opacity=".45"' : ""}>${[0, 1, 2, 3, 4, 5].map((j) => { const x = at(i) - 75 + j * 30, on = j < n.odds; return `<path d="M${x} ${HB_QUAY}V${HB_QUAY - 22}" stroke="${HB.lamp}" stroke-width="3"/><circle cx="${x}" cy="${HB_QUAY - 28}" r="8" fill="${on ? HB.lamp : HB.sky}" stroke="${HB.lamp}" stroke-width="2.5"/>`; }).join("")}</g>`).join("") : ""}
     ${HB_FAR.waves}
     ${needs.map((n, i) => {
       const c = n.landed ? Math.min(6, n.ready) : 0;
@@ -128,7 +128,7 @@ function harbourLabel(n) {
   else if (n.landed) { l = "Landed " + n.landed; p = harbourReady(n); }
   else if (c) { l = "Still to come"; p = ""; }
   else { l = `Not yet · ${n.odds} in 6`; p = `Pool ${n.pool}${n.grown ? " (grown)" : ""} · ${n.holder || "no holder"}`; }
-  return `<div class="lab${c && !hit ? " quiet" : ""}"><b>${esc(n.name)}</b><span>${esc(l)}</span><span class="p">${esc(p)}</span></div>`;
+  return `<div class="lab${c && !hit ? " quiet" : ""}${n.quiet && !S.final ? " minor" : ""}"><b>${esc(n.name)}</b><span>${esc(l)}</span><span class="p">${esc(p)}</span>${n.quiet && !S.final ? '<span class="p">No table starts here</span>' : ""}</div>`;
 }
 
 function harbourMoves() {
@@ -171,7 +171,7 @@ function harbourView(was) {
   const label = r.phase === "setup" ? "Before 2029" : r.phase === "done" ? "The 2040 reckoning" : "Round " + r.round + " of 3";
   const lock = r.phase === "plan" ? left(S.deadline) : null, f = S.final;
   const says = f ? (f.won === 0 ? "No team succeeded" : f.won === f.results.length ? "Every team succeeded" : f.won + " of " + f.results.length + " teams succeeded") : c ? harbourSays(S.needs.filter((n) => n.landed === c.year)) : "";
-  return `<div id="fit" class="harbour"><div id="stage">${harbourScene(S.needs, { was, odds: !c && !f, label: "A harbour at night. " + S.needs.map((n) => `${n.name}: ${n.landed ? "landed, " + harbourReady(n).toLowerCase() : "not landed"}`).join(". ") })}
+  return `<div id="fit" class="harbour"><div id="stage">${harbourScene(S.needs, { was, odds: !c && !f, faint: !f, label: "A harbour at night. " + S.needs.map((n) => `${n.name}: ${n.landed ? "landed, " + harbourReady(n).toLowerCase() : "not landed"}`).join(". ") })}
     <div class="top"><div style="flex:none"><span class="kicker">The Prepared Plant · ${esc(label)}${c ? " · what happened" : ""}</span><div class="yr"><span class="year">${r.phase === "setup" ? "2029" : S.year}</span>${says ? `<span class="says">${esc(says)}</span>` : ""}</div></div>
       ${lock ? `<div class="lock"><div class="kicker">Plan · locks in</div><div class="clock" id="clock">${lock}</div></div>` : ""}
       ${f ? `<div class="ev">${esc(f.means)}</div>` : S.event && r.phase !== "done" ? `<div class="ev"><b>${esc(S.event.title)}.</b> ${esc(S.event.text)}</div>` : ""}</div>

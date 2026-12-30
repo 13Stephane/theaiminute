@@ -497,10 +497,15 @@ export function wallView(rules: Rules, b: Bundle) {
       if (isCharacter(t.bot)) says[t.id] = { year: YEARS[said - 1], text: lineFor(t.bot, publicMoves(a, z, i, said, (j) => teams[j].name, (n) => NEED_SHORT[n].toLowerCase()), said) };
     });
   }
+  // A need is quiet while no pathway this room offers any team serves it. It never
+  // follows what a team sealed. A pivot is public but where it goes is not, so
+  // after one no need is quiet.
+  const offered = new Set(teams.flatMap((t) => t.paths ?? rules.companies[t.company].nat).flatMap((p) => rules.pathways[p].needs));
+  const moved = !!w && w.teams.some((t) => t.pivoted);
   const cropUsers = w ? w.teams.filter((t) => !t.failed && t.crop && w.has_S(t, r) && !rules.companies[t.co].feed_exempt).length : 0;
   return {
     ...header(rules, b, w),
-    needs,
+    needs: needs.map((n) => ({ ...n, quiet: teams.length > 0 && !moved && !n.landed && !offered.has(n.id) })),
     teams: teams.map((t) => ({
       id: t.id,
       name: t.name,
@@ -531,8 +536,8 @@ export function wallView(rules: Rules, b: Bundle) {
   };
 }
 
-// detail: what this choice does, shown once it is picked
-export type Target = { id: string; label: string; cost?: number; gain?: number; detail?: string };
+// detail: what this choice does, shown once it is picked; group: the heading it goes under, after those with none
+export type Target = { id: string; label: string; cost?: number; gain?: number; detail?: string; group?: string };
 export type HandCard = {
   id: string; // Retire and Raise are both the engine's Position
   card: string;
@@ -620,6 +625,7 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
     off: t.stance === "ARC" || t.stance === "DIS" ? `Not open to ${stance}` : ![...allyBoard, ...allyTeam].length ? "Nothing to ally for" : null,
   });
 
+  const canPivot = !t.pivoted && !t.found;
   const mk: Target[] = Object.keys(rules.needs).filter((n) => !w.holders.includes(n) && !(n in w.landed))
     .sort((a, b) => Number(t.needs.includes(b)) - Number(t.needs.includes(a)))
     .map((n) => {
@@ -627,11 +633,13 @@ export function hand(rules: Rules, w: World, i: number, teams: TeamRow[], r: num
       const pay = now ? `Pay ${P.mm_cost} and the market is made this round.` : r < 3 ? `Pay ${P.mm_cost} now and ${P.mm_cost} again next round.` : `This takes two rounds and none is left after this one: the ${P.mm_cost} would be lost.`;
       const grows = !now && r === 3 ? "" : ` The ${name} prize then grows from ${num(rules.needs[n].D)} to ${num(rules.needs[n].D * (1 + P.mm_pool_growth))} for every team that serves it.`;
       const who = mine ? (grows ? " You serve it, so you also get its contract, unless you already hold one." : "") : ` You don't serve ${name}, so you can't be paid for it.`;
-      return { id: n, label: `${NEED_SHORT[n]} · ${mine ? "you serve it" : "you don't serve it"}`, cost: P.mm_cost, detail: pay + grows + who };
+      const later = canPivot && co.nat.some((p) => rules.pathways[p].needs.includes(n));
+      return { id: n, label: `${NEED_SHORT[n]} · ${mine ? "you serve it" : later ? "only if you pivot" : "you don't serve it"}`, cost: P.mm_cost, detail: pay + grows + who, ...(mine ? {} : { group: "Not your market" }) };
     });
+  const noneMine = mk.some((x) => !x.group) || !t.needs.length ? "" : t.needs.every((n) => n in w.landed) ? "What you serve has already landed. " : "What you serve already has a buyer. ";
   add({
     id: "Market", card: "Market", label: "Make the market", cost: String(P.mm_cost), pick: "need", targets: mk,
-    note: "Create a buyer for a need. It takes two rounds in a row, and the prize grows for every team that serves the need",
+    note: noneMine + "Create a buyer for a need. It takes two rounds in a row, and the prize grows for every team that serves the need",
     off: !mk.length ? "Every need has a holder" : poor(P.mm_cost) ? "Not enough tokens" : null,
   });
 

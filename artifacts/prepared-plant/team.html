@@ -296,7 +296,7 @@ const act = {
     const h = me().hand.find((c) => c.id === id);
     if (draft.slots.some((s) => s.card === h.card)) draft.slots = draft.slots.filter((s) => s.card !== h.card);
     else if (draft.slots.length < 3) {
-      draft.slots.push({ id, card: h.card, seat: h.owner, target: h.id === "Retire" ? "retire" : h.targets.length === 1 && h.pick ? h.targets[0].id : undefined, amount: h.card === "Bid" ? 1 : undefined });
+      draft.slots.push({ id, card: h.card, seat: h.owner, target: h.id === "Retire" ? "retire" : h.targets.length === 1 && h.pick && !h.targets[0].group ? h.targets[0].id : undefined, amount: h.card === "Bid" ? 1 : undefined });
     } else { toast("Three actions a round. Take one back first."); return; }
     changed();
     showOptions(h.card);
@@ -464,13 +464,15 @@ function showOptions(card) { const o = $("#opt-" + card); if (o) o.scrollIntoVie
 function slotOptions(i) {
   const s = draft.slots[i], h = me().hand.find((c) => c.id === s.id);
   if (!h || (!h.pick && s.card !== "Bid")) return "";
-  const chips = h.targets.map((t) => `<button type="button" class="chip${s.target === t.id ? " on" : ""}" onclick="act.target(${i},'${esc(t.id)}')">${esc(t.label)}${t.cost ? " · " + t.cost : ""}${t.gain ? " · +" + t.gain : ""}</button>`).join("");
+  const chip = (t) => `<button type="button" class="chip${s.target === t.id ? " on" : ""}" onclick="act.target(${i},'${esc(t.id)}')">${esc(t.label)}${t.cost ? " · " + t.cost : ""}${t.gain ? " · +" + t.gain : ""}</button>`;
+  const groups = [...new Set(h.targets.map((t) => t.group || ""))].sort();
+  const chips = groups.map((g) => `${g ? `<div class="small muted">${esc(g)}</div>` : ""}<div class="chips">${h.targets.filter((t) => (t.group || "") === g).map(chip).join("")}</div>`).join("");
   const amt = s.card === "Bid" ? `<div style="display:flex;align-items:center;gap:10px"><span class="small">Sealed bid</span>
     <button type="button" class="chip" onclick="act.amount(${i},-1)" aria-label="Bid one less">−</button><b>${s.amount}</b>
     <button type="button" class="chip" onclick="act.amount(${i},1)" aria-label="Bid one more">+</button></div>` : "";
   const plant = s.card === "Build" && s.target === "S" ? plantStart() : "";
   const picked = h.targets.find((t) => t.id === s.target), detail = picked && picked.detail ? `<div class="small">${esc(picked.detail)}</div>` : "";
-  return `<div class="tgt" id="opt-${s.card}" style="margin-left:14px;border-left:4px solid ${FAM[h.family]}"><b>${esc(h.label)}: ${s.target ? "your choice" : "pick one"}</b><div class="chips">${chips}</div>${detail}${amt}${plant}</div>`;
+  return `<div class="tgt" id="opt-${s.card}" style="margin-left:14px;border-left:4px solid ${FAM[h.family]}"><b>${esc(h.label)}: ${s.target ? "your choice" : "pick one"}</b>${chips}${detail}${amt}${plant}</div>`;
 }
 
 const plantStart = () => `<b>A new plant starts</b><div class="chips">

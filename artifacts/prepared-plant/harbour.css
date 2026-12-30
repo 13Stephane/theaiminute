@@ -23,6 +23,9 @@
 .harbour .lab span{display:block}
 .harbour .lab .p{font-size:21px;line-height:1.2;color:#C9D8D6}
 .harbour .lab.quiet{color:#A9C0C0}
+.harbour .lab.minor{color:#A9C0C0;font-size:20px}
+.harbour .lab.minor b{font-size:23px;font-weight:600}
+.harbour .lab.minor .p{font-size:19px;color:#A9C0C0}
 .harbour .low{position:absolute;left:72px;right:72px;top:812px;height:212px;display:flex;gap:56px}
 .harbour .low>div{min-width:0}
 .harbour .h{font-size:24px;font-weight:700;margin-bottom:10px;display:flex;align-items:baseline;gap:24px}
